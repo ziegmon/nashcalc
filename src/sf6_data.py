@@ -9,6 +9,7 @@ SF6_CHARACTERS = [
     "A.K.I.",
     "Akuma",
     "Alex",
+    "Arjun",
     "Blanka",
     "C. Viper",
     "Cammy",

@@ -103,8 +103,8 @@ def simplify_strategy(attacker_moves, defender_moves, payoff_matrix, player, thr
     """Greedily drop the given player's moves while keeping the game value within threshold.
 
     The attacker simplifies by maximising the retained EV until it would fall below
-    (1 - t)·EV₀; the defender simplifies by minimising the EV until it would rise above
-    (1 + t)·EV₀. Returns (attacker_moves, defender_moves, attacker_probs, defender_probs,
+    EV₀ - t·|EV₀|; the defender simplifies by minimising the EV until it would rise above
+    EV₀ + t·|EV₀|. Returns (attacker_moves, defender_moves, attacker_probs, defender_probs,
     simplified_ev, original_ev) over the surviving moves, or None on solver failure.
     """
     nash = calculate_mixed_nash(attacker_moves, defender_moves, payoff_matrix)
@@ -124,14 +124,15 @@ def simplify_strategy(attacker_moves, defender_moves, payoff_matrix, player, thr
                                  [defender_moves[j] for j in d_subset], sub)
         return None if isinstance(r, str) else r
 
+    slack = threshold_percent / 100 * abs(original_ev)
     if player == "attacker":
-        bound = (1 - threshold_percent / 100) * original_ev
+        bound = original_ev - slack
         is_better = lambda ev, best: ev > best        # keep most EV
         within_bound = lambda ev: ev >= bound
         best_seed = -float('inf')
         current = list(all_attacker)
     else:
-        bound = (1 + threshold_percent / 100) * original_ev
+        bound = original_ev + slack
         is_better = lambda ev, best: ev < best        # give up least EV
         within_bound = lambda ev: ev <= bound
         best_seed = float('inf')

@@ -1,0 +1,2804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NashCalc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fafaf9; --surface: #ffffff; --surface-2: #f1f1ef; --border: #e7e7e4; --border-strong: #d4d4d0;
+  --text: #18181b; --muted: #71717a; --faint: #a1a1aa;
+  --accent: #18181b; --on-accent: #ffffff;
+  --pos: #15935f; --neg: #d6455d; --opp: #a1a1aa; --warn: #b8730f;
+  --you: var(--accent); --radius: 8px;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1012; --surface: #15161a; --surface-2: #1c1e23; --border: #25272d; --border-strong: #33363d;
+    --text: #e8e9ec; --muted: #8b8f99; --faint: #555a64;
+    --accent: #e8e9ec; --on-accent: #0f1012;
+    --pos: #3ddc97; --neg: #ff5c6c; --opp: #6b7280; --warn: #e3a33a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1012; --surface: #15161a; --surface-2: #1c1e23; --border: #25272d; --border-strong: #33363d;
+  --text: #e8e9ec; --muted: #8b8f99; --faint: #555a64;
+  --accent: #e8e9ec; --on-accent: #0f1012;
+  --pos: #3ddc97; --neg: #ff5c6c; --opp: #6b7280; --warn: #e3a33a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; }
+
+.bar {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px;
+  padding: 12px 24px; border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
+}
+.brand { font-weight: 800; letter-spacing: .01em; text-decoration: none; font-size: 17px; }
+.brand b { color: var(--accent); }
+.bar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.thr { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.thr input { width: 56px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); text-align: right; }
+
+.btn {
+  appearance: none; border: 1px solid var(--border-strong); background: var(--surface);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; line-height: 1.2; white-space: nowrap;
+}
+.btn:hover { border-color: var(--text); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--text); }
+.btn.danger { color: var(--neg); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+main { max-width: 1180px; margin: 0 auto; padding: 24px 24px 96px; }
+@media (max-width: 600px) {
+  main { padding: 16px 16px 80px; }
+  .bar { padding: 10px 16px; flex-wrap: wrap; row-gap: 8px; }
+  .bar-folder { display: none; }
+  .controls .select { min-width: 0; }
+}
+
+.eyebrow {
+  text-align: center; font-size: 12px; letter-spacing: .35em; text-transform: uppercase;
+  color: var(--faint); font-weight: 600; margin: 40px 0 28px;
+}
+.empty { color: var(--faint); text-align: center; padding: 28px 0; }
+
+/* connect */
+.connect { max-width: 460px; margin: 12vh auto 0; text-align: center; }
+.connect h1 { font-size: 30px; margin: 0 0 8px; }
+.connect p { color: var(--muted); margin: 0 0 26px; }
+.connect .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* home */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, 160px); justify-content: center; gap: 18px; }
+@media (max-width: 600px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.char-card {
+  --acc: var(--accent);
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  aspect-ratio: 3 / 4; padding-bottom: 14px; border-radius: var(--radius); text-decoration: none;
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--acc) 42%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--acc) 14%, var(--surface)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--acc) 32%, var(--border));
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.char-card:hover { transform: translateY(-4px); border-color: var(--acc); box-shadow: 0 10px 30px color-mix(in srgb, var(--acc) 30%, transparent); }
+.char-card .initial {
+  position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 68px; font-weight: 800; line-height: 1; color: var(--acc);
+  text-shadow: 0 4px 24px color-mix(in srgb, var(--acc) 55%, transparent);
+}
+.char-card.add-card { --acc: var(--faint); background: transparent; border-style: dashed; }
+.char-card.add-card .initial { text-shadow: none; font-weight: 400; }
+.char-card .cname { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+
+/* hub */
+.hub { margin: 0; }
+.mx { width: 100%; }
+.select.vs-select { flex: 0 0 auto; min-width: 170px; }
+.vs-btn { border-radius: 10px; }
+.vs-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+dialog.dlg.dlg-wide { width: min(720px, calc(100vw - 32px)); }
+.hub-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 8px 0 18px; }
+.hub-head h1 { margin: 0; font-size: 26px; text-align: center; }
+.back { color: var(--muted); text-decoration: none; font-size: 14px; }
+.back:hover { color: var(--text); }
+
+.tabs { display: flex; justify-content: center; gap: 30px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.tab {
+  user-select: none; cursor: pointer; padding: 6px 2px 10px; margin-bottom: -1px;
+  border-bottom: 2px solid transparent; font-size: 12px; font-weight: 700; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--faint); transition: color .15s ease, border-color .15s ease;
+}
+.tab:hover { color: var(--text); }
+.tab.is-active { color: var(--text); border-bottom-color: var(--accent); }
+
+.controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.select {
+  flex: 1; min-width: 200px; font-size: 16px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--border-strong); background: var(--surface);
+}
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-weight: 600; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.flags { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; }
+.flags .check { font-weight: 500; font-size: 14px; color: var(--muted); }
+
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.pill {
+  user-select: none; cursor: pointer; border-radius: 999px; padding: 4px 13px; font-size: 13px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+}
+.pill:hover { color: var(--text); }
+.pill.is-active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
+.card-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.ev { display: flex; align-items: baseline; gap: 8px; }
+.ev-label, .label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.ev-value { font-size: 36px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.ev.is-pos .ev-value { color: var(--pos); }
+.ev.is-neg .ev-value { color: var(--neg); }
+.info { color: var(--muted); font-size: 14px; flex: 1; }
+
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; }
+.seg > div {
+  user-select: none; cursor: pointer; border-radius: 999px; padding: 4px 14px; font-size: 13px; color: var(--muted);
+}
+.seg > div:hover { color: var(--text); }
+.seg > div.is-active { background: var(--accent); color: var(--on-accent); }
+.drink { display: flex; align-items: center; gap: 12px; margin: -4px 0 20px; }
+.drink .seg > div { min-width: 34px; text-align: center; }
+.seg.seg-wrap { flex-wrap: wrap; border-radius: 14px; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+@media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+.col-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.col-sub { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.bar-row { display: grid; grid-template-columns: minmax(70px, 38%) 1fr 42px; align-items: center; gap: 10px; margin: 7px 0; }
+.bar-row.is-zero { opacity: .38; }
+.bar-move { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; transition: width .25s ease; }
+.bar-fill.you { background: var(--accent); }
+.bar-fill.opp { background: var(--opp); }
+.bar-pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+
+.note { margin-top: 16px; font-size: 13px; color: var(--warn); }
+.note .link { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; margin-left: 6px; }
+.alts { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.alts div { margin: 4px 0; }
+
+.mx-wrap { overflow-x: auto; margin-top: 18px; }
+.mx { border-collapse: separate; border-spacing: 3px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mx th, .mx td { padding: 6px 8px; text-align: center; white-space: nowrap; }
+.mx th { color: var(--faint); font-weight: 500; }
+.mx th.used { color: var(--text); font-weight: 700; }
+.mx th.rowhead { text-align: right; }
+.mx .sub { color: var(--faint); font-weight: 400; font-size: 12px; }
+.mx td { border-radius: 6px; color: var(--muted); }
+.mx td.used { color: var(--text); font-weight: 700; outline: 1px solid var(--border-strong); }
+.mx td.is-link { cursor: pointer; }
+.mx td.is-link:hover { outline: 1px solid var(--accent); }
+.arrow { color: var(--accent); }
+
+/* editor */
+.ed-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.ed-name {
+  flex: 1; min-width: 0; font-size: 24px; font-weight: 750; border: none; background: transparent; padding: 4px 0;
+  border-bottom: 1px dashed var(--border-strong);
+}
+.ed-name:focus { outline: none; border-bottom-color: var(--accent); }
+.ed-frames {
+  width: 64px; flex: 0 0 auto; font-size: 24px; font-weight: 750; text-align: center; border: none; background: transparent;
+  padding: 4px 0; border-bottom: 1px dashed var(--border-strong); color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.ed-frames:focus { outline: none; border-bottom-color: var(--accent); }
+.frame-pills .pill { font-variant-numeric: tabular-nums; min-width: 40px; text-align: center; }
+.inline { display: inline-flex; align-items: center; gap: 10px; }
+.inline .seg > div { min-width: 30px; text-align: center; }
+.flag-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 11px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  font-size: 13px;
+}
+.chip-x {
+  border: none; background: transparent; color: var(--muted); cursor: pointer; width: 20px; height: 20px;
+  border-radius: 50%; padding: 0; line-height: 20px;
+}
+.chip-x:hover { background: var(--neg); color: #fff; }
+.flag-input {
+  border: 1px dashed var(--border-strong); background: transparent; border-radius: 999px; padding: 4px 12px;
+  font-size: 13px; min-width: 220px;
+}
+.flag-input:focus { outline: none; border-color: var(--accent); border-style: solid; }
+.ed-ctx { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin-bottom: 20px; font-size: 14px; }
+.ed-ctx .select { flex: 0 0 auto; min-width: 150px; font-size: 14px; padding: 5px 10px; }
+main.wide { max-width: none; }
+.ed-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+@media (max-width: 1100px) { .ed-body { grid-template-columns: 1fr; } }
+.ed-matrix-card { overflow-x: auto; }
+.edm { border-collapse: separate; border-spacing: 4px; width: 100%; table-layout: fixed; min-width: calc(var(--cols) * 58px + 170px); }
+.edm col.c-head { width: 120px; }
+.edm col.c-add { width: 44px; }
+.edm th { font-weight: 600; padding: 0; vertical-align: bottom; }
+.edm .corner { font-size: 11px; color: var(--faint); letter-spacing: .1em; text-transform: uppercase; text-align: right; padding: 0 6px 6px 0; }
+.mv-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+.mv-wrap { min-height: 40px; align-items: flex-end; }
+.mv-label {
+  display: block; width: 100%; padding: 4px 4px 6px; text-align: center; font-weight: 600; line-height: 1.2;
+  overflow-wrap: anywhere; color: var(--faint); border-radius: 8px; border: 1px solid transparent; cursor: text;
+}
+.mv-label.is-empty { font-weight: 400; font-style: italic; }
+th.used .mv-label { color: var(--text); }
+.mv-wrap:hover .mv-label { border-color: var(--border); }
+.row-label .mv-label { text-align: right; }
+.mv {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; text-align: center; font-weight: 600;
+  border: 1px solid var(--accent); background: var(--surface); border-radius: 8px; padding: 4px 6px; color: var(--text);
+}
+.row-label .mv { text-align: right; }
+.mv:focus { outline: none; opacity: 1; z-index: 1; }
+.rm {
+  position: absolute; top: -7px; right: -5px; width: 18px; height: 18px; border-radius: 50%; border: none;
+  background: var(--surface-2); color: var(--muted); font-size: 12px; line-height: 18px; padding: 0; cursor: pointer;
+  opacity: 0; transition: opacity .12s ease;
+}
+.mv-wrap:hover .rm { opacity: 1; }
+.rm:hover { background: var(--neg); color: #fff; }
+.cell input {
+  width: 100%; min-width: 0; text-align: right; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+  background: var(--surface); font-variant-numeric: tabular-nums; color: var(--muted);
+}
+.cell input:focus { outline: none; border-color: var(--accent); color: var(--text); }
+.cell.used input { color: var(--text); font-weight: 700; border-color: var(--border-strong); }
+.cell.linked input { border-color: var(--accent); border-style: dashed; cursor: pointer; }
+.add { border: 1px dashed var(--border-strong); background: transparent; color: var(--faint); border-radius: 8px; cursor: pointer; padding: 6px 10px; }
+.add:hover { color: var(--text); border-color: var(--text); }
+.hint { margin-top: 12px; font-size: 12px; color: var(--faint); }
+.ed-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+.ed-actions .spacer { flex: 1; }
+.results .cols { grid-template-columns: 1fr; gap: 20px; }
+
+/* move notation */
+:root { --kb-l: #3b9cf5; --kb-m: #f2c230; --kb-h: #ef4b4b; --kb-x: #a46cf2; }
+.mvn { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; vertical-align: middle; }
+.mvt { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.mv-dir { font-weight: 800; color: var(--text); }
+.kb {
+  display: inline-block; padding: 0 5px; border-radius: 5px; font-size: .8em; font-weight: 800;
+  line-height: 1.55; letter-spacing: .02em; color: #fff;
+}
+.kb-l { background: var(--kb-l); }
+.kb-m { background: var(--kb-m); color: #2b2200; }
+.kb-h { background: var(--kb-h); }
+.kb-x { background: var(--kb-x); }
+.bar-row.is-zero .kb, th:not(.used) .kb { filter: saturate(.35); }
+.mv-label .mvn { justify-content: center; }
+.row-label .mv-label .mvn { justify-content: flex-end; }
+
+/* combos */
+.combos { max-width: 840px; margin: 0 auto; }
+.combo-filters { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 14px; }
+.combo-filter { display: flex; align-items: center; gap: 10px; }
+.combo-filter .seg > div { min-width: 30px; text-align: center; }
+.combos-head, .tab-head { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 14px; }
+.combo-list { display: flex; flex-direction: column; gap: 8px; }
+.combo-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 220px; gap: 16px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; cursor: pointer;
+}
+.combo-row:hover, .combo-row.is-active { border-color: var(--accent); }
+@media (max-width: 700px) { .combo-row { grid-template-columns: 1fr; gap: 8px; } }
+.combo-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.combo-name { font-size: 12px; color: var(--faint); }
+.combo-group { margin: 22px 0 4px; }
+.dl-levels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.dl-level { display: inline-flex; gap: 6px; align-items: baseline; padding: 2px 7px; border-radius: 4px; font-family: var(--mono);
+  font-size: 12px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+.dl-level .dl-n { color: var(--faint); font-size: 11px; }
+.dl-level:hover, .dl-level.is-active { box-shadow: inset 0 0 0 1px var(--muted); }
+.dl-level.is-missing { background: transparent; color: var(--faint); box-shadow: inset 0 0 0 1px var(--border); }
+.select.family-select { flex: 0 0 auto; min-width: 260px; max-width: 420px; font-size: 14px; padding: 7px 10px; }
+.picker-groups { margin-top: 10px; }
+.cell.wrong-drink input { border-color: var(--neg) !important; border-style: dashed; }
+.combo-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag.tag-ch { background: color-mix(in srgb, var(--kb-m) 30%, var(--surface-2)); color: var(--text); font-weight: 700; }
+.tag.tag-pc { background: color-mix(in srgb, var(--kb-h) 35%, var(--surface-2)); color: var(--text); font-weight: 700; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.combo-dmgbar { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 10px; }
+.combo-dmg { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.combo-form { margin-bottom: 16px; }
+.dlg .combo-form { background: var(--surface-2); border-color: var(--border); padding: 16px; }
+.dlg .combo-fields .inp { width: 110px; }
+.select.owner-select { flex: 0 0 auto; min-width: 180px; font-size: 14px; padding: 5px 10px; }
+.combo-form .field > .inp { width: 100%; }
+.route { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.route-sep { color: var(--faint); font-size: 18px; line-height: 1; font-weight: 300; }
+.route-builder {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 46px; padding: 6px 8px;
+  border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); cursor: text; margin-bottom: 16px;
+}
+.route-builder:focus-within { border-color: var(--accent); }
+.route-chip {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px 2px 3px 8px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.route-input { flex: 1; min-width: 180px; border: none; background: transparent; padding: 6px 4px; font-size: 15px; }
+.route-input:focus { outline: none; }
+.combo-fields { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; }
+.combo-fields .inp { width: 130px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.cell.combo input { border-color: var(--accent); cursor: pointer; }
+.combo-item { display: flex; align-items: center; gap: 10px; }
+.combo-item .combo-dmg { margin-left: auto; }
+.combo-who { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); min-width: 64px; }
+.dlg-item.is-active .combo-who, .dlg-item.is-active .combo-name { color: inherit; }
+.dlg-empty { padding: 14px; color: var(--faint); font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dlg-list-tall { max-height: 420px; }
+.bulk-head { margin: 14px 0 6px; }
+.bulk-head .btn { padding: 4px 10px; font-size: 13px; }
+.bulk-item { display: flex; align-items: center; gap: 10px; }
+.bulk-item input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.bulk-item.is-done { color: var(--faint); }
+.bulk-item .tag { margin-left: auto; }
+.bulk-payoffs { margin: 6px 0 16px; }
+.bulk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
+.bulk-row { display: flex; align-items: center; gap: 10px; }
+.bulk-row .inp { width: 100px; flex: 0 0 auto; }
+.bulk-move { flex: 1; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; }
+.dlg-item.dlg-more { color: var(--accent); font-size: 13px; }
+
+/* dialog + toast */
+dialog.dlg {
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text);
+  padding: 20px; width: min(520px, calc(100vw - 32px));
+}
+dialog.dlg::backdrop { background: rgb(0 0 0 / .35); }
+.dlg h2 { margin: 0 0 12px; font-size: 18px; }
+.inp { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); }
+.dlg-list { max-height: 280px; overflow: auto; margin: 10px 0 14px; border: 1px solid var(--border); border-radius: 10px; }
+.dlg-item { padding: 8px 12px; cursor: pointer; font-size: 14px; border-bottom: 1px solid var(--border); }
+.dlg-item:last-child { border-bottom: none; }
+.dlg-item:hover { background: var(--surface-2); }
+.dlg-item.is-active { background: var(--accent); color: var(--on-accent); }
+.dlg-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.dlg-row .inp { width: 140px; }
+.dlg-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.dlg-actions .spacer { flex: 1; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
+  background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px;
+  transition: opacity .2s ease, transform .2s ease; pointer-events: none; z-index: 20;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* layout A: character + tabs in the bar, scenario list on the left */
+.bar-mid { display: flex; align-items: center; gap: 26px; min-width: 0; }
+.char-select {
+  appearance: none; border: none; background: transparent; color: var(--you); font-weight: 700; font-size: 17px;
+  padding: 2px 18px 2px 2px; cursor: pointer; field-sizing: content;
+  background-image: linear-gradient(45deg, transparent 50%, var(--faint) 50%), linear-gradient(135deg, var(--faint) 50%, transparent 50%);
+  background-position: right 6px center, right 1px center; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.char-select option { color: var(--text); background: var(--surface); }
+.tabs.bar-tabs { margin: 0; gap: 22px; justify-content: flex-start; }
+.bar-tabs .tab { padding: 4px 0; }
+main.wide { max-width: none; }
+.shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); align-items: start; margin: -24px 0 0 -24px; }
+.sidebar {
+  position: sticky; top: 57px; max-height: calc(100vh - 57px); overflow: auto;
+  border-right: 1px solid var(--border); padding: 16px 0 24px; min-height: calc(100vh - 57px);
+}
+.side-top { display: flex; gap: 6px; align-items: center; padding: 0 14px 4px; }
+.side-search { flex: 1; min-width: 0; font-size: 13px; padding: 6px 10px; }
+.side-group { padding: 14px 16px 4px; }
+.side-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline;
+  padding: 6px 16px; font-size: 14px; cursor: pointer;
+}
+.side-item:hover { background: var(--surface); }
+.side-item.is-active { background: var(--surface-2); box-shadow: inset 2px 0 var(--you); }
+.side-fr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+.side-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-ev { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+.side-ev.pos { color: var(--pos); } .side-ev.neg { color: var(--neg); }
+.side-empty { padding: 14px 16px; color: var(--faint); font-size: 13px; }
+.shell-main { padding: 22px 0 0 30px; min-width: 0; }
+.sc-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.sc-head .spacer { flex: 1; }
+.sc-title { margin: 0; font-size: 20px; font-weight: 700; }
+.ctx-row { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin: 18px 0 4px; }
+.ctx { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ctx .check { font-weight: 500; color: var(--muted); font-size: 14px; }
+.sc-info { margin-top: 10px; flex: none; }
+.sc-bars { margin-top: 22px; }
+.icon-btn {
+  appearance: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--muted); }
+.icon-btn.is-active { background: var(--surface-2); color: var(--text); border-color: var(--surface-2); }
+.menu { position: relative; display: inline-flex; }
+.pop {
+  position: absolute; top: calc(100% + 6px); z-index: 30; min-width: 190px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 28px rgb(0 0 0 / .35);
+}
+.pop-right { right: 0; } .pop-left { left: 0; }
+.pop-item { padding: 7px 10px; border-radius: 5px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.pop-item:hover { background: var(--surface-2); }
+.pop-item.danger { color: var(--neg); }
+.pop > .label { padding: 4px 4px 6px; }
+.pop-row { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.pop-row .inp { width: 64px; padding: 5px 8px; }
+.pop-folder { color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.bar-state { display: flex; gap: 20px; align-items: center; margin-right: 8px; }
+.bar-state .seg > div { padding: 3px 9px; }
+.ctx-row .tag { font-size: 12px; }
+.svg-icon { display: inline-flex; }
+.matchups { max-width: 960px; margin: 0 auto; }
+.mu-head { display: flex; align-items: center; gap: 12px 26px; flex-wrap: wrap; margin-bottom: 22px; }
+.mu-head .spacer { flex: 1; }
+.mu-summary { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.mu-tiers { display: flex; flex-direction: column; margin-bottom: 26px; border-top: 1px solid var(--border); }
+.mu-tier { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.mu-tier-label { font-size: 13px; font-weight: 700; }
+.mu-tier-0 .mu-tier-label { color: var(--pos); }
+.mu-tier-1 .mu-tier-label { color: color-mix(in srgb, var(--pos) 60%, var(--text)); }
+.mu-tier-2 .mu-tier-label { color: var(--muted); }
+.mu-tier-3 .mu-tier-label { color: color-mix(in srgb, var(--neg) 60%, var(--text)); }
+.mu-tier-4 .mu-tier-label { color: var(--neg); }
+.mu-tier-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-chip { display: inline-flex; gap: 8px; align-items: baseline; padding: 4px 10px; border-radius: 6px; background: var(--surface-2); font-size: 14px; }
+.mu-chip b { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+.mu-chip.is-low { opacity: .6; }
+.mu-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mu-table th { text-align: left; font-size: 11px; letter-spacing: .15em; text-transform: uppercase; color: var(--faint); font-weight: 700; padding: 6px 8px; }
+.mu-table td { padding: 7px 8px; border-top: 1px solid var(--border); }
+.mu-table .num { text-align: right; font-family: var(--mono); }
+.mu-table td.pos { color: var(--pos); } .mu-table td.neg { color: var(--neg); }
+.spark { display: inline-flex; vertical-align: middle; }
+.mu-steps { margin: 0 0 14px; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 2; }
+.mu-bookmarklet { margin-left: 8px; cursor: grab; }
+.mu-paste { min-height: 90px; font-family: var(--mono); font-size: 12px; resize: vertical; }
+.mu-status { font-size: 13px; color: var(--muted); margin: 8px 0 12px; min-height: 18px; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; margin: -16px 0 0 0; }
+  .sidebar { position: static; max-height: 45vh; border-right: none; border-bottom: 1px solid var(--border); }
+  .shell-main { padding: 18px 0 0; }
+  .bar-mid { gap: 14px; }
+  .tabs.bar-tabs { gap: 12px; }
+}
+
+/* ── look: no boxes — spacing and thin lines, colour only where it means something ── */
+.ev-value, .bar-pct, .col-sub, .mx td, .cell input, .combo-dmg, .ed-frames, .kb, .thr input { font-family: var(--mono); }
+.ev-value { font-size: 32px; font-weight: 700; }
+.ev.is-pos .ev-value { color: var(--pos); }
+.btn { border-radius: 6px; border-color: var(--border); background: transparent; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: transparent; border-color: var(--border-strong); color: var(--text); }
+.btn.primary:hover { filter: none; border-color: var(--text); }
+.btn.ghost { border-color: transparent; }
+.bar { border-bottom-color: transparent; }
+.tabs { border-bottom: none; gap: 26px; }
+.tab { padding: 6px 0 8px; border-bottom-width: 1px; }
+.tab.is-active { border-bottom-color: var(--text); }
+.seg { background: transparent; padding: 0; gap: 2px; border-radius: 6px; }
+.seg > div { border-radius: 6px; padding: 4px 11px; }
+.seg > div.is-active { background: var(--surface-2); color: var(--text); font-weight: 600; }
+.pill { background: transparent; border-color: transparent; border-radius: 6px; padding: 4px 11px; }
+.pill.is-active { background: var(--surface-2); border-color: transparent; color: var(--text); font-weight: 600; }
+.select, .inp { border-radius: 6px; border-color: var(--border); background: var(--surface); }
+.card { background: transparent; border: none; border-top: 1px solid var(--border); border-radius: 0; padding: 18px 0 0; }
+.bar-track { height: 6px; border-radius: 1px; }
+.bar-fill { border-radius: 1px; }
+.bar-fill.you { background: var(--you); }
+.bar-fill.opp { background: var(--opp); }
+.mx td { border-radius: 4px; }
+.mx td.used { outline: none; }
+.chip { background: var(--surface-2); border-color: transparent; border-radius: 6px; }
+.flag-input { border-radius: 6px; }
+.cell input { border-color: transparent; background: color-mix(in srgb, var(--surface-2) 55%, transparent); border-radius: 4px; }
+.cell.used input { border-color: transparent; }
+.cell input:focus { border-color: var(--muted); }
+.cell.linked input, .cell.combo input { border-color: var(--border-strong); }
+.add { border-radius: 6px; border-color: var(--border); }
+.kb { border-radius: 3px; }
+.combo-list { gap: 0; }
+.combo-row { background: transparent; border: none; border-bottom: 1px solid var(--border); border-radius: 0; padding: 12px 4px; }
+.combo-row:hover, .combo-row.is-active { background: var(--surface); border-color: var(--border); }
+.combo-form.card, .combo-form { border-top: none; }
+.tag { border-radius: 4px; }
+.route-builder { border-radius: 6px; border-color: var(--border); }
+.route-chip { border-radius: 4px; border-color: transparent; }
+.char-card { background: var(--surface); border-color: var(--border); border-radius: 8px; }
+.char-card:hover { box-shadow: none; transform: none; }
+.char-card .initial { text-shadow: none; font-weight: 700; }
+dialog.dlg { border-radius: 10px; }
+.dlg .combo-form { background: transparent; padding: 0; }
+.dlg-list { border-radius: 6px; }
+.dlg-item.is-active { background: var(--surface-2); color: var(--text); }
+.toast { border-radius: 6px; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#/">Nash<b>Calc</b></a>
+  <div class="bar-mid" id="barMid"></div>
+  <div class="bar-right" id="barRight"></div>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// ── helpers ────────────────────────────────────────────────────────────────
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") for (const [p, val] of Object.entries(v)) el.style.setProperty(p, val);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== "list") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : String(kid));
+  }
+  return el;
+}
+
+const pct = (p) => `${Math.round(p * 100)}%`;
+function fmtEV(v) {
+  if (Math.abs(v) < 0.005) v = 0;
+  const s = Math.abs(v) < 10 ? v.toFixed(2) : String(Math.round(v));
+  return v > 0 ? `+${s}` : s;
+}
+function num(p) {
+  if (p && typeof p === "object") return Number(p.dmg) || 0;
+  const x = parseFloat(String(p ?? "").replace(",", "."));
+  return Number.isFinite(x) ? x : 0;
+}
+function lsGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+}
+function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
+
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// ── SF6 data & scenario naming ─────────────────────────────────────────────
+
+const ROSTER = ["A.K.I.", "Akuma", "Alex", "Arjun", "Blanka", "C. Viper", "Cammy", "Chun-Li", "Dee Jay", "Dhalsim",
+  "E. Honda", "Ed", "Elena", "Guile", "Ingrid", "Jamie", "JP", "Juri", "Ken", "Kimberly", "Lily", "Luke",
+  "M. Bison", "Mai", "Manon", "Marisa", "Rashid", "Ryu", "Sagat", "Terry", "Yasmine", "Zangief"];
+const POSITIONS = ["Midscreen", "Corner"];
+const norm = (s) => s.toLowerCase().replace(/[\s.]/g, "");
+const charFromFolder = (f) => ROSTER.find((n) => norm(n) === norm(f)) || f.replace(/\b\w/g, (c) => c.toUpperCase());
+const folderFromChar = (c) => norm(c);
+
+function accentOf(name) {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return `hsl(${hash % 360} 65% 55%)`;
+}
+
+// "<situation> vs <opponent> [flag] DL2" → parts
+// Drink level: "DL2", "dl2-ed", "DL1_MKDP", "S3-DL0-+4" — DL plus one digit, not glued to other letters/digits.
+const DL_RE = /(^|[^a-z0-9])dl\s*([0-9])(?![0-9])/i;
+
+function parseName(name) {
+  let n = String(name || "").trim();
+  let drink = null;
+  const m = n.match(DL_RE);
+  if (m) {
+    drink = Number(m[2]);
+    const before = (n.slice(0, m.index) + m[1]).replace(/[\s_-]+$/, "");
+    const after = n.slice(m.index + m[0].length).replace(/^[\s_-]+/, "");
+    n = [before, after].filter(Boolean).join(" ");
+  }
+  const flags = [...new Set([...n.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1].trim()).filter(Boolean))].sort();
+  n = n.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").replace(/^[\s_-]+|[\s_-]+$/g, "").trim();
+  const parts = n.split(/\s+vs\.?\s+/i);
+  return {
+    situation: parts[0].trim() || n || "Untitled",
+    opponent: parts.length > 1 ? parts.slice(1).join(" vs ").trim() : "Any",
+    drink, flags,
+  };
+}
+
+function metaOf(entry) {
+  const c = entry.data.context || {};
+  const character = entry.dirs[0] ? charFromFolder(entry.dirs[0]) : "Unsorted";
+  const side = entry.dirs[1] && /^def/i.test(entry.dirs[1]) ? "Defense" : "Offense";
+  const name = c.name || entry.file.replace(/\.json$/i, "");
+  const parsed = typeof c.situation === "string" && c.situation.trim()
+    ? {
+      situation: c.situation.trim(), opponent: String(c.opponent || "").trim() || "Any",
+      drink: Number.isInteger(c.drink) ? c.drink : null,
+      flags: Array.isArray(c.flags) ? [...new Set(c.flags.map(String))].sort() : [],
+    }
+    : parseLegacy(entry, c, name);
+  parsed.frames = Number.isInteger(c.frames) ? c.frames : null;
+  if (parsed.frames === null) {
+    const split = splitFrames(parsed.situation);
+    parsed.frames = split.frames;
+    parsed.situation = split.situation;
+  }
+  const aD = c.attacker_drive === undefined ? true : !!Number(c.attacker_drive);
+  const dD = c.defender_drive === undefined ? true : !!Number(c.defender_drive);
+  return {
+    character, side, name, ...parsed,
+    position: c.position || POSITIONS[0],
+    vsChars: Array.isArray(c.opponent_chars) ? c.opponent_chars.slice() : [],
+    myDrive: side === "Defense" ? dD : aD,
+    oppDrive: side === "Defense" ? aD : dD,
+  };
+}
+
+// Older files without structured fields: everything is encoded in the name, file and folder names.
+function parseLegacy(entry, c, name) {
+  let parsed = parseName(name);
+  if (parsed.drink === null) {
+    for (const d of entry.dirs) { const m = d.match(DL_RE); if (m) parsed.drink = Number(m[2]); }
+  }
+  // Unnamed files inside situation folders (jamie/offense/+3/m0/dl0-ed.json): the folders are the
+  // situation and whatever is left of the filename is the opponent.
+  const sitDirs = entry.dirs.slice(2).filter((d) => !/^\s*dl\s*[0-9]\s*$/i.test(d));
+  if (!c.name && sitDirs.length) {
+    const rest = parsed.opponent !== "Any" ? parsed.opponent : parsed.situation !== "Untitled" ? parsed.situation : "Any";
+    parsed = { ...parsed, situation: sitDirs.join(" / "), opponent: rest };
+  }
+  if (!c.name) {
+    const tidy = (t) => t.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+    parsed = { ...parsed, situation: tidy(parsed.situation), opponent: tidy(parsed.opponent) };
+  }
+  return parsed;
+}
+
+// Characters with a numbered resource of their own: name → max level.
+const DRINK_CHARS = { Jamie: 4 };
+
+// Frame advantage: "+3", "-2", "0".
+const fmtFrames = (f) => (f === null || f === undefined ? "" : f > 0 ? `+${f}` : String(f));
+function parseFrames(text) {
+  const m = String(text ?? "").trim().match(/^([+-]?\d{1,2})$/);
+  return m ? Number(m[1]) : null;
+}
+// "+3 Shimmy" → { frames: 3, situation: "Shimmy" }; anything else is left as is.
+function splitFrames(situation) {
+  const m = String(situation || "").match(/^\s*([+-]\d{1,2})(?![\d.])\s*(.*)$/);
+  return m ? { frames: Number(m[1]), situation: m[2].trim() || m[1] } : { frames: null, situation };
+}
+const sitLabel = (m) => [fmtFrames(m.frames), m.situation].filter(Boolean).join(" ");
+
+function composeName(f) {
+  return [fmtFrames(f.frames), f.situation.trim(), f.opponent.trim() ? `vs ${f.opponent.trim()}` : "",
+    ...f.flags.map((x) => `[${x}]`), f.drink === null || f.drink === undefined ? "" : `DL${f.drink}`]
+    .filter(Boolean).join(" ");
+}
+
+const UNIVERSAL_MOVES = [
+  ...["5", "2", "j."].flatMap((p) => ["LP", "MP", "HP", "LK", "MK", "HK"].map((b) => p + b)),
+  "Block", "Throw", "Tech", "Delay Tech", "Shimmy", "Jab", "Back Dash", "Forward Dash", "Jump", "Jump Back",
+  "Neutral Jump", "Drive Rush", "Drive Impact", "Drive Reversal", "Parry", "Perfect Parry", "DP", "OD DP",
+  "SA1", "SA2", "SA3", "CA",
+];
+
+// Move names already used in the library: for `chars` on their own side, and anything seen on the given side.
+function knownMoves(chars, role) {
+  const mine = [];
+  const seen = [];
+  for (const e of lib.entries) {
+    const d = e.data;
+    const ownMoves = e.meta.side === "Offense" ? d.attacker_moves : d.defender_moves;
+    const otherMoves = e.meta.side === "Offense" ? d.defender_moves : d.attacker_moves;
+    if (chars.includes(e.meta.character)) mine.push(...ownMoves);
+    seen.push(...(role === "own" ? ownMoves : otherMoves));
+  }
+  const clean = (list) => list.map((m) => String(m).trim()).filter((m) => m && !/^Move \d+$/.test(m));
+  return [...new Set([...clean(mine), ...UNIVERSAL_MOVES, ...clean(seen)])];
+}
+
+// Numpad notation → command-list look: directions as arrows, buttons as coloured chips by strength.
+const ARROWS = { 1: "↙", 2: "↓", 3: "↘", 4: "←", 5: "", 6: "→", 7: "↖", 8: "↑", 9: "↗" };
+const BUTTON_RE = /(?<![A-Za-z0-9.])(j\.)?([1-9]{1,4})?(LP|MP|HP|LK|MK|HK|PP|KK|P|K)(?![A-Za-z])/g;
+// "2mp" → "2MP", "J.hp" → "j.HP"; words like Block or Parry are left alone.
+const LOOSE_BUTTON_RE = /(?<![A-Za-z0-9.])(j\.)?([1-9]{0,4})(lp|mp|hp|lk|mk|hk|pp|kk|p|k)(?![A-Za-z])/gi;
+const normalizeMove = (text) =>
+  String(text ?? "").trim()
+    .replace(LOOSE_BUTTON_RE, (_, jump, dirs, button) => `${jump ? "j." : ""}${dirs}${button.toUpperCase()}`)
+    .replace(/(?<![A-Za-z])dr(?![A-Za-z])/gi, "DR");
+function moveEl(name) {
+  const text = String(name ?? "");
+  const out = h("span", { class: "mvn" });
+  let last = 0;
+  for (const m of text.matchAll(BUTTON_RE)) {
+    if (m.index > last) out.append(text.slice(last, m.index));
+    const [, jump, dirs, button] = m;
+    const tok = h("span", { class: "mvt", title: m[0] });
+    if (jump) tok.append(h("span", { class: "mv-dir" }, "j."));
+    const arrows = dirs ? [...dirs].map((d) => ARROWS[d]).join("") : "";
+    if (arrows) tok.append(h("span", { class: "mv-dir" }, arrows));
+    const strength = /^[LMH][PK]$/.test(button) ? button[0].toLowerCase() : "x";
+    tok.append(h("span", { class: `kb kb-${strength}` }, button));
+    out.append(tok);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.append(text.slice(last));
+  return out;
+}
+
+function routeMoves(route) {
+  const r = String(route || "").trim();
+  if (!r) return [];
+  return (r.includes(">") ? r.split(">") : r.split(/\s+/)).map((x) => x.trim()).filter(Boolean);
+}
+function routeEl(route) {
+  const out = h("span", { class: "route" });
+  routeMoves(route).forEach((m, k) => {
+    if (k) out.append(h("span", { class: "route-sep" }, "›"));
+    out.append(moveEl(m));
+  });
+  return out;
+}
+
+const charsLabel = (list, max = 2) =>
+  (list.length <= max ? list.join(", ") : `${list.slice(0, max).join(", ")} +${list.length - max}`);
+
+function opponentLabel(meta) {
+  let label = meta.opponent + (meta.oppDrive ? "" : " (burnout)");
+  if (meta.position && meta.position !== POSITIONS[0]) label += ` · ${meta.position}`;
+  return label;
+}
+
+function defaultFilename(name, position, aDrive, dDrive) {
+  const parts = [];
+  if (name.trim()) parts.push(name.trim());
+  parts.push(position, `D${aDrive ? 1 : 0}-${dDrive ? 1 : 0}`);
+  return parts.join("_").replace(/[ .<>:"/\\|?*]/g, "") || "scenario";
+}
+
+function resolvePath(dirs, rel) {
+  const stack = dirs.slice();
+  for (const p of String(rel).split(/[\\/]/)) {
+    if (p === "..") stack.pop();
+    else if (p && p !== ".") stack.push(p);
+  }
+  return stack.join("/");
+}
+function relPath(fromDirs, target) {
+  const t = target.split("/");
+  let k = 0;
+  while (k < fromDirs.length && k < t.length - 1 && fromDirs[k] === t[k]) k++;
+  return [...Array(fromDirs.length - k).fill(".."), ...t.slice(k)].join("/");
+}
+
+// ── LP solver (two-phase simplex, Bland's rule) ────────────────────────────
+// minimize c·x  s.t.  Aub x <= bub,  Aeq x = beq,  x >= 0
+
+function lpMin(c, Aub = [], bub = [], Aeq = [], beq = []) {
+  const EPS = 1e-9;
+  const n = c.length;
+  const cons = [];
+  let nS = 0;
+  Aub.forEach((a, i) => cons.push({ a: a.slice(), b: bub[i], s: nS++, sign: 1 }));
+  Aeq.forEach((a, i) => cons.push({ a: a.slice(), b: beq[i], s: -1, sign: 1 }));
+  for (const k of cons) if (k.b < 0) { k.a = k.a.map((v) => -v); k.b = -k.b; k.sign = -1; }
+  const needArt = cons.map((k) => !(k.s >= 0 && k.sign === 1));
+  const nA = needArt.filter(Boolean).length;
+  const W = n + nS + nA;
+  const m = cons.length;
+  const T = [];
+  const basis = [];
+  let a = 0;
+  cons.forEach((k, i) => {
+    const row = new Array(W + 1).fill(0);
+    for (let j = 0; j < n; j++) row[j] = k.a[j];
+    if (k.s >= 0) row[n + k.s] = k.sign;
+    if (needArt[i]) { row[n + nS + a] = 1; basis.push(n + nS + a); a++; } else basis.push(n + k.s);
+    row[W] = k.b;
+    T.push(row);
+  });
+
+  function pivot(r, col) {
+    const pr = T[r];
+    const pv = pr[col];
+    for (let j = 0; j <= W; j++) pr[j] /= pv;
+    for (let i = 0; i < m; i++) {
+      if (i === r) continue;
+      const f = T[i][col];
+      if (f !== 0) for (let j = 0; j <= W; j++) T[i][j] -= f * pr[j];
+    }
+    basis[r] = col;
+  }
+  function run(cost, allowed) {
+    for (let iter = 0; iter < 10000; iter++) {
+      let enter = -1;
+      for (let j = 0; j < W && enter < 0; j++) {
+        if (!allowed(j) || basis.includes(j)) continue;
+        let d = cost[j];
+        for (let i = 0; i < m; i++) d -= cost[basis[i]] * T[i][j];
+        if (d < -EPS) enter = j;
+      }
+      if (enter < 0) return true;
+      let leave = -1;
+      let best = Infinity;
+      for (let i = 0; i < m; i++) {
+        if (T[i][enter] <= EPS) continue;
+        const ratio = T[i][W] / T[i][enter];
+        if (ratio < best - EPS || (Math.abs(ratio - best) <= EPS && basis[i] < basis[leave])) { best = ratio; leave = i; }
+      }
+      if (leave < 0) return false;
+      pivot(leave, enter);
+    }
+    return false;
+  }
+
+  if (nA) {
+    const c1 = new Array(W).fill(0);
+    for (let j = n + nS; j < W; j++) c1[j] = 1;
+    run(c1, () => true);
+    let infeas = 0;
+    basis.forEach((b, i) => { if (b >= n + nS) infeas += T[i][W]; });
+    if (infeas > 1e-7) return null;
+    for (let i = 0; i < m; i++) {
+      if (basis[i] < n + nS) continue;
+      for (let j = 0; j < n + nS; j++) {
+        if (Math.abs(T[i][j]) > EPS && !basis.includes(j)) { pivot(i, j); break; }
+      }
+    }
+  }
+  const c2 = new Array(W).fill(0);
+  for (let j = 0; j < n; j++) c2[j] = c[j];
+  if (!run(c2, (j) => j < n + nS)) return null;
+  const x = new Array(n).fill(0);
+  basis.forEach((b, i) => { if (b < n) x[b] = Math.max(0, T[i][W]); });
+  return { x, fun: x.reduce((s, v, j) => s + v * c[j], 0) };
+}
+
+// Zero-sum game, rows = attacker (maximiser). Returns { p, q, v } or null.
+function solveGame(M) {
+  const m = M.length;
+  const n = m ? M[0].length : 0;
+  if (!m || !n) return null;
+  const shift = 1 - Math.min(...M.flat());
+  const P = M.map((r) => r.map((v) => v + shift));
+  const ra = lpMin([-1, ...Array(m).fill(0)],
+    Array.from({ length: n }, (_, j) => [1, ...P.map((r) => -r[j])]), Array(n).fill(0),
+    [[0, ...Array(m).fill(1)]], [1]);
+  const rd = lpMin([1, ...Array(n).fill(0)],
+    P.map((r) => [-1, ...r]), Array(m).fill(0),
+    [[0, ...Array(n).fill(1)]], [1]);
+  if (!ra || !rd) return null;
+  return { p: ra.x.slice(1), q: rd.x.slice(1), v: ra.x[0] - shift };
+}
+
+// Distinct optimal strategies for one player (vertices of the optimal face).
+function optimalSet(M, v, player, tol = 1e-6) {
+  const m = M.length;
+  const n = M[0].length;
+  let k, Aub, bub;
+  if (player === "attacker") {
+    k = m;
+    Aub = Array.from({ length: n }, (_, j) => M.map((r) => -r[j]));
+    bub = Array(n).fill(-(v - tol));
+  } else {
+    k = n;
+    Aub = M.map((r) => r.slice());
+    bub = Array(m).fill(v + tol);
+  }
+  const seen = new Map();
+  for (let i = 0; i < k; i++) {
+    for (const sign of [1, -1]) {
+      const c = Array(k).fill(0);
+      c[i] = sign;
+      const r = lpMin(c, Aub, bub, [Array(k).fill(1)], [1]);
+      if (r) {
+        const key = r.x.map((x) => x.toFixed(3)).join(",");
+        if (!seen.has(key)) seen.set(key, r.x);
+      }
+    }
+  }
+  return [...seen.values()];
+}
+
+// Greedily drop one player's moves while the value stays within threshold% of the original.
+function simplify(M, player, thr) {
+  const base = solveGame(M);
+  if (!base) return null;
+  const v0 = base.v;
+  const slack = (thr / 100) * Math.abs(v0);
+  const all = player === "attacker" ? M.length : M[0].length;
+  const sub = (idx) => (player === "attacker" ? idx.map((i) => M[i]) : M.map((r) => idx.map((j) => r[j])));
+  const ok = (v) => (player === "attacker" ? v >= v0 - slack - 1e-9 : v <= v0 + slack + 1e-9);
+  const better = (x, y) => (player === "attacker" ? x > y : x < y);
+  let cur = [...Array(all).keys()];
+  while (cur.length > 1) {
+    let best = null;
+    let bestIdx = null;
+    for (const k of cur) {
+      const t = cur.filter((x) => x !== k);
+      const r = solveGame(sub(t));
+      if (r && (best === null || better(r.v, best.v))) { best = r; bestIdx = t; }
+    }
+    if (!best || !ok(best.v)) break;
+    cur = bestIdx;
+  }
+  const r = solveGame(sub(cur));
+  if (!r) return null;
+  return { idx: cur, probs: player === "attacker" ? r.p : r.q, v: r.v, v0 };
+}
+
+const pairs = (moves, probs, keepZero) =>
+  moves.map((mv, i) => [mv, probs[i] || 0]).filter((x) => keepZero || x[1] > 0.005).sort((a, b) => b[1] - a[1]);
+
+// Everything the library card shows, from the player's own perspective.
+function analyze(M, atk, dfn, side, thr, links) {
+  const full = solveGame(M);
+  if (!full) return null;
+  const offense = side === "Offense";
+  const sign = offense ? 1 : -1;
+  const me = offense ? "attacker" : "defender";
+  const them = offense ? "defender" : "attacker";
+  const movesOf = (pl) => (pl === "attacker" ? atk : dfn);
+  const sm = simplify(M, me, thr);
+  const so = simplify(M, them, thr);
+  const multiple = optimalSet(M, full.v, "attacker").length > 1 || optimalSet(M, full.v, "defender").length > 1;
+  const rows = offense ? atk : dfn;
+  const cols = offense ? dfn : atk;
+  const values = offense ? M : dfn.map((_, j) => atk.map((_, i) => -M[i][j]));
+  const pRows = offense ? full.p : full.q;
+  const pCols = offense ? full.q : full.p;
+  return {
+    simple: {
+      ev: sign * sm.v,
+      you: pairs(sm.idx.map((i) => movesOf(me)[i]), sm.probs),
+      opp: pairs(so.idx.map((i) => movesOf(them)[i]), so.probs),
+    },
+    full: {
+      ev: sign * full.v, you: pairs(rows, pRows, true), opp: pairs(cols, pCols, true),
+      rows, cols, values, pRows, pCols, multiple,
+    },
+    links: links.map((l) => (offense ? { r: l.i, c: l.j, to: l.to } : { r: l.j, c: l.i, to: l.to })),
+  };
+}
+
+// ── library (scenarios folder) ─────────────────────────────────────────────
+
+const lib = {
+  root: null, saved: null, readOnly: false, loaded: false, entries: [], byPath: new Map(), name: "",
+  combos: {}, comboById: new Map(), matchups: { months: {} },
+};
+const analysisCache = new Map();
+let threshold = Number(lsGet("nashcalc:thr", 10));
+
+function indexLibrary(list, comboFiles = []) {
+  lib.combos = {};
+  for (const f of comboFiles) {
+    const c = charFromFolder(f.dirs[0]);
+    lib.combos[c] = (Array.isArray(f.data.combos) ? f.data.combos : []).map((x) => hitFromName({ ...x, character: c }));
+    assignFamilies(lib.combos[c]);
+  }
+  lib.comboById = new Map(Object.values(lib.combos).flat().map((x) => [x.id, x]));
+  lib.entries = list.map((e) => ({ ...e, meta: metaOf(e) }));
+  lib.byPath = new Map(lib.entries.map((e) => [e.path, e]));
+  lib.loaded = true;
+  analysisCache.clear();
+}
+
+function matrixOf(entry, seen = new Set()) {
+  const d = entry.data;
+  const atk = d.attacker_moves || [];
+  const dfn = d.defender_moves || [];
+  const pay = d.payoffs || [];
+  const visited = new Set(seen).add(entry.path);
+  const links = [];
+  const M = atk.map((_, i) => dfn.map((_, j) => {
+    const p = pay[i * dfn.length + j];
+    if (p && typeof p === "object" && p.link) {
+      const to = resolvePath(entry.dirs, p.link);
+      const target = lib.byPath.get(to);
+      links.push({ i, j, to });
+      return payoffBase(p, entry.meta) + (target && !visited.has(to) ? evOf(target, visited) : 0);
+    }
+    return payoffBase(p, entry.meta);
+  }));
+  return { atk, dfn, M, links };
+}
+// A stored payoff's own value: a combo reference uses the combo library's current damage,
+// taken from the family member that matches the scenario's drink level.
+function payoffBase(p, meta) {
+  const c = p && typeof p === "object" && p.combo ? resolveCombo(p.combo, meta?.character, meta?.drink) : null;
+  if (c) return (p.sign === -1 ? -1 : 1) * (Number(c.dmg) || 0);
+  return num(p);
+}
+const newId = (prefix) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// Your own combo in a family is swapped for its version at the scenario's drink level.
+function resolveCombo(id, character, drink) {
+  const c = lib.comboById.get(id);
+  if (!c || !c.family || c.character !== character || drink === null || drink === undefined || c.drink === drink) return c || null;
+  return (lib.combos[c.character] || []).find((x) => x.family === c.family && x.drink === drink) || c;
+}
+// Older combos without a family: same hit type and the same first moves, one per drink level.
+function assignFamilies(list) {
+  const fams = new Map();
+  const add = (id, c) => { if (!fams.has(id)) fams.set(id, []); fams.get(id).push(c); };
+  for (const c of list) if (c.family) add(c.family, c);
+  const moves = (c) => routeMoves(c.route).map((m) => normalizeMove(m).toLowerCase());
+  const prefix = (a, b) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k; };
+  const todo = list.filter((c) => !c.family && c.drink !== null && c.drink !== undefined);
+  // level by level, closest matches first
+  for (const d of [...new Set(todo.map((c) => c.drink))].sort((x, y) => x - y)) {
+    const here = todo.filter((c) => c.drink === d);
+    const pairs = [];
+    for (const c of here) {
+      const mc = moves(c);
+      for (const [id, members] of fams) {
+        if ((members[0].hit || "normal") !== (c.hit || "normal") || members.some((x) => x.drink === d)) continue;
+        const score = Math.max(...members.map((x) => prefix(moves(x), mc)));
+        if (score >= Math.min(2, mc.length)) pairs.push([score, c, id]);
+      }
+    }
+    pairs.sort((x, y) => y[0] - x[0]);
+    const usedFam = new Set();
+    for (const [, c, id] of pairs) if (!c.family && !usedFam.has(id)) { c.family = id; usedFam.add(id); }
+    for (const c of here) { if (!c.family) c.family = newId("f"); add(c.family, c); }
+  }
+}
+
+function evOf(entry, seen) {
+  const { M } = matrixOf(entry, seen);
+  const r = solveGame(M);
+  return r ? r.v : 0;
+}
+function analysisOf(entry) {
+  if (!analysisCache.has(entry.path)) {
+    let a = null;
+    try {
+      const { atk, dfn, M, links } = matrixOf(entry);
+      a = analyze(M, atk, dfn, entry.meta.side, threshold, links);
+    } catch (e) { console.error(entry.path, e); }
+    analysisCache.set(entry.path, a);
+  }
+  return analysisCache.get(entry.path);
+}
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("nashcalc", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(key) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction("kv").objectStore("kv").get(key);
+    t.onsuccess = () => res(t.result);
+    t.onerror = () => rej(t.error);
+  });
+}
+async function idbSet(key, value) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction("kv", "readwrite").objectStore("kv").put(value, key);
+    t.onsuccess = () => res();
+    t.onerror = () => rej(t.error);
+  });
+}
+
+async function walk(dir, dirs, out, combos) {
+  for await (const [name, handle] of dir.entries()) {
+    if (handle.kind === "directory") {
+      if (!name.startsWith(".")) await walk(handle, [...dirs, name], out, combos);
+    } else if (name.toLowerCase().endsWith(".json")) {
+      try {
+        const data = JSON.parse(await (await handle.getFile()).text());
+        if (name.toLowerCase() === "combos.json" && dirs.length === 1) combos.push({ dirs, data });
+        else if (name.toLowerCase() === "matchups.json" && dirs.length === 0) lib.matchups = data && data.months ? data : { months: {} };
+        else if (Array.isArray(data.attacker_moves) && Array.isArray(data.defender_moves)) {
+          out.push({ dirs, file: name, path: [...dirs, name].join("/"), data });
+        }
+      } catch (e) { console.warn("Skipped", name, e); }
+    }
+  }
+}
+
+async function loadLibrary() {
+  const out = [];
+  const combos = [];
+  lib.matchups = { months: {} };
+  await walk(lib.root, [], out, combos);
+  lib.name = lib.root.name;
+  indexLibrary(out, combos);
+}
+
+async function useFolder(handle) {
+  try { handle = await handle.getDirectoryHandle("scenarios"); } catch (e) { /* the folder itself holds scenarios */ }
+  lib.root = handle;
+  lib.readOnly = false;
+  idbSet("root", handle).catch(() => { /* remembering the folder is optional */ });
+  await loadLibrary();
+  render();
+}
+
+async function pickFolder() {
+  try {
+    await useFolder(await window.showDirectoryPicker({ id: "nashcalc", mode: "readwrite" }));
+  } catch (e) {
+    if (e.name !== "AbortError") toast(`Could not open folder: ${e.message}`);
+  }
+}
+
+async function reconnect() {
+  try {
+    if ((await lib.saved.requestPermission({ mode: "readwrite" })) === "granted") {
+      lib.root = lib.saved;
+      await loadLibrary();
+      render();
+    }
+  } catch (e) { toast(`Could not reconnect: ${e.message}`); }
+}
+
+async function loadFallback(files) {
+  const out = [];
+  const combos = [];
+  for (const f of files) {
+    if (!f.name.toLowerCase().endsWith(".json")) continue;
+    let parts = (f.webkitRelativePath || f.name).split("/").slice(1);
+    if (parts[0] === "scenarios") parts = parts.slice(1);
+    try {
+      const data = JSON.parse(await f.text());
+      if (f.name.toLowerCase() === "combos.json" && parts.length === 2) combos.push({ dirs: parts.slice(0, 1), data });
+      else if (f.name.toLowerCase() === "matchups.json" && parts.length === 1 && data.months) lib.matchups = data;
+      else if (Array.isArray(data.attacker_moves)) out.push({ dirs: parts.slice(0, -1), file: f.name, path: parts.join("/"), data });
+    } catch (e) { /* not a scenario */ }
+  }
+  lib.readOnly = true;
+  lib.name = "read-only";
+  indexLibrary(out, combos);
+  render();
+}
+
+async function getDir(parts, create) {
+  let d = lib.root;
+  for (const p of parts) d = await d.getDirectoryHandle(p, { create });
+  return d;
+}
+async function writeScenario(dirs, file, data) {
+  const fh = await (await getDir(dirs, true)).getFileHandle(file, { create: true });
+  const w = await fh.createWritable();
+  await w.write(JSON.stringify(data, null, 4));
+  await w.close();
+}
+async function saveCombos(character) {
+  const list = (lib.combos[character] || []).map(({ character: _, ...rest }) => rest);
+  const data = { character, combos: list };
+  lib.comboById = new Map(Object.values(lib.combos).flat().map((x) => [x.id, x]));
+  analysisCache.clear();
+  if (lib.readOnly) { download("combos.json", data); return; }
+  try { await writeScenario([folderFromChar(character)], "combos.json", data); }
+  catch (e) { toast(`Saving combos failed: ${e.message}`); }
+}
+async function deleteScenario(entry) {
+  await (await getDir(entry.dirs, false)).removeEntry(entry.file);
+}
+function download(file, data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 4)], { type: "application/json" }));
+  h("a", { href: url, download: file }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ── shared views ───────────────────────────────────────────────────────────
+
+function bars(title, list, kind, showZero, sub) {
+  return h("div", null,
+    h("div", { class: "col-title" }, h("span", { class: "label" }, title), sub ? h("span", { class: "col-sub" }, sub) : null),
+    list.filter(([, p]) => showZero || p > 0.005).map(([move, p]) =>
+      h("div", { class: "bar-row" + (p <= 0.005 ? " is-zero" : "") },
+        h("span", { class: "bar-move", title: move }, moveEl(move)),
+        h("span", { class: "bar-track" },
+          h("span", { class: `bar-fill ${kind}`, style: { width: `${p > 0.005 ? Math.max(p * 100, 2) : 0}%` } })),
+        h("span", { class: "bar-pct" }, p > 0.005 ? pct(p) : "–"))));
+}
+
+function heat(v, max) {
+  const t = Math.min(1, Math.abs(v) / (max || 1));
+  return `color-mix(in srgb, ${v >= 0 ? "var(--pos)" : "var(--neg)"} ${Math.round(t * 42)}%, transparent)`;
+}
+
+function matrixView(full, links, onLink) {
+  const max = Math.max(1, ...full.values.flat().map((v) => Math.abs(v)));
+  return h("div", { class: "mx-wrap" }, h("table", { class: "mx" },
+    h("tr", null, h("th", { class: "rowhead" }, h("span", { class: "sub" }, "You ＼ Opp")),
+      full.cols.map((c, j) => h("th", { class: full.pCols[j] > 0.005 ? "used" : "" },
+        h("div", null, moveEl(c)), h("div", { class: "sub" }, full.pCols[j] > 0.005 ? pct(full.pCols[j]) : "–")))),
+    full.rows.map((r, i) => h("tr", null,
+      h("th", { class: "rowhead" + (full.pRows[i] > 0.005 ? " used" : "") }, moveEl(r), " ",
+        h("span", { class: "sub" }, full.pRows[i] > 0.005 ? pct(full.pRows[i]) : "")),
+      full.values[i].map((v, j) => {
+        const link = links.find((l) => l.r === i && l.c === j);
+        const used = full.pRows[i] > 0.005 && full.pCols[j] > 0.005;
+        return h("td", {
+          class: (used ? "used" : "") + (link ? " is-link" : ""),
+          style: { background: heat(v, max) },
+          title: link ? "Open follow-up" : null,
+          onclick: link ? () => onLink(link.to) : null,
+        }, String(Math.round(v)), link ? h("span", { class: "arrow" }, " ↗") : null);
+      })))));
+}
+
+// ── top bar ────────────────────────────────────────────────────────────────
+
+// A small popover under `trigger`; `content` builds its inside each time it opens.
+function popover(trigger, content, align = "right") {
+  const wrap = h("span", { class: "menu" });
+  let pop = null;
+  const close = () => { if (pop) pop.remove(); pop = null; document.removeEventListener("click", outside, true); };
+  const outside = (ev) => { if (!wrap.contains(ev.target)) close(); };
+  trigger.addEventListener("click", () => {
+    if (pop) { close(); return; }
+    pop = h("div", { class: `pop pop-${align}` }, content(close));
+    wrap.append(pop);
+    setTimeout(() => document.addEventListener("click", outside, true));
+  });
+  wrap.append(trigger);
+  return wrap;
+}
+const menuItems = (items) => (close) => items.filter(Boolean).map(([label, fn, cls]) =>
+  h("div", { class: "pop-item" + (cls ? ` ${cls}` : ""), onclick: () => { close(); fn(); } }, label));
+
+function renderBar() {
+  const right = document.getElementById("barRight");
+  const mid = document.getElementById("barMid");
+  right.replaceChildren();
+  mid.replaceChildren();
+  if (!lib.loaded) return;
+  const r = route();
+  const char = r.view === "hub" ? r.char : r.view === "edit" && ed ? ed.character : null;
+  if (char) {
+    const chars = [...new Set([...characters(), char])].sort((x, y) => x.localeCompare(y));
+    const sel = h("select", { class: "char-select", title: "Switch character", onchange: (ev) => {
+      const v = ev.target.value;
+      if (v === "__other") { ev.target.value = char; openCharacterPicker(); }
+      else location.hash = `#/c/${encodeURIComponent(v)}`;
+    } }, chars.map((c) => h("option", { value: c }, c)), h("option", { value: "__other" }, "Other character…"));
+    sel.value = char;
+    const st = lsGet(hubKey(char), {});
+    const side = r.view === "edit" ? ed.side : st.side || "Offense";
+    mid.append(sel, h("div", { class: "tabs bar-tabs" }, ["Offense", "Defense", "Combos", "Matchups"].map((s) => h("div", {
+      class: "tab" + (s === side ? " is-active" : ""),
+      onclick: () => {
+        lsSet(hubKey(char), { ...lsGet(hubKey(char), {}), side: s });
+        const target = `#/c/${encodeURIComponent(char)}`;
+        if (location.hash === target) render(); else location.hash = target;
+      },
+    }, s))));
+    // Your resources right now: they apply to every scenario in the list.
+    if (r.view === "hub" && (side === "Offense" || side === "Defense")) {
+      const set = (patch) => { lsSet(hubKey(char), { ...lsGet(hubKey(char), {}), ...patch }); render(); };
+      const seg = (label, options, current, pick) => h("div", { class: "ctx" }, h("span", { class: "label" }, label),
+        h("div", { class: "seg" }, options.map(([v, text]) => h("div", { class: v === current ? "is-active" : "", onclick: () => pick(v) }, text))));
+      const max = DRINK_CHARS[char];
+      right.append(h("div", { class: "bar-state" },
+        max === undefined ? null : seg("Drink", [...Array(max + 1).keys()].map((d) => [d, String(d)]), st.dl ?? 0, (v) => set({ dl: v })),
+        seg("Drive", [[true, "On"], [false, "Off"]], !!st.drive, (v) => set({ drive: v }))));
+    }
+  }
+  const gear = h("button", { class: "icon-btn", title: "Settings" }, "⚙");
+  right.append(popover(gear, () => {
+    const input = h("input", { class: "inp", type: "number", min: 0, max: 100, step: 1, value: threshold });
+    input.addEventListener("change", () => {
+      threshold = Math.max(0, Math.min(100, Number(input.value) || 0));
+      lsSet("nashcalc:thr", threshold);
+      analysisCache.clear();
+      render();
+    });
+    return [
+      h("div", { class: "label" }, "Simplified mixes"),
+      h("label", { class: "pop-row" }, "may give up", input, "% EV"),
+      h("div", { class: "label", style: { "margin-top": "14px" } }, "Scenarios folder"),
+      h("div", { class: "pop-row" }, h("span", { class: "pop-folder" }, lib.readOnly ? `${lib.name} (read-only)` : lib.name),
+        h("button", { class: "btn", onclick: pickFolder }, "Change")),
+    ];
+  }));
+}
+
+function gridIcon() {
+  const span = h("span", { class: "svg-icon" });
+  span.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="12" height="12" rx="1.5"/><path d="M1 5.3h12M1 8.7h12M5.3 1v12M8.7 1v12"/></svg>';
+  return span;
+}
+
+// Simplified / Full switch (the threshold lives in ⚙ settings).
+function simplifyToggle(full, setFull) {
+  return h("div", { class: "seg" }, [["Simplified", false], ["Full", true]].map(([label, f]) =>
+    h("div", { class: full === f ? "is-active" : "", onclick: () => setFull(f) }, label)));
+}
+
+// ── connect ────────────────────────────────────────────────────────────────
+
+function connectView() {
+  const fs = "showDirectoryPicker" in window;
+  const row = h("div", { class: "row" });
+  if (fs && lib.saved) {
+    row.append(h("button", { class: "btn primary", onclick: reconnect }, `Open ${lib.saved.name}`),
+      h("button", { class: "btn", onclick: pickFolder }, "Choose folder"));
+  } else if (fs) {
+    row.append(h("button", { class: "btn primary", onclick: pickFolder }, "Open scenarios folder"));
+  } else {
+    const input = h("input", { type: "file", webkitdirectory: true, multiple: true, style: { display: "none" } });
+    input.addEventListener("change", () => loadFallback([...input.files]));
+    row.append(input, h("button", { class: "btn primary", onclick: () => input.click() }, "Open scenarios folder"));
+  }
+  return h("div", { class: "connect" },
+    h("h1", null, "Nash", h("span", { style: { color: "var(--accent)" } }, "Calc")),
+    h("p", null, fs ? "Pick your scenarios folder to browse and edit your solved situations."
+      : "This browser can only read the folder. Use Chrome or Edge to save changes."),
+    row);
+}
+
+// ── home ───────────────────────────────────────────────────────────────────
+
+function characters() {
+  const withCombos = Object.keys(lib.combos).filter((c) => lib.combos[c].length);
+  return [...new Set([...lib.entries.map((e) => e.meta.character), ...withCombos])].sort((a, b) => a.localeCompare(b));
+}
+
+function openCharacterPicker() {
+  const dlg = h("dialog", { class: "dlg dlg-wide" },
+    h("h2", null, "Open character"),
+    h("div", { class: "vs-grid" }, ROSTER.map((c) => h("div", {
+      class: "pill", onclick: () => { dlg.close(); location.hash = `#/c/${encodeURIComponent(c)}`; },
+    }, c))),
+    h("div", { class: "dlg-actions" }, h("span", { class: "spacer" }), h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel")));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+function homeView() {
+  const chars = characters();
+  return h("div", null,
+    h("div", { class: "eyebrow" }, "Select character"),
+    h("div", { class: "cards" }, chars.map((c) =>
+      h("a", { class: "char-card", href: `#/c/${encodeURIComponent(c)}`, style: { "--acc": accentOf(c) } },
+        h("span", { class: "initial" }, c.replace(/[^A-Za-z]/g, "")[0] || "?"),
+        h("span", { class: "cname" }, c))),
+    h("a", { class: "char-card add-card", href: "#/", title: "Open another character", onclick: (ev) => { ev.preventDefault(); openCharacterPicker(); } },
+      h("span", { class: "initial" }, "+"), h("span", { class: "cname" }, "Character"))));
+}
+
+// ── character hub ──────────────────────────────────────────────────────────
+
+const hubKey = (c) => `nashcalc:hub:${c}`;
+const sitKey = (m) => `${m.side}|${m.frames ?? ""}|${m.situation}`;
+
+function goToScenario(path) {
+  const e = lib.byPath.get(path);
+  if (!e) { toast("Linked scenario not found"); return; }
+  const m = e.meta;
+  lsSet(hubKey(m.character), {
+    ...lsGet(hubKey(m.character), {}), side: m.side, sit: sitKey(m), drive: m.myDrive, frames: "all", ...(m.drink === null ? {} : { dl: m.drink }),
+    vs: "", vsGroup: m.vsChars.slice().sort().join(", "),
+    opp: opponentLabel(m), dl: m.drink, flags: m.flags,
+  });
+  const target = `#/c/${encodeURIComponent(m.character)}`;
+  if (location.hash === target) render(); else location.hash = target;
+}
+
+let sidebarQuery = "";
+const sitOrder = (ma, mb) => (ma.frames === null) - (mb.frames === null) || (mb.frames ?? 0) - (ma.frames ?? 0)
+  || ma.situation.localeCompare(mb.situation, undefined, { numeric: true });
+// Does a scenario fit your current Drink / Drive?
+const fitsState = (e, st) => e.meta.myDrive === !!st.drive
+  && (DRINK_CHARS[e.meta.character] === undefined || e.meta.drink === null || e.meta.drink === (st.dl ?? 0));
+
+// The scenario list: one row per situation, grouped by frame advantage, with its EV at your current Drink / Drive.
+function scenarioSidebar(character, side, activeKey, onPick, activeEntry) {
+  const st = lsGet(hubKey(character), {});
+  const items = lib.entries.filter((e) => e.meta.character === character && e.meta.side === side);
+  const bySit = new Map();
+  for (const e of items) {
+    const k = sitKey(e.meta);
+    if (!bySit.has(k)) bySit.set(k, []);
+    bySit.get(k).push(e);
+  }
+  const score = (e) => !e.meta.flags.length * 2 + !e.meta.vsChars.length;
+  const repOf = (k) => (k === activeKey && activeEntry ? activeEntry
+    : bySit.get(k).filter((e) => fitsState(e, st)).sort((x, y) => score(y) - score(x))[0]);
+  const search = h("input", { class: "inp side-search", placeholder: "Search", value: sidebarQuery });
+  const list = h("div", { class: "side-list" });
+  const fill = () => {
+    sidebarQuery = search.value;
+    const q = search.value.trim().toLowerCase();
+    const keys = [...bySit.keys()].filter((k) => !q || bySit.get(k).some((e) =>
+      `${sitLabel(e.meta)} ${e.meta.opponent} ${e.meta.flags.join(" ")} ${e.meta.vsChars.join(" ")}`.toLowerCase().includes(q)))
+      .sort((x, y) => sitOrder(bySit.get(x)[0].meta, bySit.get(y)[0].meta));
+    const kids = [];
+    let lastFrames;
+    for (const k of keys) {
+      const m = bySit.get(k)[0].meta;
+      if (m.frames !== lastFrames) {
+        kids.push(h("div", { class: "label side-group" }, m.frames === null ? "No frames" : fmtFrames(m.frames)));
+        lastFrames = m.frames;
+      }
+      const rep = repOf(k);
+      const a = rep && analysisOf(rep);
+      const ev = a ? (st.full ? a.full : a.simple).ev : null;
+      kids.push(h("div", { class: "side-item" + (k === activeKey ? " is-active" : ""), onclick: () => onPick(k) },
+        h("span", { class: "side-name" }, m.situation || "Untitled"),
+        h("span", { class: "side-ev " + (ev === null ? "" : ev >= 0 ? "pos" : "neg"), title: ev === null ? "Not solved for your current Drink / Drive" : null },
+          ev === null ? "–" : fmtEV(ev))));
+    }
+    if (!keys.length) kids.push(h("div", { class: "side-empty" }, items.length ? "No match." : `No ${side.toLowerCase()} scenarios yet.`));
+    list.replaceChildren(...kids);
+  };
+  search.addEventListener("input", fill);
+  fill();
+  const plus = h("button", { class: "icon-btn", title: "New scenario" }, "+");
+  return h("aside", { class: "sidebar" },
+    h("div", { class: "side-top" }, search, popover(plus, menuItems([
+      ["New scenario", () => openEditor(newEditor({ character, side, myDrive: !!st.drive, drink: st.dl }))],
+      lib.entries.length ? ["Copy from…", () => openCopyPicker(character, side)] : null,
+    ]))),
+    list);
+}
+
+function hubView(character) {
+  const items = lib.entries.filter((e) => e.meta.character === character);
+  const st = lsGet(hubKey(character), {});
+  const root = h("div", { class: "hub" });
+  lsSet("nashcalc:lastChar", character);
+
+  function draw() {
+    if (!["Offense", "Defense", "Combos", "Matchups"].includes(st.side)) st.side = "Offense";
+    // first visit: start from the Drink / Drive you've solved most
+    const common = (vals) => vals.sort((x, y) => vals.filter((v) => v === y).length - vals.filter((v) => v === x).length)[0];
+    if (typeof st.drive !== "boolean") st.drive = items.length ? common(items.map((e) => e.meta.myDrive)) : false;
+    if (st.dl === undefined && DRINK_CHARS[character] !== undefined) {
+      const dls = items.map((e) => e.meta.drink).filter((d) => d !== null);
+      st.dl = dls.length ? Math.min(...dls) : 0;
+    }
+    if (!Array.isArray(st.flags)) st.flags = [];
+    lsSet(hubKey(character), st);
+    if (st.side === "Combos") { root.replaceChildren(combosView(character)); return; }
+    if (st.side === "Matchups") { root.replaceChildren(matchupsView(character)); return; }
+    const sideItems = items.filter((e) => e.meta.side === st.side);
+    const keys = [...new Set(sideItems.map((e) => sitKey(e.meta)))];
+    if (!keys.includes(st.sit)) {
+      const first = sideItems.slice().sort((x, y) => sitOrder(x.meta, y.meta))[0];
+      st.sit = first ? sitKey(first.meta) : undefined;
+    }
+    const main = h("div", { class: "shell-main" });
+    let chosen = null;
+    if (!sideItems.length) {
+      main.append(h("div", { class: "empty" }, `No ${st.side.toLowerCase()} scenarios yet.`,
+        h("div", { style: { "margin-top": "14px" } }, h("button", { class: "btn primary",
+          onclick: () => openEditor(newEditor({ character, side: st.side, myDrive: st.drive, drink: st.dl })) }, "New scenario"))));
+    } else {
+      chosen = drawMain(main, sideItems.filter((e) => sitKey(e.meta) === st.sit));
+    }
+    lsSet(hubKey(character), st);
+    root.replaceChildren(h("div", { class: "shell" },
+      scenarioSidebar(character, st.side, st.sit, (k) => { st.sit = k; draw(); }, chosen), main));
+  }
+
+  // One situation: its own switches (opponent, assumptions, vs characters) and the solution.
+  function drawMain(main, sitItems) {
+    const ctx = [];
+    const tags = [];
+    const segOf = (label, options, current, pick) => h("div", { class: "ctx" }, h("span", { class: "label" }, label),
+      h("div", { class: "seg seg-wrap" }, options.map(([v, text]) =>
+        h("div", { class: v === current ? "is-active" : "", onclick: () => pick(v) }, text))));
+
+    const pool = sitItems.filter((e) => fitsState(e, st));
+    let entry = null;
+    let missing = "";
+    if (!pool.length) {
+      missing = sitItems.some((e) => e.meta.myDrive === !!st.drive) ? `at Drink ${st.dl ?? 0}` : st.drive ? "with Drive" : "without Drive";
+    } else {
+      const opponents = [...new Set(pool.map((e) => opponentLabel(e.meta)))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+      const opp = opponents.includes(st.opp) ? st.opp : opponents[0];
+      if (opponents.length > 1) ctx.push(segOf("Opponent", opponents.map((o) => [o, o]), opp, (v) => { st.opp = v; draw(); }));
+      const forOpp = pool.filter((e) => opponentLabel(e.meta) === opp);
+      const allFlags = [...new Set(forOpp.flatMap((e) => e.meta.flags))].sort();
+      if (allFlags.length) {
+        ctx.push(h("div", { class: "ctx" }, allFlags.map((f) => h("label", { class: "check" },
+          h("input", { type: "checkbox", checked: st.flags.includes(f),
+            onchange: (ev) => { st.flags = ev.target.checked ? [...st.flags, f] : st.flags.filter((x) => x !== f); draw(); } }), f))));
+      }
+      const wanted = allFlags.filter((f) => st.flags.includes(f)).join("|");
+      const flagged = forOpp.filter((e) => e.meta.flags.join("|") === wanted);
+      if (!flagged.length) missing = "with these assumptions";
+      else {
+        // the same scenario made for different "vs" characters ("" = any character)
+        const vsKeyOf = (e) => e.meta.vsChars.slice().sort().join(", ");
+        const groups = [...new Set(flagged.map(vsKeyOf))].sort((x, y) => (x !== "") - (y !== "") || x.localeCompare(y));
+        const vsGroup = groups.includes(st.vsGroup) ? st.vsGroup : groups[0];
+        if (groups.length > 1) ctx.push(segOf("vs", groups.map((g) => [g, g ? charsLabel(g.split(", ")) : "Any"]), vsGroup, (v) => { st.vsGroup = v; draw(); }));
+        else if (vsGroup) tags.push(`vs ${charsLabel(vsGroup.split(", "))}`);
+        const variants = flagged.filter((e) => vsKeyOf(e) === vsGroup);
+        entry = variants.find((e) => e.meta.drink === (st.dl ?? 0)) || variants[0];
+      }
+    }
+
+    const a = entry && analysisOf(entry);
+    const view = a && (st.full ? a.full : a.simple);
+    const more = h("button", { class: "icon-btn", title: "More" }, "⋯");
+    main.append(h("div", { class: "sc-head" },
+      view ? h("div", { class: "ev " + (view.ev >= 0 ? "is-pos" : "is-neg") }, h("span", { class: "ev-value" }, fmtEV(view.ev))) : null,
+      h("h2", { class: "sc-title" }, sitLabel(sitItems[0].meta)),
+      h("span", { class: "spacer" }),
+      a ? h("button", { class: "icon-btn" + (st.full ? " is-active" : ""), title: st.full ? "Back to the simplified mix" : "Full mix and matrix",
+        onclick: () => { st.full = !st.full; draw(); } }, gridIcon()) : null,
+      entry ? h("button", { class: "btn", onclick: () => openEditor(editorFromEntry(entry)) }, "Edit") : null,
+      popover(more, menuItems([
+        entry ? ["Duplicate", () => openEditor(copyOf(entry))] : null,
+        !lib.readOnly ? ["Add a move to many…", () => openAddMoveDialog(character, st.side)] : null,
+        entry && !lib.readOnly ? ["Delete", async () => {
+          if (!confirm("Delete this scenario?")) return;
+          try { await deleteScenario(entry); await loadLibrary(); render(); toast("Deleted"); }
+          catch (e) { toast(`Could not delete: ${e.message}`); }
+        }, "danger"] : null,
+      ]))));
+    if (entry) tags.unshift(entry.meta.position, entry.meta.oppDrive ? "" : "Opponent burnout");
+    const tagEls = tags.filter(Boolean).map((t) => h("span", { class: "tag" }, t));
+    if (ctx.length || tagEls.length) main.append(h("div", { class: "ctx-row" }, ctx, tagEls));
+
+    if (missing) {
+      const other = sitItems.find((e) => e.meta.myDrive === !!st.drive) || sitItems[0];
+      main.append(h("div", { class: "empty" }, `Not solved ${missing} yet.`,
+        missing.startsWith("with these") ? null : h("div", { style: { "margin-top": "12px" } },
+          h("button", { class: "btn", onclick: () => {
+            lsSet(hubKey(character), { ...st, drive: other.meta.myDrive, dl: other.meta.drink ?? st.dl });
+            render();
+          } }, `Show ${other.meta.drink !== null && other.meta.drink !== (st.dl ?? 0) ? `Drink ${other.meta.drink}` : other.meta.myDrive ? "with Drive" : "without Drive"}`))));
+      return null;
+    }
+    if (!a) { main.append(h("div", { class: "empty" }, "This scenario could not be solved.")); return entry; }
+    main.append(h("div", { class: "cols sc-bars" },
+      bars("You", view.you, "you", !!st.full),
+      bars("Opponent", view.opp, "opp", !!st.full)));
+    if (st.full) {
+      if (a.full.multiple) main.append(h("div", { class: "note" }, "Several equally good mixes exist — this is one of them."));
+      main.append(matrixView(a.full, a.links, goToScenario));
+    }
+    return entry;
+  }
+
+  draw();
+  return root;
+}
+
+// ── combo library ──────────────────────────────────────────────────────────
+
+const newComboDraft = (dmg = "") => ({ id: null, route: "", name: "", dmg, drive: 0, sup: 0, drink: null, hit: "normal", group: "", family: null });
+const comboGroups = (character) => [...new Set((lib.combos[character] || []).map((x) => x.group || "").filter(Boolean))].sort((a, b) => a.localeCompare(b));
+// family id → its members, sorted by drink level
+function familiesOf(character) {
+  const fams = new Map();
+  for (const c of lib.combos[character] || []) {
+    const key = c.family || c.id;
+    if (!fams.has(key)) fams.set(key, []);
+    fams.get(key).push(c);
+  }
+  for (const m of fams.values()) m.sort((a, b) => (a.drink ?? -1) - (b.drink ?? -1));
+  return fams;
+}
+const familyHead = (members) => members[members.length - 1];
+const HIT_TYPES = [["normal", "Normal"], ["ch", "Counter"], ["pc", "Punish Counter"]];
+const hitTag = (hit) => (hit === "ch" ? h("span", { class: "tag tag-ch" }, "CH") : hit === "pc" ? h("span", { class: "tag tag-pc" }, "PC") : null);
+// Older combos used the name for the hit type; a name that is only that becomes the hit field.
+function hitFromName(c) {
+  if (c.hit) return c;
+  const n = String(c.name || "").trim().toLowerCase().replace(/[^a-z ]/g, "");
+  if (/^(pc|punish counter|punishcounter|punish)$/.test(n)) return { ...c, hit: "pc", name: "" };
+  if (/^(ch|counter|counter hit|counterhit)$/.test(n)) return { ...c, hit: "ch", name: "" };
+  if (/^(normal|nothing|nh|none)$/.test(n)) return { ...c, hit: "normal", name: "" };
+  return { ...c, hit: "normal" };
+}
+const comboKey = (c) => `${routeMoves(c.route).map((m) => normalizeMove(m).toLowerCase()).join(">")}|${c.hit || "normal"}|${c.drink ?? ""}`;
+
+// Add / edit form for one combo. `combo` is a draft object the form edits in place.
+function comboForm({ character, combo, onSaved, onCancel, onDeleted }) {
+  const e = combo;
+  const field = (label, input) => h("div", { class: "field" }, h("span", { class: "label" }, label), input);
+  const moves = routeMoves(e.route);
+  const sync = () => { e.route = moves.join(" > "); };
+  const listId = `combo-moves-${Math.random().toString(36).slice(2, 8)}`;
+  const suggestions = h("datalist", { id: listId }, knownMoves([character], "own").map((m) => h("option", { value: m })));
+  const route = h("div", { class: "route-builder", onclick: (ev) => { if (ev.target === route) route.querySelector(".route-input").focus(); } });
+  const addPending = () => {
+    const input = route.querySelector(".route-input");
+    const v = input ? normalizeMove(input.value.replace(/>/g, "")) : "";
+    if (v) { moves.push(v); sync(); }
+    return !!v;
+  };
+  const drawRoute = (focus) => {
+    const input = h("input", {
+      class: "route-input", list: listId,
+      placeholder: moves.length ? "next move" : "type moves, e.g. 2mk 5hp — other names: Enter",
+      // A numpad move is complete once its two-letter button is typed (2mk, j.hp, 236pp): add it right away.
+      oninput: (ev) => {
+        const v = ev.target.value.trim();
+        if ((/^(j\.)?[1-9]{0,4}(lp|mp|hp|lk|mk|hk|pp|kk)$/i.test(v) || /^dr$/i.test(v)) && addPending()) drawRoute(true);
+      },
+      onkeydown: (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); if (addPending()) drawRoute(true); }
+        else if (ev.key === "Backspace" && !ev.target.value && moves.length) { moves.pop(); sync(); drawRoute(true); }
+      },
+    });
+    const kids = [];
+    moves.forEach((m, k) => {
+      if (k) kids.push(h("span", { class: "route-sep" }, "›"));
+      kids.push(h("span", { class: "route-chip" }, moveEl(m),
+        h("button", { class: "chip-x", title: "Remove", onclick: () => { moves.splice(k, 1); sync(); drawRoute(); } }, "×")));
+    });
+    if (moves.length) kids.push(h("span", { class: "route-sep" }, "›"));
+    kids.push(input);
+    route.replaceChildren(...kids);
+    if (focus) input.focus();
+  };
+  drawRoute();
+  const count = (key, max) => h("input", {
+    class: "inp", type: "number", min: 0, max, value: String(e[key] || 0),
+    oninput: (ev) => { e[key] = Math.max(0, Math.min(max, Number(ev.target.value) || 0)); },
+  });
+  const drink = DRINK_CHARS[character] === undefined ? null : field("Drink", h("div", { class: "seg" },
+    ["–", ...[...Array(DRINK_CHARS[character] + 1).keys()].map(String)].map((v) => h("div", {
+      class: String(e.drink ?? "–") === v ? "is-active" : "",
+      onclick: (ev) => {
+        e.drink = v === "–" ? null : Number(v);
+        [...ev.currentTarget.parentNode.children].forEach((x) => x.classList.toggle("is-active", x === ev.currentTarget));
+      },
+    }, v))));
+
+  async function save() {
+    addPending();
+    if (!moves.length) { toast("Add at least one move"); return; }
+    const clean = {
+      id: e.id || newId("c"), character,
+      route: e.route.trim(), name: (e.name || "").trim(), dmg: num(e.dmg), drive: e.drive || 0, sup: e.sup || 0,
+      drink: e.drink ?? null, hit: e.hit || "normal", group: (e.group || "").trim(),
+      family: e.drink === null || e.drink === undefined ? null : e.family || newId("f"),
+    };
+    const list = lib.combos[character] || (lib.combos[character] = []);
+    const taken = clean.family && list.find((x) => x.id !== clean.id && x.family === clean.family && x.drink === clean.drink);
+    if (taken) { toast(`That combo already has a DL${clean.drink} version`); return; }
+    // the group belongs to the whole family
+    if (clean.family) list.forEach((x) => { if (x.family === clean.family) x.group = clean.group; });
+    const twin = list.find((x) => x.id !== clean.id && comboKey(x) === comboKey(clean));
+    if (twin && !confirm(`This exact combo already exists (${twin.route.replace(/ > /g, " › ")}, ${twin.dmg} damage). Save it anyway?`)) return;
+    const k = list.findIndex((x) => x.id === clean.id);
+    if (k >= 0) list[k] = clean; else list.push(clean);
+    await saveCombos(character);
+    toast("Combo saved");
+    onSaved(clean);
+  }
+  async function remove() {
+    if (!confirm("Delete this combo? Scenarios using it keep its last damage.")) return;
+    lib.combos[character] = (lib.combos[character] || []).filter((x) => x.id !== e.id);
+    await saveCombos(character);
+    onDeleted();
+  }
+
+  const groupList = h("datalist", { id: `${listId}-g` }, comboGroups(character).map((g) => h("option", { value: g })));
+  // Same combo at other drink levels: pick which family this version belongs to.
+  let familyField = null;
+  if (DRINK_CHARS[character] !== undefined) {
+    const fams = [...familiesOf(character).entries()].filter(([key, m]) => key !== e.id && m.some((x) => x.drink !== null && x.drink !== undefined));
+    const sel = h("select", { class: "select family-select", onchange: (ev) => {
+      e.family = ev.target.value || null;
+      const head = e.family && familyHead(fams.find(([key]) => key === e.family)[1]);
+      if (head && !e.group) e.group = head.group || "";
+    } },
+      h("option", { value: "" }, "— on its own —"),
+      fams.filter(([, m]) => (m[0].hit || "normal") === (e.hit || "normal") || m.some((x) => x.id === e.id)).map(([key, m]) => h("option", { value: key },
+        `${familyHead(m).route.replace(/ > /g, " › ")}  ·  DL${m.map((x) => x.drink).join("/")}`)));
+    sel.value = e.family && fams.some(([key]) => key === e.family) ? e.family : "";
+    familyField = field("Same combo as", sel);
+  }
+  const form = h("div", { class: "card combo-form" },
+    suggestions, groupList, field("Route", route),
+    h("div", { class: "combo-fields" },
+      field("Hit", h("div", { class: "seg" }, HIT_TYPES.map(([v, label]) => h("div", {
+        class: (e.hit || "normal") === v ? "is-active" : "",
+        onclick: (ev) => {
+          e.hit = v;
+          [...ev.currentTarget.parentNode.children].forEach((x) => x.classList.toggle("is-active", x === ev.currentTarget));
+        },
+      }, label)))),
+      field("Name", h("input", { class: "inp", value: e.name || "", placeholder: "optional", oninput: (ev) => { e.name = ev.target.value; } })),
+      field("Group", h("input", { class: "inp", value: e.group || "", placeholder: "e.g. DP punish", list: `${listId}-g`,
+        oninput: (ev) => { e.group = ev.target.value; } })),
+      field("Damage", h("input", { class: "inp", inputMode: "numeric", value: String(e.dmg ?? ""), oninput: (ev) => { e.dmg = ev.target.value; } })),
+      field("Drive bars", count("drive", 6)),
+      field("Super bars", count("sup", 3)),
+      drink, familyField),
+    h("div", { class: "ed-actions" },
+      e.id && onDeleted ? h("button", { class: "btn danger", onclick: remove }, "Delete") : null,
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn", onclick: onCancel }, "Cancel"),
+      h("button", { class: "btn primary", onclick: save }, "Save")));
+  setTimeout(() => { if (!e.id) route.querySelector(".route-input")?.focus(); }, 0);
+  return form;
+}
+
+function combosView(character) {
+  const wrap = h("div", { class: "combos" });
+  let editing = null;
+  const fKey = `nashcalc:combofilter:${character}`;
+  const f = { drink: "all", hit: "all", drive: "all", ...lsGet(fKey, {}) };
+
+  function filterBar(all) {
+    const group = (label, key, options) => {
+      if (options.length < 3) return null; // "All" plus a single value: nothing to filter
+      if (!options.some(([v]) => v === f[key])) f[key] = "all";
+      return h("div", { class: "combo-filter" }, h("span", { class: "label" }, label),
+        h("div", { class: "seg" }, options.map(([v, text]) => h("div", {
+          class: f[key] === v ? "is-active" : "",
+          onclick: () => { f[key] = v; lsSet(fKey, f); draw(); },
+        }, text))));
+    };
+    const distinct = (fn) => [...new Set(all.map(fn))].sort((a, b) => a - b);
+    const drinks = distinct((c) => c.drink ?? -1);
+    const drives = distinct((c) => Number(c.drive) || 0);
+    const hits = HIT_TYPES.filter(([v]) => all.some((c) => (c.hit || "normal") === v));
+    const groups = [
+      group("Drink", "drink", [["all", "All"], ...drinks.map((d) => [String(d), d < 0 ? "–" : String(d)])]),
+      group("Hit", "hit", [["all", "All"], ...hits.map(([v]) => [v, v === "normal" ? "Normal" : v.toUpperCase()])]),
+      group("Drive", "drive", [["all", "All"], ...drives.map((d) => [String(d), String(d)])]),
+    ].filter(Boolean);
+    return groups.length ? h("div", { class: "combo-filters" }, groups) : null;
+  }
+
+  function draw() {
+    const all = lib.combos[character] || [];
+    const bar = filterBar(all);
+    const passes = (c) => (f.drink === "all" || String(c.drink ?? -1) === f.drink)
+      && (f.hit === "all" || (c.hit || "normal") === f.hit)
+      && (f.drive === "all" || String(Number(c.drive) || 0) === f.drive);
+    const drinkMax = DRINK_CHARS[character];
+    // With "All" drink levels, a family is one row; with one level chosen, each row is that level's version.
+    const rowsOf = f.drink === "all" && drinkMax !== undefined
+      ? [...familiesOf(character).values()].map((m) => m.filter(passes)).filter((m) => m.length)
+      : all.filter(passes).map((c) => [c]);
+    const list = rowsOf.map((m) => ({ head: familyHead(m), members: m }))
+      .sort((a, b) => (Number(b.head.dmg) || 0) - (Number(a.head.dmg) || 0));
+    const max = Math.max(1, ...list.map((r) => Number(r.head.dmg) || 0));
+    const done = () => { editing = null; draw(); };
+    const kids = [editing ? comboForm({ character, combo: editing, onSaved: done, onCancel: done, onDeleted: done }) : h("div", { class: "combos-head" }, h("button", {
+      class: "btn primary", onclick: () => { editing = newComboDraft(); draw(); },
+    }, "Add combo"))];
+    if (bar) kids.push(bar);
+    if (!list.length && !editing) kids.push(h("div", { class: "empty" }, all.length ? "No combos match these filters." : "No combos yet."));
+    const familyView = f.drink === "all" && drinkMax !== undefined;
+    const row = ({ head: c, members }) => {
+      const whole = familiesOf(character).get(c.family || c.id) || members;
+      const levels = familyView && c.drink !== null && c.drink !== undefined ? h("div", { class: "dl-levels" },
+        [...Array(drinkMax + 1).keys()].map((d) => {
+          const v = whole.find((x) => x.drink === d);
+          return h("span", {
+            class: "dl-level" + (v ? "" : " is-missing") + (editing && v && editing.id === v.id ? " is-active" : ""),
+            title: v ? v.route.replace(/ > /g, " › ") : `Add a DL${d} version`,
+            onclick: (ev) => {
+              ev.stopPropagation();
+              editing = v ? { ...v } : { ...newComboDraft(), route: c.route, name: c.name, hit: c.hit, group: c.group, family: c.family,
+                drive: c.drive, sup: c.sup, drink: d };
+              draw();
+            },
+          }, h("span", { class: "dl-n" }, `DL${d}`), v ? String(v.dmg) : "+");
+        })) : null;
+      return h("div", {
+        class: "combo-row" + (editing && members.some((x) => x.id === editing.id) ? " is-active" : ""), onclick: () => { editing = { ...c }; draw(); },
+      },
+      h("div", { class: "combo-main" }, routeEl(c.route), c.name ? h("span", { class: "combo-name" }, c.name) : null, levels),
+      h("div", { class: "combo-tags" }, hitTag(c.hit), [c.drive ? `${c.drive} Drive` : "", c.sup ? `${c.sup} Super` : "",
+        familyView || c.drink === null || c.drink === undefined ? "" : `DL${c.drink}`].filter(Boolean).map((t) => h("span", { class: "tag" }, t))),
+      h("div", { class: "combo-dmgbar" },
+        h("span", { class: "bar-track" }, h("span", { class: "bar-fill you", style: { width: `${((Number(c.dmg) || 0) / max) * 100}%` } })),
+        h("span", { class: "combo-dmg" }, String(c.dmg))));
+    };
+    const groups = [...new Set(list.map((r) => r.head.group || ""))].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
+    const named = groups.some(Boolean);
+    for (const g of groups) {
+      if (named) kids.push(h("div", { class: "label combo-group" }, g || "Other"));
+      kids.push(h("div", { class: "combo-list" }, list.filter((r) => (r.head.group || "") === g).map(row)));
+    }
+    wrap.replaceChildren(...kids);
+  }
+
+  draw();
+  return wrap;
+}
+
+// ── matchups (Buckler battle diagrams) ─────────────────────────────────────
+
+// Bookmarklet: run on a Buckler "Kampfdiagramme" page, it copies the whole table as JSON.
+const BUCKLER_GRAB = `(() => {
+  const slug = (src) => ((src || "").match(/card_([a-z0-9_]+)\\./) || [])[1] || null;
+  const cols = {};
+  document.querySelectorAll("th[data-col]").forEach((th) => {
+    const img = th.querySelector("img");
+    cols[th.dataset.col] = img ? slug(img.getAttribute("src")) : "__total";
+  });
+  const rows = [...document.querySelectorAll("th[data-row]")].map((th) => {
+    const r = th.dataset.row;
+    const nameEl = th.querySelector("[class*=dia_name]") || th;
+    const img = th.querySelector("img");
+    const vals = {};
+    document.querySelectorAll('td[data-row="' + r + '"]').forEach((td) => {
+      const v = parseFloat(td.textContent.trim().replace(",", "."));
+      if (!isNaN(v)) vals[cols[td.dataset.col]] = { v, low: !!td.querySelector("img, svg, [class*=caution], [class*=attention], [class*=icon]") };
+    });
+    return { name: nameEl.textContent.trim(), slug: img ? slug(img.getAttribute("src")) : null, vals };
+  });
+  const pm = location.pathname.match(/(20\\d{2})(\\d{2})/);
+  const tm = document.body.innerText.match(/(\\d{2})\\/(20\\d{2})/);
+  const month = pm ? pm[1] + "-" + pm[2] : tm ? tm[2] + "-" + tm[1] : "";
+  const league = [...document.querySelectorAll("[class*=active], [class*=current], [class*=select], [aria-selected=true]")]
+    .map((e) => e.textContent.trim().toUpperCase()).find((t) => /^((ULTIMATE|GRAND|HIGH) )?MASTER$/.test(t)) || "";
+  const out = JSON.stringify({ nashcalc: "buckler-dia", path: location.pathname, month, league, rows });
+  if (!rows.length) { alert("NashCalc: no battle diagram found on this page."); return; }
+  navigator.clipboard.writeText(out).then(() => alert("NashCalc: " + rows.length + " characters copied. Paste them into the Matchups import."), () => prompt("Copy this:", out));
+})()`;
+const bucklerBookmarklet = () => `javascript:${encodeURIComponent(BUCKLER_GRAB.replace(/\n\s*/g, " "))}`;
+const LEAGUES = ["Master", "High Master", "Grand Master", "Ultimate Master"];
+const rosterName = (text) => ROSTER.find((n) => norm(n) === norm(text)) || String(text).replace(/\w\S*/g, (w) => w[0] + w.slice(1).toLowerCase());
+const fmtMonth = (key) => { const [y, m] = key.split("-"); return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }); };
+const pct1 = (v) => `${v.toFixed(1)}%`;
+
+// Pasted bookmarklet output → { month, league, chars: { Name: { total, vs: { Name: { v, low } } } } }
+function parseBuckler(text) {
+  const d = JSON.parse(text);
+  if (d.nashcalc !== "buckler-dia" || !Array.isArray(d.rows)) throw new Error("That isn't the NashCalc bookmarklet's output.");
+  const bySlug = Object.fromEntries(d.rows.filter((r) => r.slug).map((r) => [r.slug, rosterName(r.name)]));
+  const chars = {};
+  for (const r of d.rows) {
+    const vs = {};
+    for (const [slug, cell] of Object.entries(r.vals)) {
+      if (slug !== "__total" && bySlug[slug]) vs[bySlug[slug]] = { v: cell.v * 10, low: !!cell.low };
+    }
+    chars[rosterName(r.name)] = { total: r.vals.__total ? r.vals.__total.v * 10 : null, vs };
+  }
+  const league = LEAGUES.find((l) => l.toUpperCase() === String(d.league).toUpperCase()) || "Master";
+  return { month: d.month || "", league, chars };
+}
+
+async function saveMatchups() {
+  if (lib.readOnly) { download("matchups.json", lib.matchups); return; }
+  try { await writeScenario([], "matchups.json", lib.matchups); }
+  catch (e) { toast(`Saving matchups failed: ${e.message}`); }
+}
+
+function openMatchupImport(onDone) {
+  let parsed = null;
+  const area = h("textarea", { class: "inp mu-paste", placeholder: "Paste here after clicking the bookmark on the Buckler page" });
+  const monthIn = h("input", { class: "inp", type: "month" });
+  const leagueSel = h("select", { class: "select owner-select" }, LEAGUES.map((l) => h("option", { value: l }, l)));
+  const status = h("div", { class: "mu-status" });
+  const saveBtn = h("button", { class: "btn primary", disabled: true }, "Import");
+  const meta = h("div", { class: "dlg-row", style: { display: "none" } }, h("span", { class: "label" }, "Month"), monthIn, h("span", { class: "label" }, "League"), leagueSel);
+  area.addEventListener("input", () => {
+    parsed = null;
+    saveBtn.disabled = true;
+    meta.style.display = "none";
+    if (!area.value.trim()) { status.textContent = ""; return; }
+    try {
+      parsed = parseBuckler(area.value.trim());
+      monthIn.value = parsed.month;
+      leagueSel.value = parsed.league;
+      status.textContent = `${Object.keys(parsed.chars).length} characters found.`;
+      meta.style.display = "";
+      saveBtn.disabled = false;
+    } catch (e) { status.textContent = e instanceof SyntaxError ? "That doesn't look like the bookmarklet's output." : e.message; }
+  });
+  saveBtn.addEventListener("click", async () => {
+    if (!parsed || !/^\d{4}-\d{2}$/.test(monthIn.value)) { toast("Pick the month"); return; }
+    const key = `${monthIn.value}|${leagueSel.value}`;
+    if (lib.matchups.months[key] && !confirm(`${fmtMonth(monthIn.value)} · ${leagueSel.value} is already imported. Replace it?`)) return;
+    lib.matchups.months[key] = { month: monthIn.value, league: leagueSel.value, chars: parsed.chars };
+    await saveMatchups();
+    dlg.close();
+    toast(`Imported ${fmtMonth(monthIn.value)} · ${leagueSel.value}`);
+    onDone();
+  });
+  const link = h("a", { class: "btn mu-bookmarklet", href: bucklerBookmarklet(), onclick: (ev) => { ev.preventDefault(); toast("Drag it to your bookmarks bar instead"); } }, "Buckler → NashCalc");
+  const dlg = h("dialog", { class: "dlg dlg-wide" },
+    h("h2", null, "Import Buckler win rates"),
+    h("ol", { class: "mu-steps" },
+      h("li", null, "Once: drag this button to your bookmarks bar  ", link),
+      h("li", null, "Open a month on Buckler (Statistiken › Kampfdiagramme) and click the bookmark."),
+      h("li", null, "Paste below.")),
+    area, status, meta,
+    h("div", { class: "dlg-actions" }, h("span", { class: "spacer" }),
+      h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"), saveBtn));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  area.focus();
+}
+
+const MU_TIERS = [[53, "Winning"], [51, "Slightly winning"], [49, "Even"], [47, "Slightly losing"], [-Infinity, "Losing"]];
+
+function sparkline(values) {
+  const pts = values.filter((x) => x.v !== null);
+  const span = h("span", { class: "spark" });
+  if (pts.length < 2) return span;
+  const w = 90, ht = 22, lo = 44, hi = 56;
+  const x = (i) => (i / (values.length - 1)) * (w - 4) + 2;
+  const y = (v) => ht - 2 - ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (ht - 4);
+  const line = values.map((p, i) => (p.v === null ? null : `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`)).filter(Boolean).join(" ");
+  span.innerHTML = `<svg width="${w}" height="${ht}" viewBox="0 0 ${w} ${ht}"><line x1="0" x2="${w}" y1="${y(50)}" y2="${y(50)}" stroke="var(--border)" stroke-dasharray="2 2"/>`
+    + `<polyline points="${line}" fill="none" stroke="var(--you)" stroke-width="1.5"/></svg>`;
+  return span;
+}
+
+function matchupsView(character) {
+  const wrap = h("div", { class: "matchups" });
+  const key = `nashcalc:matchups:${character}`;
+  const st = { league: "", range: "all", ...lsGet(key, {}) };
+
+  function draw() {
+    const all = Object.values(lib.matchups.months || {});
+    const leagues = LEAGUES.filter((l) => all.some((m) => m.league === l));
+    if (!leagues.includes(st.league)) st.league = leagues[0] || "";
+    lsSet(key, st);
+    const head = h("div", { class: "mu-head" },
+      leagues.length > 1 ? h("div", { class: "ctx" }, h("span", { class: "label" }, "League"), h("div", { class: "seg" }, leagues.map((l) =>
+        h("div", { class: l === st.league ? "is-active" : "", onclick: () => { st.league = l; draw(); } }, l)))) : null,
+      all.length ? h("div", { class: "ctx" }, h("span", { class: "label" }, "Months"), h("div", { class: "seg" }, [["1", "Latest"], ["3", "3"], ["6", "6"], ["12", "12"], ["all", "All"]].map(([v, t]) =>
+        h("div", { class: v === st.range ? "is-active" : "", onclick: () => { st.range = v; draw(); } }, t)))) : null,
+      h("span", { class: "spacer" }),
+      lib.readOnly ? null : h("button", { class: "btn", onclick: () => openMatchupImport(draw) }, "Import month…"));
+
+    const months = all.filter((m) => m.league === st.league && m.chars[character]).sort((a, b) => a.month.localeCompare(b.month));
+    if (!months.length) {
+      wrap.replaceChildren(head, h("div", { class: "empty" }, all.length ? `No ${character} data${st.league ? ` in ${st.league}` : ""} yet.`
+        : "No matchup data yet. Import a month from Buckler to start."));
+      return;
+    }
+    const used = st.range === "all" ? months : months.slice(-Number(st.range));
+    const opps = [...new Set(used.flatMap((m) => Object.keys(m.chars[character].vs)))];
+    // plain average over the months; cells Buckler marks as low data count half
+    const rows = opps.map((o) => {
+      const series = used.map((m) => { const c = m.chars[character].vs[o]; return { v: c ? c.v : null, low: c ? c.low : false }; });
+      let sum = 0, wsum = 0;
+      for (const c of series) if (c.v !== null) { const w = c.low ? 0.5 : 1; sum += c.v * w; wsum += w; }
+      const have = series.filter((c) => c.v !== null);
+      return { opp: o, avg: wsum ? sum / wsum : null, series, last: have.at(-1)?.v ?? null, prev: have.at(-2)?.v ?? null, low: have.every((c) => c.low) };
+    }).filter((r) => r.avg !== null).sort((a, b) => b.avg - a.avg);
+    const totals = used.map((m) => m.chars[character].total).filter((v) => v !== null);
+    const overall = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : null;
+    const range = used.length > 1 ? `${fmtMonth(used[0].month)} – ${fmtMonth(used.at(-1).month)}` : fmtMonth(used[0].month);
+
+    const tiers = MU_TIERS.map(([min, label], k) => ({ label, items: rows.filter((r) => r.avg >= min && (k === 0 || r.avg < MU_TIERS[k - 1][0])) }));
+    const tierEl = h("div", { class: "mu-tiers" }, tiers.map((t, k) => h("div", { class: `mu-tier mu-tier-${k}` },
+      h("div", { class: "mu-tier-label" }, t.label),
+      h("div", { class: "mu-tier-items" }, t.items.length ? t.items.map((r) => h("span", { class: "mu-chip" + (r.low ? " is-low" : ""), title: r.low ? "Little data" : null },
+        r.opp, h("b", null, pct1(r.avg)))) : h("span", { class: "faint" }, "—")))));
+
+    const table = h("table", { class: "mu-table" },
+      h("tr", null, h("th", null, "Opponent"), h("th", { class: "num" }, used.length > 1 ? "Average" : "Win rate"),
+        used.length > 1 ? h("th", null, "Trend") : null, used.length > 1 ? h("th", { class: "num" }, "Latest") : null,
+        used.length > 1 ? h("th", { class: "num" }, "Change") : null),
+      rows.map((r) => {
+        const diff = r.last !== null && r.prev !== null ? r.last - r.prev : null;
+        return h("tr", null,
+          h("td", null, r.opp, r.low ? h("span", { class: "faint", title: "Buckler marks this as little data" }, " *") : null),
+          h("td", { class: "num " + (r.avg >= 50 ? "pos" : "neg") }, pct1(r.avg)),
+          used.length > 1 ? h("td", null, sparkline(r.series)) : null,
+          used.length > 1 ? h("td", { class: "num" }, r.last === null ? "–" : pct1(r.last)) : null,
+          used.length > 1 ? h("td", { class: "num " + (diff === null ? "" : diff >= 0 ? "pos" : "neg") }, diff === null ? "–" : `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}`) : null);
+      }));
+
+    wrap.replaceChildren(head,
+      h("div", { class: "mu-summary" },
+        overall !== null ? h("div", { class: "ev " + (overall >= 50 ? "is-pos" : "is-neg") }, h("span", { class: "ev-value" }, pct1(overall))) : null,
+        h("div", null, h("div", { class: "sc-title" }, `${character} overall`), h("div", { class: "info" }, `${st.league} · ${range} · ${used.length} month${used.length > 1 ? "s" : ""}`))),
+      tierEl, table);
+  }
+
+  draw();
+  return wrap;
+}
+
+// ── editor / solver ────────────────────────────────────────────────────────
+
+let ed = null;
+
+function newEditor(preset = {}) {
+  const character = preset.character || characters()[0] || "Jamie";
+  const side = preset.side || "Offense";
+  const myDrive = typeof preset.myDrive === "boolean" ? preset.myDrive : true;
+  return {
+    orig: null, character, side,
+    situation: preset.situation || "", opponent: "", frames: null,
+    drink: DRINK_CHARS[character] !== undefined ? (Number.isInteger(preset.drink) ? preset.drink : 0) : null,
+    flags: Array.isArray(preset.flags) ? preset.flags.slice() : [],
+    position: POSITIONS[0], vsChars: [],
+    aDrive: side === "Offense" ? myDrive : true, dDrive: side === "Defense" ? myDrive : true,
+    atk: ["Block", "Throw"], dfn: ["Block", "Throw"],
+    cells: [[{ v: 0 }, { v: 0 }], [{ v: 0 }, { v: 0 }]],
+    dirty: false, full: true, showAlts: false,
+  };
+}
+
+function editorFromEntry(entry) {
+  const d = entry.data;
+  const c = d.context || {};
+  const nD = d.defender_moves.length;
+  return {
+    orig: entry.path, character: entry.meta.character, side: entry.meta.side,
+    situation: entry.meta.situation, frames: entry.meta.frames,
+    opponent: entry.meta.opponent === "Any" ? "" : entry.meta.opponent,
+    drink: entry.meta.drink, flags: entry.meta.flags.slice(), position: entry.meta.position,
+    aDrive: c.attacker_drive === undefined ? true : !!Number(c.attacker_drive),
+    dDrive: c.defender_drive === undefined ? true : !!Number(c.defender_drive),
+    vsChars: entry.meta.vsChars.slice(),
+    atk: d.attacker_moves.slice(), dfn: d.defender_moves.slice(),
+    cells: d.attacker_moves.map((_, i) => d.defender_moves.map((_, j) => {
+      const p = (d.payoffs || [])[i * nD + j];
+      if (!p || typeof p !== "object") return { v: num(p) };
+      const cell = { v: num(p) };
+      if (p.link) cell.link = resolvePath(entry.dirs, p.link);
+      if (p.combo) { cell.combo = p.combo; cell.sign = p.sign === -1 ? -1 : 1; }
+      return cell;
+    })),
+    dirty: false, full: true, showAlts: false,
+  };
+}
+
+// File contents for an editor state; links are stored relative to the folder the file goes into.
+function scenarioData(st, dirs) {
+  return {
+    attacker_moves: st.atk.map((m, i) => m.trim() || `Move ${i + 1}`),
+    defender_moves: st.dfn.map((m, j) => m.trim() || `Move ${j + 1}`),
+    payoffs: st.cells.flat().map((c) => {
+      if (!c.link && !c.combo) return String(c.v);
+      const o = { dmg: cellBase(c, st) };
+      if (c.combo) { o.combo = resolveCombo(c.combo, st.character, st.drink)?.id || c.combo; o.sign = c.sign; }
+      if (c.link) o.link = relPath(dirs, c.link);
+      return o;
+    }),
+    n_attacker: st.atk.length, n_defender: st.dfn.length,
+    context: {
+      name: composeName(st), situation: st.situation.trim(), frames: st.frames, opponent: st.opponent.trim(),
+      drink: st.drink, flags: st.flags.slice(),
+      attacker_drive: st.aDrive ? 1 : 0, defender_drive: st.dDrive ? 1 : 0, position: st.position,
+      opponent_chars: st.vsChars.slice(),
+    },
+  };
+}
+
+// Add one move to several scenarios at once, as your move or the opponent's.
+function openAddMoveDialog(character, side) {
+  const moveKey = (m) => normalizeMove(m).toLowerCase().replace(/\s+/g, "");
+  let role = "mine";
+  const picked = new Set(lib.entries.filter((e) => e.meta.character === character && e.meta.side === side
+    && sitKey(e.meta) === lsGet(hubKey(character), {}).sit).map((e) => e.path));
+  const payoffs = new Map();
+
+  const listId = `bulk-moves-${Math.random().toString(36).slice(2, 8)}`;
+  const suggestions = h("datalist", { id: listId });
+  const moveInput = h("input", { class: "inp", placeholder: "Move, e.g. 2MP", list: listId,
+    onchange: (ev) => { ev.target.value = normalizeMove(ev.target.value); drawPayoffs(); } });
+  const roleSeg = h("div", { class: "seg" }, [["mine", "Your move"], ["opp", "Opponent move"]].map(([r, label]) =>
+    h("div", { "data-role": r, onclick: () => { role = r; drawRole(); } }, label)));
+  const search = h("input", { class: "inp", placeholder: "Search scenarios" });
+  const list = h("div", { class: "dlg-list" });
+  const payoffBox = h("div", { class: "bulk-payoffs" });
+  const applyBtn = h("button", { class: "btn primary" }, "Add move");
+
+  const mine = (e) => e.meta.character === character;
+  const ownList = (e) => (e.meta.side === "Offense" ? e.data.attacker_moves : e.data.defender_moves);
+  const oppList = (e) => (e.meta.side === "Offense" ? e.data.defender_moves : e.data.attacker_moves);
+  const targetList = (e) => (role === "mine" ? ownList(e) : oppList(e));
+  const opposingList = (e) => (role === "mine" ? oppList(e) : ownList(e));
+  const candidates = () => lib.entries.filter(mine)
+    .sort((a, b) => (a.meta.side !== side) - (b.meta.side !== side) || entryLabel(a).localeCompare(entryLabel(b), undefined, { numeric: true }));
+
+  function drawRole() {
+    [...roleSeg.children].forEach((x) => x.classList.toggle("is-active", x.dataset.role === role));
+    const own = knownMoves([character], "own");
+    const other = knownMoves([], "other");
+    suggestions.replaceChildren(...(role === "mine" ? own : other).map((m) => h("option", { value: m })));
+    drawList();
+  }
+  function drawList() {
+    const q = search.value.toLowerCase();
+    const move = moveKey(moveInput.value);
+    list.replaceChildren(...candidates().filter((e) => entryLabel(e).toLowerCase().includes(q)).map((e) => {
+      const has = move && targetList(e).some((m) => moveKey(m) === move);
+      const box = h("input", { type: "checkbox", checked: picked.has(e.path) && !has, disabled: has,
+        onchange: (ev) => { ev.target.checked ? picked.add(e.path) : picked.delete(e.path); drawPayoffs(); } });
+      return h("label", { class: "dlg-item bulk-item" + (has ? " is-done" : "") }, box, entryLabel(e),
+        has ? h("span", { class: "tag" }, "has it") : null);
+    }));
+    drawPayoffs();
+  }
+  function drawPayoffs() {
+    const move = moveKey(moveInput.value);
+    const chosen = lib.entries.filter((e) => picked.has(e.path) && !(move && targetList(e).some((m) => moveKey(m) === move)));
+    const opposing = [...new Set(chosen.flatMap((e) => opposingList(e).map((m) => normalizeMove(m))))];
+    payoffBox.replaceChildren(
+      opposing.length
+        ? h("div", { class: "label", style: { "margin-bottom": "8px" } }, `Payoff for you against each move (+ good for you, empty = 0)`)
+        : h("div", { class: "dlg-empty" }, "Pick at least one scenario."),
+      h("div", { class: "bulk-grid" }, opposing.map((m) => h("label", { class: "bulk-row" },
+        h("span", { class: "bulk-move" }, "vs ", moveEl(m)),
+        h("input", { class: "inp", inputMode: "decimal", value: payoffs.get(m) ?? "",
+          oninput: (ev) => payoffs.set(m, ev.target.value) })))));
+    applyBtn.disabled = !chosen.length || !moveInput.value.trim();
+    applyBtn.textContent = chosen.length ? `Add to ${chosen.length} scenario${chosen.length > 1 ? "s" : ""}` : "Add move";
+  }
+
+  async function apply() {
+    const move = normalizeMove(moveInput.value);
+    const key = moveKey(move);
+    const chosen = lib.entries.filter((e) => picked.has(e.path) && !targetList(e).some((m) => moveKey(m) === key));
+    if (!move || !chosen.length) return;
+    let done = 0;
+    try {
+      for (const entry of chosen) {
+        const st = editorFromEntry(entry);
+        const attackerIsMe = entry.meta.side === "Offense";
+        const addAsAttacker = (role === "mine") === attackerIsMe;
+        const yourValue = (opposingMove) => num(payoffs.get(normalizeMove(opposingMove)) ?? "");
+        const toAttacker = (v) => (attackerIsMe ? v : -v);
+        if (addAsAttacker) {
+          st.atk.push(move);
+          st.cells.push(st.dfn.map((d) => ({ v: toAttacker(yourValue(d)) })));
+        } else {
+          st.dfn.push(move);
+          st.cells.forEach((row, i) => row.push({ v: toAttacker(yourValue(st.atk[i])) }));
+        }
+        await writeScenario(entry.dirs, entry.file, scenarioData(st, entry.dirs));
+        done++;
+      }
+    } catch (e) { toast(`Stopped after ${done}: ${e.message}`); }
+    await loadLibrary();
+    dlg.close();
+    render();
+    toast(`Added ${move} to ${done} scenario${done === 1 ? "" : "s"}`);
+  }
+  applyBtn.addEventListener("click", apply);
+  moveInput.addEventListener("input", drawList);
+  search.addEventListener("input", drawList);
+
+  const dlg = h("dialog", { class: "dlg dlg-wide" },
+    h("h2", null, `Add a move to ${character}'s scenarios`), suggestions,
+    h("div", { class: "dlg-row" }, moveInput, roleSeg),
+    h("div", { class: "dlg-row bulk-head" }, h("span", { class: "label" }, "Scenarios"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn ghost", onclick: () => {
+        const move = moveKey(moveInput.value);
+        candidates().filter((e) => entryLabel(e).toLowerCase().includes(search.value.toLowerCase())
+          && !(move && targetList(e).some((m) => moveKey(m) === move))).forEach((e) => picked.add(e.path));
+        drawList();
+      } }, "Select all"),
+      h("button", { class: "btn ghost", onclick: () => { picked.clear(); drawList(); } }, "None")),
+    search, list, payoffBox,
+    h("div", { class: "dlg-actions" }, h("span", { class: "spacer" }),
+      h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"), applyBtn));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  drawRole();
+  dlg.showModal();
+  moveInput.focus();
+}
+
+const entryLabel = (e) => [e.meta.character, e.meta.side, e.meta.name, e.meta.position !== POSITIONS[0] ? e.meta.position : ""]
+  .filter(Boolean).join(" · ");
+
+// A new, unsaved scenario that starts as a copy of `entry`, optionally moved to another character / side.
+function copyOf(entry, over = {}) {
+  const e = editorFromEntry(entry);
+  e.orig = null;
+  e.dirty = true;
+  if (over.side && over.side !== e.side) e.side = over.side;
+  if (over.character && over.character !== e.character) {
+    e.character = over.character;
+    const max = DRINK_CHARS[e.character];
+    e.drink = max === undefined ? null : Math.min(e.drink ?? 0, max);
+  }
+  setTimeout(() => toast("Copy — change what you need, then Save"), 0);
+  return e;
+}
+
+function openCopyPicker(character, side) {
+  const search = h("input", { class: "inp", placeholder: "Search scenarios" });
+  const list = h("div", { class: "dlg-list dlg-list-tall" });
+  const fill = () => {
+    const q = search.value.toLowerCase();
+    const items = lib.entries.filter((e) => entryLabel(e).toLowerCase().includes(q))
+      .sort((a, b) => (a.meta.character === character ? 0 : 1) - (b.meta.character === character ? 0 : 1)
+        || entryLabel(a).localeCompare(entryLabel(b), undefined, { numeric: true }));
+    list.replaceChildren(...items.map((e) => h("div", {
+      class: "dlg-item", onclick: () => { dlg.close(); openEditor(copyOf(e, { character, side })); },
+    }, entryLabel(e))));
+  };
+  search.addEventListener("input", fill);
+  const dlg = h("dialog", { class: "dlg dlg-wide" },
+    h("h2", null, `New ${side.toLowerCase()} scenario for ${character}, based on…`), search, list,
+    h("div", { class: "dlg-actions" }, h("span", { class: "spacer" }), h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel")));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  fill();
+  dlg.showModal();
+  search.focus();
+}
+
+function openEditor(state) {
+  if (location.hash === "#/edit" && ed && ed.dirty && ed !== state && !confirm("Discard unsaved changes?")) return;
+  ed = state;
+  if (location.hash === "#/edit") render(); else location.hash = "#/edit";
+}
+
+function cellBase(cell, st = ed) {
+  const combo = cell.combo && resolveCombo(cell.combo, st.character, st.drink);
+  return combo ? cell.sign * (Number(combo.dmg) || 0) : cell.v;
+}
+function cellValue(cell) {
+  if (!cell.link) return cellBase(cell);
+  const target = lib.byPath.get(cell.link);
+  return cellBase(cell) + (target ? evOf(target, new Set(ed.orig ? [ed.orig] : [])) : 0);
+}
+
+function editorView() {
+  const root = h("div");
+  let matrixHost, resultsHost;
+
+  // Existing scenarios: "Save" is only active while the editor differs from what is in the file.
+  const snapshotOf = (st) => JSON.stringify([st.character, st.side, scenarioData(st, [])]);
+  if (ed.orig && ed.snapshot === undefined) ed.snapshot = snapshotOf(ed);
+  const saveBtn = h("button", { class: "btn primary", onclick: () => save(false) });
+  const refreshDirty = () => {
+    if (ed.orig && !lib.readOnly) ed.dirty = snapshotOf(ed) !== ed.snapshot;
+    const clean = !!ed.orig && !ed.dirty && !lib.readOnly;
+    saveBtn.disabled = clean;
+    saveBtn.textContent = lib.readOnly ? "Download" : clean ? "Saved" : "Save";
+  };
+  const markDirty = () => { ed.dirty = true; refreshDirty(); };
+
+  function header() {
+    const frames = h("input", {
+      class: "ed-frames", value: fmtFrames(ed.frames), placeholder: "±0", title: "Frame advantage, e.g. +3 or -2",
+      oninput: (ev) => { ed.frames = parseFrames(ev.target.value); markDirty(); },
+      onchange: (ev) => { ev.target.value = fmtFrames(ed.frames); },
+    });
+    const situation = h("input", {
+      class: "ed-name", value: ed.situation, placeholder: "New scenario", list: "sit-sugg",
+      oninput: (ev) => { ed.situation = ev.target.value; markDirty(); refreshSuggestions(); },
+      onchange: (ev) => {
+        if (ed.frames !== null) return;
+        const split = splitFrames(ev.target.value);
+        if (split.frames === null) return;
+        ed.frames = split.frames;
+        ed.situation = split.situation;
+        ev.target.value = ed.situation;
+        frames.value = fmtFrames(ed.frames);
+      },
+    });
+    const back = ed.orig ? `#/c/${encodeURIComponent(ed.character)}` : "#/";
+    const charSel = h("select", { class: "select", onchange: (ev) => {
+      ed.character = ev.target.value;
+      const max = DRINK_CHARS[ed.character];
+      ed.drink = max === undefined ? null : Math.min(ed.drink ?? 0, max);
+      markDirty();
+      render();
+    } },
+      [...new Set([...ROSTER, ...characters()])].sort((a, b) => a.localeCompare(b)).map((c) => h("option", { value: c }, c)));
+    charSel.value = ed.character;
+    const seg = (options, get, set) => h("div", { class: "seg" }, options.map((o) =>
+      h("div", { class: get() === o ? "is-active" : "", onclick: (ev) => {
+        set(o); markDirty();
+        [...ev.currentTarget.parentNode.children].forEach((x) => x.classList.toggle("is-active", x === ev.currentTarget));
+      } }, o)));
+    const check = (label, get, set) => h("label", { class: "check" },
+      h("input", { type: "checkbox", checked: get(), onchange: (ev) => { set(ev.target.checked); markDirty(); } }), label);
+    const drinkMax = DRINK_CHARS[ed.character];
+    const drink = drinkMax === undefined ? null : h("div", { class: "inline" }, h("span", { class: "label" }, "Drink"),
+      seg([...Array(drinkMax + 1).keys()].map(String), () => String(ed.drink ?? 0), (v) => { ed.drink = Number(v); buildMatrix(); }));
+    return [
+      h("div", { class: "ed-head" }, h("a", { class: "back", href: back }, "‹ Back"), frames, situation),
+      h("div", { class: "ed-ctx" }, charSel,
+        vsButton(),
+        seg(["Offense", "Defense"], () => ed.side, (v) => { ed.side = v; refreshSuggestions(); }),
+        seg(POSITIONS, () => ed.position, (v) => { ed.position = v; }),
+        check("Attacker Drive", () => ed.aDrive, (v) => { ed.aDrive = v; }),
+        check("Defender Drive", () => ed.dDrive, (v) => { ed.dDrive = v; }),
+        drink),
+      h("div", { class: "ed-ctx" }, h("span", { class: "label" }, "Assumptions"), flagsEditor()),
+    ];
+  }
+
+  function flagsEditor() {
+    const box = h("div", { class: "flag-box" });
+    const draw = (focus) => {
+      const input = h("input", {
+        class: "flag-input", placeholder: ed.flags.length ? "+ add" : "e.g. DK beats DR — Enter to add", list: "flag-sugg",
+        onchange: (ev) => {
+          const f = ev.target.value.replace(/[[\]]/g, "").trim();
+          if (f && !ed.flags.includes(f)) { ed.flags = [...ed.flags, f]; markDirty(); }
+          draw(true);
+        },
+      });
+      box.replaceChildren(...ed.flags.map((f) => h("span", { class: "chip" }, f,
+        h("button", { class: "chip-x", title: "Remove", onclick: () => { ed.flags = ed.flags.filter((x) => x !== f); markDirty(); draw(); } }, "×"))),
+      input);
+      if (focus) input.focus();
+    };
+    draw();
+    return box;
+  }
+
+  const dlAtk = h("datalist", { id: "moves-atk" });
+  const dlDfn = h("datalist", { id: "moves-dfn" });
+  const dlSit = h("datalist", { id: "sit-sugg" });
+  const dlFlag = h("datalist", { id: "flag-sugg" });
+  function refreshSuggestions() {
+    const own = knownMoves([ed.character], "own");
+    const other = knownMoves(ed.vsChars, "other");
+    const fill = (dl, list) => dl.replaceChildren(...[...new Set(list)].map((m) => h("option", { value: m })));
+    fill(dlAtk, ed.side === "Offense" ? own : other);
+    fill(dlDfn, ed.side === "Offense" ? other : own);
+    const mine = lib.entries.filter((e) => e.meta.character === ed.character);
+    const here = mine.filter((e) => e.meta.situation === ed.situation.trim());
+    fill(dlSit, mine.filter((e) => e.meta.side === ed.side).map((e) => e.meta.situation).sort());
+    fill(dlFlag, (here.length ? here : mine).flatMap((e) => e.meta.flags).sort());
+  }
+
+  function vsButton() {
+    const btn = h("button", { class: "btn vs-btn", title: "Characters this scenario applies to", onclick: openVsDialog });
+    const label = () => {
+      btn.textContent = ed.vsChars.length ? `vs ${charsLabel(ed.vsChars)}` : "vs any character";
+      btn.title = ed.vsChars.length > 2 ? `vs ${ed.vsChars.join(", ")}` : "Characters this scenario applies to";
+    };
+    label();
+    function openVsDialog() {
+      const picked = new Set(ed.vsChars);
+      const grid = h("div", { class: "vs-grid" });
+      const fill = () => grid.replaceChildren(...ROSTER.map((c) =>
+        h("div", { class: "pill" + (picked.has(c) ? " is-active" : ""), onclick: () => { picked.has(c) ? picked.delete(c) : picked.add(c); fill(); } }, c)));
+      fill();
+      const dlg = h("dialog", { class: "dlg dlg-wide" },
+        h("h2", null, "Works against"), grid,
+        h("div", { class: "dlg-actions" },
+          h("button", { class: "btn", onclick: () => { picked.clear(); fill(); } }, "Any character"),
+          h("span", { class: "spacer" }),
+          h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"),
+          h("button", { class: "btn primary", onclick: () => {
+            ed.vsChars = ROSTER.filter((c) => picked.has(c));
+            markDirty(); label(); refreshSuggestions(); dlg.close();
+          } }, "Done")));
+      dlg.addEventListener("close", () => dlg.remove());
+      document.body.append(dlg);
+      dlg.showModal();
+    }
+    return btn;
+  }
+
+  function buildMatrix() {
+    const moveInput = (list, i, role) => {
+      const label = h("span", { class: "mv-label" + (list[i].trim() ? "" : " is-empty") }, list[i].trim() ? moveEl(list[i]) : "Move");
+      const input = h("input", {
+        class: "mv", value: list[i], placeholder: "Move", list: role === "atk" ? "moves-atk" : "moves-dfn",
+        oninput: (ev) => {
+          list[i] = ev.target.value;
+          label.replaceChildren(list[i].trim() ? moveEl(normalizeMove(list[i])) : "Move");
+          label.classList.toggle("is-empty", !list[i].trim());
+          markDirty(); updateResults();
+        },
+        onchange: (ev) => {
+          list[i] = normalizeMove(ev.target.value);
+          ev.target.value = list[i];
+          label.replaceChildren(list[i] ? moveEl(list[i]) : "Move");
+          updateResults();
+        },
+        onkeydown: (ev) => { if (ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } },
+      });
+      return [label, input];
+    };
+    const removeBtn = (fn, disabled) => disabled ? null : h("button", { class: "rm", title: "Remove", onclick: fn }, "×");
+    const table = h("table", { class: "edm", style: { "--cols": String(ed.dfn.length) } },
+      h("colgroup", null, h("col", { class: "c-head" }), ed.dfn.map(() => h("col")), h("col", { class: "c-add" })),
+      h("tr", null, h("th", { class: "corner" }, "Atk ＼ Def"),
+        ed.dfn.map((_, j) => h("th", { "data-col": j },
+          h("div", { class: "mv-wrap" }, moveInput(ed.dfn, j, "dfn"), removeBtn(() => {
+            ed.dfn.splice(j, 1); ed.cells.forEach((r) => r.splice(j, 1)); markDirty(); buildMatrix();
+          }, ed.dfn.length <= 1)))),
+        h("th", null, h("button", { class: "add", title: "Add defender move", onclick: () => {
+          ed.dfn.push(""); ed.cells.forEach((r) => r.push({ v: 0 })); markDirty(); buildMatrix();
+          matrixHost.querySelector(`th[data-col="${ed.dfn.length - 1}"] .mv`).focus();
+        } }, "+"))),
+      ed.atk.map((_, i) => h("tr", null,
+        h("th", { class: "row-label", "data-row": i },
+          h("div", { class: "mv-wrap" }, moveInput(ed.atk, i, "atk"), removeBtn(() => {
+            ed.atk.splice(i, 1); ed.cells.splice(i, 1); markDirty(); buildMatrix();
+          }, ed.atk.length <= 1))),
+        ed.dfn.map((_, j) => {
+          const cell = ed.cells[i][j];
+          const special = !!(cell.link || cell.combo);
+          const combo = cell.combo && resolveCombo(cell.combo, ed.character, ed.drink);
+          const wrongDrink = !!combo && combo.character === ed.character && DRINK_CHARS[ed.character] !== undefined
+            && combo.drink !== null && combo.drink !== undefined && combo.drink !== ed.drink;
+          const tip = [combo ? `${cell.sign < 0 ? "Opponent combo" : "Combo"}: ${combo.route}` : "",
+            wrongDrink ? `(no DL${ed.drink} version, using DL${combo.drink})` : "", cell.link ? "+ follow-up" : ""]
+            .filter(Boolean).join(" ");
+          const input = h("input", {
+            inputMode: "decimal", placeholder: "0",
+            value: special ? String(Math.round(cellValue(cell))) : cell.v ? String(cell.v) : "",
+            readOnly: special, title: special ? `${tip} — click to change, Delete to clear` : null,
+            oninput: (ev) => { cell.v = num(ev.target.value); markDirty(); updateResults(); },
+            onclick: special ? () => openCellDialog(i, j) : null,
+            oncontextmenu: (ev) => { ev.preventDefault(); openCellDialog(i, j); },
+            onkeydown: special ? (ev) => {
+              if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); ed.cells[i][j] = { v: 0 }; markDirty(); buildMatrix(); }
+              else if (ev.key === "Enter") { ev.preventDefault(); openCellDialog(i, j); }
+            } : null,
+          });
+          return h("td", { class: "cell" + (cell.link ? " linked" : "") + (cell.combo ? " combo" : "") + (wrongDrink ? " wrong-drink" : ""),
+            "data-i": i, "data-j": j }, input);
+        }))),
+      h("tr", null, h("th", null, h("button", { class: "add", title: "Add attacker move", onclick: () => {
+        ed.atk.push(""); ed.cells.push(ed.dfn.map(() => ({ v: 0 }))); markDirty(); buildMatrix();
+        matrixHost.querySelector(`th[data-row="${ed.atk.length - 1}"] .mv`).focus();
+      } }, "+"))));
+    matrixHost.replaceChildren(table, h("div", { class: "hint" }, "Right-click a cell to use a combo or link a follow-up scenario."));
+    updateResults();
+  }
+
+  function updateResults() {
+    const atkNames = ed.atk.map((m, i) => m.trim() || `Move ${i + 1}`);
+    const dfnNames = ed.dfn.map((m, j) => m.trim() || `Move ${j + 1}`);
+    const M = ed.cells.map((r) => r.map(cellValue));
+    const sol = solveGame(M);
+    const max = Math.max(1, ...M.flat().map((v) => Math.abs(v)));
+    matrixHost.querySelectorAll("td.cell").forEach((td) => {
+      const i = Number(td.dataset.i);
+      const j = Number(td.dataset.j);
+      td.querySelector("input").style.background = heat(M[i][j], max);
+      td.classList.toggle("used", !!sol && sol.p[i] > 0.005 && sol.q[j] > 0.005);
+    });
+    matrixHost.querySelectorAll("th[data-row]").forEach((th) => th.classList.toggle("used", !!sol && sol.p[Number(th.dataset.row)] > 0.005));
+    matrixHost.querySelectorAll("th[data-col]").forEach((th) => th.classList.toggle("used", !!sol && sol.q[Number(th.dataset.col)] > 0.005));
+
+    if (!sol) { resultsHost.replaceChildren(h("div", { class: "empty" }, "Could not solve this matrix.")); return; }
+    let ev = sol.v;
+    let atkList, dfnList, atkSub, dfnSub;
+    if (ed.full) {
+      atkList = pairs(atkNames, sol.p, true);
+      dfnList = pairs(dfnNames, sol.q, true);
+    } else {
+      const sa = simplify(M, "attacker", threshold);
+      const sd = simplify(M, "defender", threshold);
+      atkList = pairs(sa.idx.map((i) => atkNames[i]), sa.probs);
+      dfnList = pairs(sd.idx.map((j) => dfnNames[j]), sd.probs);
+      atkSub = `guarantees ${fmtEV(sa.v)}`;
+      dfnSub = `concedes ${fmtEV(sd.v)}`;
+    }
+    const altA = optimalSet(M, sol.v, "attacker");
+    const altD = optimalSet(M, sol.v, "defender");
+    const kids = [
+      h("div", { class: "card-top" },
+        h("div", { class: "ev " + (ev >= 0 ? "is-pos" : "is-neg") },
+          h("span", { class: "ev-label" }, "EV"), h("span", { class: "ev-value" }, fmtEV(ev))),
+        h("div", { class: "info" }),
+        simplifyToggle(!!ed.full, (full) => { ed.full = full; updateResults(); })),
+      h("div", { class: "cols" },
+        bars("Attacker", atkList, ed.side === "Offense" ? "you" : "opp", ed.full, atkSub),
+        bars("Defender", dfnList, ed.side === "Offense" ? "opp" : "you", ed.full, dfnSub)),
+    ];
+    if (altA.length > 1 || altD.length > 1) {
+      kids.push(h("div", { class: "note" }, "Several equally good mixes exist.",
+        h("span", { class: "link", onclick: () => { ed.showAlts = !ed.showAlts; updateResults(); } }, ed.showAlts ? "Hide" : "Show")));
+      if (ed.showAlts) {
+        const block = (label, moves, list) => list.length > 1 ? [h("div", { class: "label", style: { "margin-top": "10px" } }, label),
+          list.map((x, n) => h("div", null, `#${n + 1}  `, pairs(moves, x).map(([m, p]) => `${m} ${pct(p)}`).join(" · ")))] : null;
+        kids.push(h("div", { class: "alts" }, block("Attacker", atkNames, altA), block("Defender", dfnNames, altD)));
+      }
+    }
+    resultsHost.replaceChildren(...kids);
+  }
+
+  async function save(asNew) {
+    if (!ed.situation.trim()) { toast("Add a situation first"); return; }
+    const name = composeName(ed);
+    const dirs = ed.character === "Unsorted" ? [] : [folderFromChar(ed.character), ed.side.toLowerCase()];
+    const vsPart = ed.vsChars.length <= 2 ? ed.vsChars.join("-")
+      : `${ed.vsChars.slice(0, 2).join("-")}+${ed.vsChars.length - 2}-${accentOf(ed.vsChars.join("|")).match(/\d+/)[0]}`;
+    const fileBase = name + (ed.vsChars.length ? ` vs-${vsPart}` : "");
+    const file = `${defaultFilename(fileBase, ed.position, ed.aDrive, ed.dDrive)}.json`;
+    const path = [...dirs, file].join("/");
+    if (asNew && path === ed.orig) { toast("Change something first, e.g. the drink level or an assumption"); return; }
+    const orig = asNew ? null : ed.orig;
+    const data = scenarioData(ed, dirs);
+    if (lib.readOnly) { download(file, data); ed.dirty = false; return; }
+    if (path !== orig && lib.byPath.has(path) && !confirm(`A scenario with exactly these settings already exists (${file}). Overwrite it?`)) return;
+    try {
+      await writeScenario(dirs, file, data);
+      if (orig && orig !== path && lib.byPath.has(orig)) await deleteScenario(lib.byPath.get(orig));
+      ed.orig = path;
+      ed.dirty = false;
+      ed.snapshot = snapshotOf(ed);
+      await loadLibrary();
+      toast(asNew ? "Saved as new scenario" : "Saved");
+      render();
+    } catch (e) { toast(`Save failed: ${e.message}`); }
+  }
+
+  async function remove() {
+    const entry = lib.byPath.get(ed.orig);
+    if (!entry || !confirm("Delete this scenario file?")) return;
+    try {
+      await deleteScenario(entry);
+      ed.dirty = false;
+      await loadLibrary();
+      toast("Deleted");
+      location.hash = `#/c/${encodeURIComponent(ed.character)}`;
+    } catch (e) { toast(`Delete failed: ${e.message}`); }
+  }
+
+  function makeBinary() {
+    for (const row of ed.cells) for (const c of row) if (!c.link && !c.combo) c.v = c.v >= 1000 ? 1 : c.v <= -1000 ? -1 : 0;
+    markDirty();
+    buildMatrix();
+  }
+
+  function openCellDialog(i, j) {
+    const cell = ed.cells[i][j];
+    const attackerIsMe = ed.side === "Offense";
+    const extra = new Set();
+    let pool = [];
+    const buildPool = () => {
+      const others = [...new Set([...(ed.vsChars.length ? ed.vsChars : Object.keys(lib.combos)), ...extra])];
+      pool = [
+        ...(lib.combos[ed.character] || []).map((x) => ({ ...x, mine: true })),
+        ...others.filter((c) => c !== ed.character).flatMap((c) => (lib.combos[c] || []).map((x) => ({ ...x, mine: false }))),
+      ];
+    };
+    buildPool();
+    const signOf = (x) => (x.mine === attackerIsMe ? 1 : -1);
+    let mode = cell.combo ? "combo" : "number";
+    let combo = (cell.combo && resolveCombo(cell.combo, ed.character, ed.drink)?.id) || cell.combo || null;
+    let groupFilter = "";
+    let link = cell.link || null;
+
+    const numInput = h("input", { class: "inp", inputMode: "decimal", value: String(cell.v) });
+    const comboSearch = h("input", { class: "inp", placeholder: "Search combos" });
+    const comboList = h("div", { class: "dlg-list" });
+    // A combo starts with the move its owner does in this cell: your move for your combos, theirs for theirs.
+    const myMove = normalizeMove(attackerIsMe ? ed.atk[i] : ed.dfn[j]);
+    const oppMove = normalizeMove(attackerIsMe ? ed.dfn[j] : ed.atk[i]);
+    const moveKey = (m) => normalizeMove(m).toLowerCase().replace(/\s+/g, "");
+    // Your combos also have to match the scenario's drink level; combos without one fit any level.
+    const scenarioDrink = DRINK_CHARS[ed.character] !== undefined ? ed.drink : null;
+    const fitsDrink = (x) => !x.mine || scenarioDrink === null || scenarioDrink === undefined
+      || x.drink === null || x.drink === undefined || x.drink === scenarioDrink;
+    const fits = (x) => {
+      const want = moveKey(x.mine ? myMove : oppMove);
+      const got = moveKey(routeMoves(x.route)[0] || "");
+      return fitsDrink(x) && !!want && !!got && (want === got || want.startsWith(got) || got.startsWith(want));
+    };
+    let showAll = false;
+    const groupBar = h("div", { class: "seg seg-wrap picker-groups" });
+    const fillCombos = () => {
+      const q = comboSearch.value.toLowerCase();
+      // Other drink levels never show up, not even under "Show all".
+      const inDrink = pool.filter((x) => fitsDrink(x) && `${x.character} ${x.name || ""} ${x.group || ""} ${x.route}`.toLowerCase().includes(q));
+      const groups = [...new Set(inDrink.map((x) => x.group || ""))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+      if (groupFilter && !groups.includes(groupFilter)) groupFilter = "";
+      groupBar.style.display = groups.length ? "" : "none";
+      groupBar.replaceChildren(...["", ...groups].map((g) => h("div", {
+        class: g === groupFilter ? "is-active" : "", onclick: () => { groupFilter = g; fillCombos(); },
+      }, g || "All")));
+      const matching = inDrink.filter((x) => !groupFilter || x.group === groupFilter);
+      const items = showAll ? matching : matching.filter((x) => fits(x) || x.id === combo);
+      const hidden = matching.length - items.length;
+      const starts = [myMove, oppMove].filter(Boolean);
+      const rows = items.map((x) => h("div", {
+        class: "dlg-item combo-item" + (x.id === combo ? " is-active" : ""), onclick: () => { combo = x.id; fillCombos(); },
+      }, h("span", { class: "combo-who" }, x.mine ? "You" : x.character), routeEl(x.route),
+        x.name ? h("span", { class: "combo-name" }, x.name) : null,
+        hitTag(x.hit),
+        x.drink === null || x.drink === undefined ? null : h("span", { class: "tag" }, `DL${x.drink}`),
+        h("span", { class: "combo-dmg" }, fmtEV(signOf(x) * (Number(x.dmg) || 0)))));
+      if (!rows.length) {
+        rows.push(h("div", { class: "dlg-empty" }, pool.length && starts.length
+          ? ["No combos starting with ", ...starts.flatMap((m, k) => (k ? [" or ", moveEl(m)] : [moveEl(m)])),
+            scenarioDrink === null ? " yet." : ` at DL${scenarioDrink} yet.`]
+          : "No combos yet."));
+      }
+      if (hidden > 0) rows.push(h("div", { class: "dlg-item dlg-more", onclick: () => { showAll = true; fillCombos(); } }, `Show all combos (${hidden} more)`));
+      else if (showAll && pool.some((x) => !fits(x))) {
+        rows.push(h("div", { class: "dlg-item dlg-more", onclick: () => { showAll = false; fillCombos(); } }, "Only combos starting with this cell's moves"));
+      }
+      comboList.replaceChildren(...rows);
+    };
+    const pickerView = () => [comboSearch, groupBar, comboList, h("div", { class: "dlg-row" }, h("button", { class: "btn", onclick: openNewCombo }, "+ New combo"))];
+    function openNewCombo() {
+      const typed = num(numInput.value);
+      const draft = newComboDraft(typed ? String(Math.abs(typed)) : "");
+      let owner = ed.character;
+      const starter = () => (owner === ed.character ? myMove : oppMove);
+      let prefill = starter();
+      draft.route = prefill;
+      draft.drink = scenarioDrink;
+      const ownerSel = h("select", { class: "select owner-select", onchange: (ev) => {
+        owner = ev.target.value;
+        if (draft.route === prefill) { prefill = starter(); draft.route = prefill; }
+        draft.drink = owner === ed.character ? scenarioDrink : null;
+        drawForm();
+      } },
+        [...new Set([ed.character, ...ed.vsChars, ...ROSTER])].map((c) =>
+          h("option", { value: c }, c === ed.character ? `${c} (you)` : c)));
+      ownerSel.value = owner;
+      const host = h("div");
+      const back = () => { comboBox.replaceChildren(...pickerView()); fillCombos(); };
+      const drawForm = () => host.replaceChildren(comboForm({
+        character: owner, combo: draft,
+        onSaved: (clean) => { if (clean.character !== ed.character) extra.add(clean.character); buildPool(); combo = clean.id; back(); },
+        onCancel: back,
+      }));
+      drawForm();
+      comboBox.replaceChildren(h("div", { class: "dlg-row" }, h("span", { class: "label" }, "Combo of"), ownerSel), host);
+    }
+    comboSearch.addEventListener("input", fillCombos);
+    const numBox = h("div", { class: "dlg-row" }, h("span", { class: "label" }, "Damage"), numInput);
+    const comboBox = h("div");
+    comboBox.replaceChildren(...pickerView());
+    const modeSeg = h("div", { class: "seg" }, [["number", "Number"], ["combo", "Combo"]].map(([m, label]) =>
+      h("div", { "data-mode": m, onclick: () => { mode = m; showMode(); } }, label)));
+    const showMode = () => {
+      numBox.style.display = mode === "number" ? "" : "none";
+      comboBox.style.display = mode === "combo" ? "" : "none";
+      [...modeSeg.children].forEach((x) => x.classList.toggle("is-active", x.dataset.mode === mode));
+    };
+
+    const label = entryLabel;
+    const linkSearch = h("input", { class: "inp", placeholder: "Search scenarios" });
+    const linkList = h("div", { class: "dlg-list" });
+    const fillLinks = () => {
+      const q = linkSearch.value.toLowerCase();
+      linkList.replaceChildren(
+        h("div", { class: "dlg-item" + (!link ? " is-active" : ""), onclick: () => { link = null; fillLinks(); } }, "No follow-up"),
+        ...lib.entries.filter((e) => e.path !== ed.orig && label(e).toLowerCase().includes(q))
+          .sort((x, y) => label(x).localeCompare(label(y), undefined, { numeric: true }))
+          .map((e) => h("div", { class: "dlg-item" + (e.path === link ? " is-active" : ""), onclick: () => { link = e.path; fillLinks(); } }, label(e))));
+    };
+    linkSearch.addEventListener("input", fillLinks);
+
+    const dlg = h("dialog", { class: "dlg dlg-wide" },
+      h("h2", null, ed.atk[i] || `Move ${i + 1}`, " vs ", ed.dfn[j] || `Move ${j + 1}`),
+      h("div", { class: "dlg-row" }, h("span", { class: "label" }, "Value"), modeSeg),
+      numBox, comboBox,
+      h("div", { class: "label", style: { margin: "16px 0 8px" } }, "Follow-up scenario (adds its EV)"),
+      linkSearch, linkList,
+      h("div", { class: "dlg-actions" },
+        h("button", { class: "btn danger", onclick: () => { ed.cells[i][j] = { v: 0 }; dlg.close(); markDirty(); buildMatrix(); } }, "Clear"),
+        h("span", { class: "spacer" }),
+        h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"),
+        h("button", { class: "btn primary", onclick: () => {
+          const picked = mode === "combo" && combo ? pool.find((x) => x.id === combo && fitsDrink(x)) : null;
+          const next = { v: picked ? signOf(picked) * (Number(picked.dmg) || 0) : num(numInput.value) };
+          if (picked) { next.combo = picked.id; next.sign = signOf(picked); }
+          if (link) next.link = link;
+          ed.cells[i][j] = next;
+          dlg.close(); markDirty(); buildMatrix();
+        } }, "Apply")));
+    dlg.addEventListener("close", () => dlg.remove());
+    document.body.append(dlg);
+    fillCombos(); fillLinks(); showMode();
+    dlg.showModal();
+  }
+
+  matrixHost = h("div", { class: "card ed-matrix-card" });
+  resultsHost = h("div", { class: "card results" });
+  refreshSuggestions();
+  root.append(dlAtk, dlDfn, dlSit, dlFlag, ...header(), h("div", { class: "ed-body" }, matrixHost, resultsHost),
+    h("div", { class: "ed-actions" },
+      h("button", { class: "btn", onclick: makeBinary, title: "±1000 or more → ±1, everything else → 0" }, "Make binary"),
+      h("span", { class: "spacer" }),
+      ed.orig && !lib.readOnly ? h("button", { class: "btn danger", onclick: remove }, "Delete") : null,
+      ed.orig && !lib.readOnly ? h("button", { class: "btn", onclick: () => save(true), title: "Keep the original and save these settings as another scenario" }, "Save as new") : null,
+      saveBtn));
+  buildMatrix();
+  refreshDirty();
+  return root;
+}
+
+// ── routing ────────────────────────────────────────────────────────────────
+
+function route() {
+  const hash = location.hash || "#/";
+  if (hash.startsWith("#/c/")) return { view: "hub", char: decodeURIComponent(hash.slice(4)) };
+  if (hash === "#/edit") return { view: "edit" };
+  return { view: "home" };
+}
+
+function render() {
+  const app = document.getElementById("app");
+  app.classList.toggle("wide", lib.loaded && route().view !== "home");
+  const focus = route().view === "hub" ? route().char : route().view === "edit" && ed ? ed.character : null;
+  document.documentElement.style.setProperty("--you", focus ? accentOf(focus) : "var(--accent)");
+  renderBar();
+  if (!lib.loaded) { app.replaceChildren(connectView()); return; }
+  const r = route();
+  if (r.view === "home") {
+    const chars = characters();
+    if (chars.length) {
+      const last = lsGet("nashcalc:lastChar", "");
+      location.replace(`#/c/${encodeURIComponent(chars.includes(last) ? last : chars[0])}`);
+      return;
+    }
+  }
+  if (r.view === "hub") app.replaceChildren(hubView(r.char));
+  else if (r.view === "edit") {
+    if (!ed) ed = newEditor();
+    app.replaceChildren(editorView());
+  } else app.replaceChildren(homeView());
+  renderBar(); // the view may have filled in defaults the bar shows
+  window.scrollTo(0, 0);
+}
+
+let lastHash = location.hash;
+window.addEventListener("hashchange", () => {
+  if (lastHash === "#/edit" && location.hash !== "#/edit" && ed && ed.dirty && !confirm("Discard unsaved changes?")) {
+    history.replaceState(null, "", "#/edit");
+    return;
+  }
+  lastHash = location.hash;
+  render();
+});
+window.addEventListener("beforeunload", (ev) => {
+  if (location.hash === "#/edit" && ed && ed.dirty) { ev.preventDefault(); ev.returnValue = ""; }
+});
+
+(async function init() {
+  render();
+  try {
+    const saved = await idbGet("root");
+    if (saved) {
+      lib.saved = saved;
+      if ((await saved.queryPermission({ mode: "readwrite" })) === "granted") {
+        lib.root = saved;
+        await loadLibrary();
+      }
+    }
+  } catch (e) { /* no remembered folder */ }
+  render();
+})();
+</script>
+</body>
+</html>

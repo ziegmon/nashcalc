@@ -1,10 +1,11 @@
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, font as tkfont
 import numpy as np
 import os
 from game_logic import calculate_mixed_nash, resolve_scenario_ev, process_scenario_for_comparison, simplify_strategy as solve_simplified_strategy, enumerate_optimal_strategies
 from data_handler import save_to_file, load_from_file
-from sf6_data import SF6_CHARACTERS, POSITIONS, JAMIE, DRINK_MAX
+from obsidian_export import export_scenario, export_folder, VAULT_DIR, SCENARIOS_DIR
+from sf6_data import POSITIONS
 import ctypes
 
 LINKED_BG = "#cce5ff"   # linked-cell background
@@ -19,19 +20,14 @@ class NashCalculatorGUI:
         self.cell_links = {}
         self.current_file_path = None
 
+        self.label_font_normal = tkfont.nametofont("TkDefaultFont")
+        self.label_font_bold = self.label_font_normal.copy()
+        self.label_font_bold.configure(weight="bold")
+
         # Scenario context (labels only; no effect on the Nash calculation)
-        default_char = SF6_CHARACTERS[0] if SF6_CHARACTERS else ""
         self.scenario_name_var = tk.StringVar(value="")
-        self.role_var = tk.StringVar(value="Attacker")
-        self.my_char_var = tk.StringVar(value=default_char)
-        self.opponent_chars = []
-        self.opponent_chars_var = tk.StringVar(value="")
         self.attacker_drive_var = tk.IntVar(value=1)
         self.defender_drive_var = tk.IntVar(value=1)
-        self.attacker_super_var = tk.IntVar(value=0)
-        self.defender_super_var = tk.IntVar(value=0)
-        self.attacker_drink_var = tk.IntVar(value=0)
-        self.defender_drink_var = tk.IntVar(value=0)
         self.position_var = tk.StringVar(value=POSITIONS[0])
 
         try:
@@ -61,6 +57,9 @@ class NashCalculatorGUI:
         file_menu.add_command(label="Load Scenario", command=self.load_scenario)
         file_menu.add_separator()
         file_menu.add_command(label="Compare Folder...", command=self.compare_folder)
+        file_menu.add_separator()
+        file_menu.add_command(label="Export to Obsidian", command=self.export_to_obsidian)
+        file_menu.add_command(label="Export Folder to Obsidian...", command=self.export_folder_to_obsidian)
 
         self.input_frame = ttk.Frame(root, padding="10")
         self.input_frame.grid(row=0, column=0, sticky="nsew")
@@ -85,94 +84,17 @@ class NashCalculatorGUI:
         ttk.Entry(ctx, textvariable=self.scenario_name_var).grid(
             row=0, column=1, columnspan=3, padx=5, pady=2, sticky="ew")
 
-        ttk.Label(ctx, text="I play:").grid(row=1, column=0, padx=5, pady=2, sticky="e")
-        role_frame = ttk.Frame(ctx)
-        role_frame.grid(row=1, column=1, padx=5, pady=2, sticky="w")
-        for role in ("Attacker", "Defender"):
-            ttk.Radiobutton(role_frame, text=role, value=role, variable=self.role_var,
-                            command=self._update_drink_visibility).pack(side="left")
+        ttk.Label(ctx, text="Attacker Drive:").grid(row=1, column=0, padx=5, pady=2, sticky="e")
+        tk.Checkbutton(ctx, variable=self.attacker_drive_var).grid(row=1, column=1, padx=5, pady=2, sticky="w")
+        ttk.Label(ctx, text="Defender Drive:").grid(row=1, column=2, padx=5, pady=2, sticky="e")
+        tk.Checkbutton(ctx, variable=self.defender_drive_var).grid(row=1, column=3, padx=5, pady=2, sticky="w")
 
-        ttk.Label(ctx, text="My Character:").grid(row=1, column=2, padx=5, pady=2, sticky="e")
-        my_cb = ttk.Combobox(ctx, textvariable=self.my_char_var, values=SF6_CHARACTERS,
-                             state="readonly", width=14)
-        my_cb.grid(row=1, column=3, padx=5, pady=2, sticky="w")
-        my_cb.bind("<<ComboboxSelected>>", lambda e: self._update_drink_visibility())
-
-        ttk.Label(ctx, text="Opponent(s):").grid(row=2, column=0, padx=5, pady=2, sticky="e")
-        opp_frame = ttk.Frame(ctx)
-        opp_frame.grid(row=2, column=1, columnspan=3, padx=5, pady=2, sticky="w")
-        ttk.Entry(opp_frame, textvariable=self.opponent_chars_var, state="readonly",
-                  width=40).pack(side="left")
-        ttk.Button(opp_frame, text="Edit...", command=self._edit_opponents).pack(side="left", padx=(5, 0))
-
-        ttk.Label(ctx, text="Attacker Drive:").grid(row=3, column=0, padx=5, pady=2, sticky="e")
-        tk.Checkbutton(ctx, variable=self.attacker_drive_var).grid(row=3, column=1, padx=5, pady=2, sticky="w")
-        ttk.Label(ctx, text="Defender Drive:").grid(row=3, column=2, padx=5, pady=2, sticky="e")
-        tk.Checkbutton(ctx, variable=self.defender_drive_var).grid(row=3, column=3, padx=5, pady=2, sticky="w")
-
-        ttk.Label(ctx, text="Attacker Super:").grid(row=4, column=0, padx=5, pady=2, sticky="e")
-        tk.Checkbutton(ctx, variable=self.attacker_super_var).grid(row=4, column=1, padx=5, pady=2, sticky="w")
-        ttk.Label(ctx, text="Defender Super:").grid(row=4, column=2, padx=5, pady=2, sticky="e")
-        tk.Checkbutton(ctx, variable=self.defender_super_var).grid(row=4, column=3, padx=5, pady=2, sticky="w")
-
-        ttk.Label(ctx, text="Position:").grid(row=5, column=0, padx=5, pady=2, sticky="e")
+        ttk.Label(ctx, text="Position:").grid(row=2, column=0, padx=5, pady=2, sticky="e")
         pos_frame = ttk.Frame(ctx)
-        pos_frame.grid(row=5, column=1, columnspan=3, padx=5, pady=2, sticky="w")
+        pos_frame.grid(row=2, column=1, columnspan=3, padx=5, pady=2, sticky="w")
         for pos in POSITIONS:
             ttk.Radiobutton(pos_frame, text=pos, value=pos,
                             variable=self.position_var).pack(side="left", padx=5)
-
-        # Jamie-only Drink Level (0-4); shown per player only when that player is Jamie.
-        self.attacker_drink_label = ttk.Label(ctx, text="Attacker Drink:")
-        self.attacker_drink_spin = tk.Spinbox(ctx, from_=0, to=DRINK_MAX, width=4,
-                                               textvariable=self.attacker_drink_var)
-        self.defender_drink_label = ttk.Label(ctx, text="Defender Drink:")
-        self.defender_drink_spin = tk.Spinbox(ctx, from_=0, to=DRINK_MAX, width=4,
-                                               textvariable=self.defender_drink_var)
-        self._update_drink_visibility()
-
-    def _update_drink_visibility(self):
-        """Show each player's Drink Level control only when that player is (or could be) Jamie."""
-        my_is_attacker = self.role_var.get() == "Attacker"
-        attacker_is_jamie = self.my_char_var.get() == JAMIE if my_is_attacker else JAMIE in self.opponent_chars
-        defender_is_jamie = JAMIE in self.opponent_chars if my_is_attacker else self.my_char_var.get() == JAMIE
-        if attacker_is_jamie:
-            self.attacker_drink_label.grid(row=6, column=0, padx=5, pady=2, sticky="e")
-            self.attacker_drink_spin.grid(row=6, column=1, padx=5, pady=2, sticky="w")
-        else:
-            self.attacker_drink_label.grid_remove()
-            self.attacker_drink_spin.grid_remove()
-        if defender_is_jamie:
-            self.defender_drink_label.grid(row=5, column=2, padx=5, pady=2, sticky="e")
-            self.defender_drink_spin.grid(row=6, column=3, padx=5, pady=2, sticky="w")
-        else:
-            self.defender_drink_label.grid_remove()
-            self.defender_drink_spin.grid_remove()
-
-    def _edit_opponents(self):
-        """Multi-select dialog for the opponent character list."""
-        win = tk.Toplevel(self.root)
-        win.title("Select Opponent(s)")
-        win.transient(self.root)
-        win.grab_set()
-
-        listbox = tk.Listbox(win, selectmode="multiple", exportselection=False, height=16)
-        for i, char in enumerate(SF6_CHARACTERS):
-            listbox.insert(tk.END, char)
-            if char in self.opponent_chars:
-                listbox.selection_set(i)
-        listbox.pack(padx=10, pady=10, fill="both", expand=True)
-
-        def confirm():
-            self.opponent_chars = [SF6_CHARACTERS[i] for i in listbox.curselection()]
-            self.opponent_chars_var.set(", ".join(self.opponent_chars))
-            self._update_drink_visibility()
-            win.destroy()
-
-        btn_frame = ttk.Frame(win)
-        btn_frame.pack(pady=(0, 10))
-        ttk.Button(btn_frame, text="OK", command=confirm).pack(side="left", padx=5)
-        ttk.Button(btn_frame, text="Cancel", command=win.destroy).pack(side="left", padx=5)
 
     def create_input_widgets(self):
         self.input_frame.columnconfigure(0, weight=1)
@@ -252,84 +174,37 @@ class NashCalculatorGUI:
     # ── scenario context ──────────────────────────────────────────────────────
 
     def _read_context(self):
-        """Read the context widgets into a plain dict for saving. Drink level is
-        recorded only for a player who is (or could be) Jamie."""
-        my_char = self.my_char_var.get()
-        role = self.role_var.get()
-        ctx = {
+        """Read the context widgets into a plain dict for saving."""
+        return {
             "name": self.scenario_name_var.get(),
-            "role": role,
-            "my_char": my_char,
-            "opponent_chars": list(self.opponent_chars),
             "attacker_drive": self.attacker_drive_var.get(),
             "defender_drive": self.defender_drive_var.get(),
-            "attacker_super": self.attacker_super_var.get(),
-            "defender_super": self.defender_super_var.get(),
             "position": self.position_var.get(),
         }
-        attacker_is_jamie = my_char == JAMIE if role == "Attacker" else JAMIE in self.opponent_chars
-        defender_is_jamie = JAMIE in self.opponent_chars if role == "Attacker" else my_char == JAMIE
-        if attacker_is_jamie:
-            ctx["attacker_drink"] = self.attacker_drink_var.get()
-        if defender_is_jamie:
-            ctx["defender_drink"] = self.defender_drink_var.get()
-        return ctx
 
     def _apply_context(self, ctx):
         """Populate the context widgets from a saved dict, filling defaults for
         missing keys so scenarios saved before this feature still load cleanly."""
         ctx = ctx or {}
-        default_char = SF6_CHARACTERS[0] if SF6_CHARACTERS else ""
         self.scenario_name_var.set(ctx.get("name", ""))
-        if "my_char" in ctx:
-            self.role_var.set(ctx.get("role", "Attacker"))
-            self.my_char_var.set(ctx.get("my_char", default_char))
-            self.opponent_chars = list(ctx.get("opponent_chars", []))
-        else:
-            # Legacy scenarios stored a fixed attacker/defender character each.
-            self.role_var.set("Attacker")
-            self.my_char_var.set(ctx.get("attacker_char", default_char))
-            defender_char = ctx.get("defender_char", default_char)
-            self.opponent_chars = [defender_char] if defender_char else []
-        self.opponent_chars_var.set(", ".join(self.opponent_chars))
         self.attacker_drive_var.set(int(bool(ctx.get("attacker_drive", 1))))
         self.defender_drive_var.set(int(bool(ctx.get("defender_drive", 1))))
-        self.attacker_super_var.set(ctx.get("attacker_super", 0))
-        self.defender_super_var.set(ctx.get("defender_super", 0))
-        self.attacker_drink_var.set(ctx.get("attacker_drink", 0))
-        self.defender_drink_var.set(ctx.get("defender_drink", 0))
         self.position_var.set(ctx.get("position", POSITIONS[0]))
-        self._update_drink_visibility()
 
     def _context_summary(self):
         """One-line human-readable summary of the current context."""
         c = self._read_context()
-        opp_str = "/".join(c["opponent_chars"]) if c["opponent_chars"] else "?"
-        atk, dfn = (c["my_char"], opp_str) if c["role"] == "Attacker" else (opp_str, c["my_char"])
-        summary = (f"{atk} vs {dfn}  ·  {c['position']}  ·  "
-                   f"Drive {'Y' if c['attacker_drive'] else 'N'}/{'Y' if c['defender_drive'] else 'N'}  ·  "
-                   f"Super {'Y' if c['attacker_super'] else 'N'}/{'Y' if c['defender_super'] else 'N'}")
-        drinks = [f"{who} {c[key]}" for who, key in (("Attacker", "attacker_drink"),
-                                                     ("Defender", "defender_drink")) if key in c]
-        if drinks:
-            summary += "  ·  Drink " + " ".join(drinks)
-        return summary
+        return (f"{c['position']}  ·  "
+                f"Drive {'Y' if c['attacker_drive'] else 'N'}/{'Y' if c['defender_drive'] else 'N'}")
 
     def _default_filename(self):
         """Suggested save filename derived from the current context, e.g.
-        'MyName_Cammy_vs_JP_Corner_D4-6_S0-2'. A scenario name, if given, is
-        prepended."""
+        'MyName_Corner_D4-6'. A scenario name, if given, is prepended."""
         c = self._read_context()
-        opp_str = "-".join(c["opponent_chars"]) if c["opponent_chars"] else "Any"
-        atk, dfn = (c["my_char"], opp_str) if c["role"] == "Attacker" else (opp_str, c["my_char"])
         parts = []
         if c.get("name", "").strip():
             parts.append(c["name"].strip())
-        parts += [f"{atk}_vs_{dfn}", c['position'],
-                  f"D{int(bool(c['attacker_drive']))}-{int(bool(c['defender_drive']))}",
-                  f"S{int(bool(c['attacker_super']))}-{int(bool(c['defender_super']))}"]
-        if "attacker_drink" in c or "defender_drink" in c:
-            parts.append(f"Drink{c.get('attacker_drink', 0)}-{c.get('defender_drink', 0)}")
+        parts += [c['position'], f"D{int(bool(c['attacker_drive']))}-{int(bool(c['defender_drive']))}"]
         name = "_".join(parts)
         # Strip characters that are invalid in filenames on Windows.
         for ch in ' .<>:"/\\|?*':
@@ -350,6 +225,7 @@ class NashCalculatorGUI:
             entry = tk.Entry(parent, width=12)
             entry.grid(row=row, column=col, padx=2, pady=2)
             entry.insert(0, self.format_payoff(value))
+            entry.bind("<KeyRelease>", lambda e: self._apply_heatmap())
         entry.bind("<Button-3>", lambda e, idx=flat_idx: self.show_cell_context_menu(e, idx))
         return entry
 
@@ -436,6 +312,40 @@ class NashCalculatorGUI:
 
     # ── matrix construction ───────────────────────────────────────────────────
 
+    def _heatmap_color(self, value, vmin, vmax):
+        """White at 0, shading to green for positive / red for negative, scaled by the
+        matrix's own min/max so the coloring adapts to whatever payoff range is in play."""
+        if value >= 0:
+            t = min(value / vmax, 1.0) if vmax > 0 else 0.0
+            r, g, b = 255 - int(t * 105), 255, 255 - int(t * 105)
+        else:
+            t = min(value / vmin, 1.0) if vmin < 0 else 0.0
+            r, g, b = 255, 255 - int(t * 105), 255 - int(t * 105)
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    def _apply_heatmap(self):
+        """Recolor payoff cell backgrounds by value. Skips linked cells, which keep LINKED_BG."""
+        values = self._read_payoffs()
+        if not values:
+            return
+        vmin, vmax = min(values), max(values)
+        for idx, entry in enumerate(self.payoff_entries):
+            if idx in self.cell_links:
+                continue
+            entry.configure(bg=self._heatmap_color(values[idx], vmin, vmax))
+
+    def _highlight_matrix(self, attacker_probs, defender_probs, threshold=0.005):
+        """Bold the row/column labels for moves used in the equilibrium, grey out the rest,
+        so a large matrix still shows at a glance which options actually matter."""
+        for lbl, prob in zip(self.attacker_matrix_labels, attacker_probs):
+            active = prob > threshold
+            lbl.configure(font=self.label_font_bold if active else self.label_font_normal,
+                          foreground="black" if active else "#999999")
+        for lbl, prob in zip(self.defender_matrix_labels, defender_probs):
+            active = prob > threshold
+            lbl.configure(font=self.label_font_bold if active else self.label_font_normal,
+                          foreground="black" if active else "#999999")
+
     def format_payoff(self, value):
         try:
             if isinstance(value, str):
@@ -514,6 +424,7 @@ class NashCalculatorGUI:
         self.matrix_frame.update_idletasks()
         self.moves_canvas.configure(scrollregion=self.moves_canvas.bbox("all"))
         self.matrix_canvas.configure(scrollregion=self.matrix_canvas.bbox("all"))
+        self._apply_heatmap()
 
     def update_inputs_from_scenario(self, scenario):
         attacker_moves = scenario.get("attacker_moves", ["Move 1", "Move 2"])
@@ -619,6 +530,8 @@ class NashCalculatorGUI:
             defender_alt = len(dfn[1]) if dfn else None
             self.display_result(result, title="Mixed Strategy Nash Equilibrium",
                                 attacker_alt=attacker_alt, defender_alt=defender_alt)
+            if not isinstance(result, str):
+                self._highlight_matrix(result[2], result[3])
         except Exception as e:
             self.status_var.set(str(e))
 
@@ -706,6 +619,38 @@ class NashCalculatorGUI:
             self.status_var.set(f"Failed to load: {str(e)}")
         except Exception as e:
             self.status_var.set(f"Failed to load: Invalid file format ({str(e)})")
+
+    def export_to_obsidian(self):
+        try:
+            attacker_moves = [e.get() for e in self.attacker_entries]
+            defender_moves = [e.get() for e in self.defender_entries]
+            matrix = np.array(self._read_payoffs()).reshape(len(attacker_moves), len(defender_moves))
+            links = {idx: link["path"] for idx, link in self.cell_links.items()}
+            if self.current_file_path:
+                stem = os.path.splitext(os.path.basename(self.current_file_path))[0]
+            else:
+                stem = self._default_filename()
+            n = export_scenario(stem, attacker_moves, defender_moves, matrix, links,
+                                self._read_context(), self.current_file_path,
+                                threshold=float(self.threshold_spinbox.get()))
+            self.status_var.set(f"Exported {n} scenario(s) to {VAULT_DIR}")
+        except Exception as e:
+            self.status_var.set(f"Obsidian export failed: {e}")
+
+    def export_folder_to_obsidian(self):
+        folder = filedialog.askdirectory(title="Select scenario folder to export",
+                                         initialdir=SCENARIOS_DIR)
+        if not folder:
+            return
+        try:
+            threshold = float(self.threshold_spinbox.get())
+        except ValueError:
+            threshold = 10
+        written, failed = export_folder(folder, threshold=threshold)
+        msg = f"Exported {written} scenario(s) to {VAULT_DIR}"
+        if failed:
+            msg += f" — {len(failed)} failed: " + ", ".join(os.path.basename(p) for p in failed)
+        self.status_var.set(msg)
 
     def compare_folder(self):
         folder = filedialog.askdirectory(title="Select folder to compare")
