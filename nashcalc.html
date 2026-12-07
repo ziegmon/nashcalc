@@ -261,7 +261,19 @@ th.used .mv-label { color: var(--text); }
   background: var(--surface-2); color: var(--muted); font-size: 12px; line-height: 18px; padding: 0; cursor: pointer;
   opacity: 0; transition: opacity .12s ease;
 }
-.mv-wrap:hover .rm { opacity: 1; }
+.mv-wrap:hover .rm, .mv-wrap:hover .tmb { opacity: 1; }
+.tmb {
+  position: absolute; top: -7px; left: -5px; width: 18px; height: 18px; border-radius: 50%; border: none;
+  background: var(--surface-2); color: var(--muted); font-size: 10px; line-height: 18px; padding: 0; cursor: pointer;
+  opacity: 0; transition: opacity .12s ease;
+}
+.tmb:hover { background: var(--text); color: var(--bg); }
+.timing-tag { font: 600 11px var(--mono); color: var(--muted); background: var(--surface-2); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+.bar-timings { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 12px var(--mono); color: var(--muted); margin: -3px 0 6px; }
+.bar-timings b { color: var(--faint); font-weight: 600; margin-right: 4px; }
+.bar-timings .is-zero { opacity: .45; }
+.dlg-hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.dlg-row .inp.timing-input { flex: 1; width: auto; }
 .rm:hover { background: var(--neg); color: #fff; }
 .cell input {
   width: 100%; min-width: 0; text-align: right; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
@@ -453,6 +465,69 @@ main.wide { max-width: none; }
 .bar-state .seg > div { padding: 3px 9px; }
 .ctx-row .tag { font-size: 12px; }
 .svg-icon { display: inline-flex; }
+.lab { max-width: 1240px; margin: 0 auto; }
+.lab .ctx-row { margin-top: 14px; }
+.lab-sec { margin: 34px 0 4px; padding-top: 14px; border-top: 1px solid var(--border); }
+.lab-moves { display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start; }
+.lab-table { border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.lab-table th { text-align: left; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); font-weight: 700; padding: 4px 6px; }
+.lab-table td { padding: 3px 6px; }
+.lab-num { padding: 4px 6px; font-family: var(--mono); font-size: 13px; text-align: right; }
+.lab-name { width: 100px; padding: 4px 8px; }
+.select.lab-kind { flex: 0 0 auto; min-width: 0; font-size: 14px; padding: 4px 8px; }
+.lab-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; }
+.mono { font-family: var(--mono); }
+.tl { margin-top: 12px; overflow-x: auto; }
+.tl-row { display: flex; align-items: center; gap: 10px; margin: 3px 0; }
+.tl-name { width: 90px; flex: 0 0 auto; text-align: right; font-weight: 600; font-size: 13px; }
+.tl-cells { display: flex; gap: 1px; }
+.tl-cell { width: 16px; height: 22px; border-radius: 2px; background: var(--surface-2); position: relative; }
+.tl-cell.stun { background: #3a3d45; }
+.tl-cell.startup { background: #f2c230; }
+.tl-cell.active { background: #ff5c6c; }
+.tl-cell.recovery { background: #3b6fd8; }
+.tl-cell.walk { background: #2bb5a5; }
+.tl-cell.walk.far { background: color-mix(in srgb, #2bb5a5 40%, var(--surface-2)); }
+.tl-cell.inv::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: repeating-linear-gradient(135deg, rgb(255 255 255 / .55) 0 2px, transparent 2px 5px); }
+.tl-cell.tinv::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: radial-gradient(circle, rgb(255 255 255 / .6) 1px, transparent 1.5px) 0 0 / 5px 5px; }
+.tl-cell.gap { background: repeating-linear-gradient(90deg, #8b6a2a 0 3px, var(--surface-2) 3px 5px); }
+.tl-cell.hit { outline: 2px solid var(--text); outline-offset: 1px; z-index: 1; }
+.tl-cell.after { opacity: .18; }
+.tl-axis .tl-cell { background: none; height: 14px; font: 10px var(--mono); color: var(--faint); text-align: center; }
+.lab-outcome { display: flex; gap: 14px; align-items: baseline; margin-top: 10px; font-size: 17px; font-weight: 700; }
+.map { display: grid; gap: 2px; margin-top: 12px; width: max-content; }
+.map .c { height: 24px; border-radius: 3px; font: 10px var(--mono); display: flex; align-items: center; justify-content: center; color: rgb(0 0 0 / .65); cursor: pointer; }
+.map .h { font: 11px var(--mono); color: var(--faint); display: flex; align-items: center; justify-content: center; }
+.map-wrap { display: flex; gap: 8px; align-items: flex-start; }
+.axis-y { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; color: var(--faint); letter-spacing: .1em; text-transform: uppercase; align-self: center; }
+.olegend { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; margin-top: 10px; color: var(--muted); }
+.olegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
+.lab-strips { margin-top: 18px; }
+.lab-pairs { columns: 3 300px; column-gap: 36px; margin-top: 8px; }
+.lab-pair { break-inside: avoid; padding: 10px 0 12px; border-bottom: 1px solid var(--border); }
+.lab-pair-head { font-weight: 700; margin-bottom: 6px; }
+.lab-pay { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin: 3px 0; }
+.lab-pay .lab-dot { margin: 0; }
+.lab-pay { grid-template-columns: 14px minmax(0, 1fr) auto auto; }
+.icon-btn.lab-more { width: 24px; height: 24px; font-size: 13px; border-color: transparent; }
+.lab-pair-head { display: flex; align-items: baseline; gap: 4px; }
+.lab-reset { margin-left: auto; font-size: 12px; padding: 2px 8px; }
+.lab-add { font-size: 12px; padding: 2px 6px; margin-top: 4px; }
+.lab-custom { padding: 2px 6px; font-size: 13px; width: 100%; max-width: 190px; }
+.lab-unused { font-size: 11px; margin-left: 6px; }
+.map .c.painted { box-shadow: inset 0 0 0 2px rgb(0 0 0 / .45); }
+.map .c.painted::after { content: "•"; position: absolute; transform: translate(11px, -8px); font-size: 12px; color: #111; }
+.map .c { position: relative; }
+.map.is-painting .c { cursor: crosshair; }
+.lab-range { display: inline-flex; align-items: center; gap: 2px; color: var(--faint); }
+.tl-cell.far:not(.walk) { filter: brightness(.55); }
+.lab-pruned { margin-top: 18px; font-size: 14px; }
+.lab-pruned .check { font-weight: 500; color: var(--muted); }
+.lab-pruned summary { cursor: pointer; color: var(--muted); margin-top: 8px; font-size: 13px; }
+.lab-dropped { margin-top: 6px; font-size: 13px; line-height: 1.7; columns: 2 320px; }
+.lab-strip { display: flex; gap: 2px; align-items: center; margin-top: 6px; }
+.lab-strip-name { width: 90px; font-size: 13px; color: var(--muted); }
+.lab-strip-f { width: 22px; height: 16px; border-radius: 2px; font: 9px var(--mono); color: var(--faint); display: flex; align-items: center; justify-content: center; }
 .matchups { max-width: 960px; margin: 0 auto; }
 .mu-head { display: flex; align-items: center; gap: 12px 26px; flex-wrap: wrap; margin-bottom: 22px; }
 .mu-head .spacer { flex: 1; }
@@ -736,7 +811,25 @@ const normalizeMove = (text) =>
   String(text ?? "").trim()
     .replace(LOOSE_BUTTON_RE, (_, jump, dirs, button) => `${jump ? "j." : ""}${dirs}${button.toUpperCase()}`)
     .replace(/(?<![A-Za-z])dr(?![A-Za-z])/gi, "DR");
+// A move with several timings is stored as one move per timing: "2MP · 0f", "2MP · 2f", …
+const TIMING_RE = /^(.*\S)\s·\s(\d+)f$/;
+const timingOf = (label) => { const m = String(label ?? "").match(TIMING_RE); return m ? { base: m[1], f: Number(m[2]) } : null; };
+const withTiming = (base, f) => `${base} · ${f}f`;
+// "0, 2, 4-6" → [0, 2, 4, 5, 6]
+function parseTimings(text) {
+  const out = new Set();
+  for (const part of String(text).split(/[,\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d+)f?(?:[-–](\d+)f?)?$/);
+    if (!m) continue;
+    const a = Number(m[1]), b = m[2] !== undefined ? Number(m[2]) : a;
+    for (let x = Math.min(a, b); x <= Math.max(a, b) && x <= 60; x++) out.add(x);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
 function moveEl(name) {
+  const tm = timingOf(name);
+  if (tm) { const el = moveEl(tm.base); el.append(h("span", { class: "timing-tag" }, `${tm.f}f`)); return el; }
   const text = String(name ?? "");
   const out = h("span", { class: "mvn" });
   let last = 0;
@@ -1221,14 +1314,26 @@ function download(file, data) {
 // ── shared views ───────────────────────────────────────────────────────────
 
 function bars(title, list, kind, showZero, sub) {
+  const rows = [];
+  for (const [move, p] of list) {
+    const tm = timingOf(move);
+    const g = tm && rows.find((r) => r.parts && r.base === tm.base);
+    if (g) { g.p += p; g.parts.push([tm.f, p]); }
+    else rows.push(tm ? { base: tm.base, p, parts: [[tm.f, p]] } : { base: move, p, parts: null });
+  }
+  if (!showZero) rows.sort((x, y) => y.p - x.p);
   return h("div", null,
     h("div", { class: "col-title" }, h("span", { class: "label" }, title), sub ? h("span", { class: "col-sub" }, sub) : null),
-    list.filter(([, p]) => showZero || p > 0.005).map(([move, p]) =>
-      h("div", { class: "bar-row" + (p <= 0.005 ? " is-zero" : "") },
-        h("span", { class: "bar-move", title: move }, moveEl(move)),
+    rows.filter((r) => showZero || r.p > 0.005).map((r) => [
+      h("div", { class: "bar-row" + (r.p <= 0.005 ? " is-zero" : "") },
+        h("span", { class: "bar-move", title: r.base }, moveEl(r.base)),
         h("span", { class: "bar-track" },
-          h("span", { class: `bar-fill ${kind}`, style: { width: `${p > 0.005 ? Math.max(p * 100, 2) : 0}%` } })),
-        h("span", { class: "bar-pct" }, p > 0.005 ? pct(p) : "–"))));
+          h("span", { class: `bar-fill ${kind}`, style: { width: `${r.p > 0.005 ? Math.max(r.p * 100, 2) : 0}%` } })),
+        h("span", { class: "bar-pct" }, r.p > 0.005 ? pct(r.p) : "–")),
+      r.parts && r.p > 0.005 ? h("div", { class: "bar-timings" }, r.parts.slice().sort((x, y) => x[0] - y[0])
+        .filter(([, q]) => showZero || q > 0.005)
+        .map(([f, q]) => h("span", { class: q > 0.005 ? "" : "is-zero" }, h("b", null, `${f}f`), q > 0.005 ? pct(q) : "–"))) : null,
+    ]));
 }
 
 function heat(v, max) {
@@ -1284,7 +1389,7 @@ function renderBar() {
   mid.replaceChildren();
   if (!lib.loaded) return;
   const r = route();
-  const char = r.view === "hub" ? r.char : r.view === "edit" && ed ? ed.character : null;
+  const char = r.view === "hub" || r.view === "lab" ? r.char : r.view === "edit" && ed ? ed.character : null;
   if (char) {
     const chars = [...new Set([...characters(), char])].sort((x, y) => x.localeCompare(y));
     const sel = h("select", { class: "char-select", title: "Switch character", onchange: (ev) => {
@@ -1304,7 +1409,7 @@ function renderBar() {
       },
     }, s))));
     // Your resources right now: they apply to every scenario in the list.
-    if (r.view === "hub" && (side === "Offense" || side === "Defense")) {
+    if ((r.view === "hub" && (side === "Offense" || side === "Defense")) || r.view === "lab") {
       const set = (patch) => { lsSet(hubKey(char), { ...lsGet(hubKey(char), {}), ...patch }); render(); };
       const seg = (label, options, current, pick) => h("div", { class: "ctx" }, h("span", { class: "label" }, label),
         h("div", { class: "seg" }, options.map(([v, text]) => h("div", { class: v === current ? "is-active" : "", onclick: () => pick(v) }, text))));
@@ -1469,6 +1574,7 @@ function scenarioSidebar(character, side, activeKey, onPick, activeEntry) {
   return h("aside", { class: "sidebar" },
     h("div", { class: "side-top" }, search, popover(plus, menuItems([
       ["New scenario", () => openEditor(newEditor({ character, side, myDrive: !!st.drive, drink: st.dl }))],
+      side === "Offense" ? ["Timing lab (beta)", () => { location.hash = `#/lab/${encodeURIComponent(character)}`; }] : null,
       lib.entries.length ? ["Copy from…", () => openCopyPicker(character, side)] : null,
     ]))),
     list);
@@ -2033,6 +2139,508 @@ function matchupsView(character) {
   return wrap;
 }
 
+// ── timing lab: any moves on either side, delays simulated frame by frame ──
+
+// Presets only fill in a new move; every field stays editable. Numbers are placeholders unless you measured them.
+const LAB_PRESETS = {
+  Strike:   { hits: "strike", s: 6, a: 3, r: 13 },
+  Throw:    { hits: "throw", s: 5, a: 3, r: 23 },
+  Block:    { hits: "none", f: 0, blocks: true },
+  Backdash: { hits: "none", f: 23, ti0: 1, ti1: 15, out: 8, gap: 1 },
+  Shimmy:   { hits: "none", f: 0, blocks: true, out: 4, punishes: true },
+  Divekick: { hits: "strike", s: 14, a: 4, r: 10, ti0: 4, ti1: 18 },
+  Reversal: { hits: "strike", s: 5, a: 6, r: 28, inv0: 1, inv1: 7 },
+};
+const LAB_BLANK = { hits: "none", s: 5, a: 3, r: 20, f: 0, inv0: 0, inv1: 0, ti0: 0, ti1: 0, out: 0, gap: 0, blocks: false, punishes: false };
+const labMove = (name, preset) => ({ id: newId("m"), name, ...LAB_BLANK, ...LAB_PRESETS[preset] });
+function labDefaults() {
+  return {
+    adv: 3, maxD: 8, tw: 6, tp: 2, prune: true,
+    atk: [labMove("Throw", "Throw"), labMove("Shimmy", "Shimmy"), labMove("5MP", "Strike")],
+    dfn: [labMove("Block", "Block"), labMove("Throw", "Throw"), labMove("OD DP", "Reversal")],
+    pay: {},
+  };
+}
+// Lab moves saved before the rebuild had a fixed type per side.
+function labUpgrade(m) {
+  if (m.hits) return { ...LAB_BLANK, ...m };
+  const base = { ...LAB_BLANK, id: m.id || newId("m"), name: m.name };
+  if (m.kind === "throw") return { ...base, hits: "throw", s: m.s, a: m.a, r: m.r };
+  if (m.kind === "strike") return { ...base, hits: "strike", s: m.s, a: m.a, r: m.r, inv0: m.inv0 || 0, inv1: m.inv1 || 0 };
+  if (m.kind === "shimmy") return { ...base, ...LAB_PRESETS.Shimmy, out: m.out ?? 4 };
+  if (m.kind === "backdash") return { ...base, ...LAB_PRESETS.Backdash, f: m.f ?? 23, ti1: m.ti ?? 15, out: m.out ?? 8, gap: m.gap ?? 1 };
+  return { ...base, ...LAB_PRESETS.Block };
+}
+
+// One player's state on frame t. `free` = first frame they can act, `start` = when their move begins.
+function labState(m, free, start, t) {
+  const st = { phase: "wait", blocking: true, inv: false, tinv: false, far: false };
+  if (t < free) return { ...st, phase: "stun", tinv: true };
+  if (t < start) {
+    // the last `gap` frames before the move they let go of back to input it (e.g. the double tap of a backdash)
+    if (t >= start - m.gap) { st.phase = "gap"; st.blocking = false; }
+    return st;
+  }
+  const k = t - start + 1;
+  st.inv = m.inv1 > 0 && k >= m.inv0 && k <= m.inv1;
+  st.tinv = m.ti1 > 0 && k >= m.ti0 && k <= m.ti1;
+  st.far = m.out > 0 && k > m.out;
+  if (m.hits === "none") {
+    if (m.f > 0 && k > m.f) st.phase = "done";
+    else { st.phase = "move"; st.blocking = !!m.blocks; }
+    return st;
+  }
+  st.blocking = false;
+  if (k < m.s) st.phase = "startup";
+  else if (k < m.s + m.a) st.phase = "active";
+  else if (k < m.s + m.a + m.r) st.phase = "recovery";
+  else { st.phase = "done"; st.blocking = true; }
+  return st;
+}
+
+// What happens first when you do `am` after `a` frames and they do `dm` after `d` frames (frame 0 = you can act).
+// Result codes: a:… = your move did it, d:… = theirs; tech, trade, nothing.
+function labSim(am, a, dm, d, L) {
+  const dFree = L.adv, dStart = L.adv + d;
+  const whiff = { a: false, d: false };
+  for (let t = 0; t < 150; t++) {
+    const A = labState(am, 0, a, t), D = labState(dm, dFree, dStart, t);
+    const apart = A.far || D.far;
+    const tryHit = (m, me, other, otherMove, otherStart, protectedUntil) => {
+      if (me.phase !== "active" || apart || other.inv) return null;
+      if (m.hits === "strike") {
+        if (other.phase === "stun" || other.blocking) return "blocked";
+        if (other.phase === "gap") return "hit";
+        if (other.phase === "move") return "catch";
+        if (other.phase === "recovery") return "pc";
+        return "ch";
+      }
+      if (m.hits === "throw") {
+        if (other.phase === "stun" || other.tinv || t < protectedUntil) return null;
+        if (otherMove.hits === "throw" && (other.phase === "startup" || other.phase === "active")) return "tech";
+        if (otherMove.hits === "throw" && t < otherStart && otherStart - t <= L.tw) return "tech";
+        return "throw";
+      }
+      return null;
+    };
+    const ra = tryHit(am, A, D, dm, dStart, dFree + (L.tp ?? 2));
+    const rd = tryHit(dm, D, A, am, a, 0);
+    if (ra === "tech" || rd === "tech") return { o: "tech", t };
+    if (ra && rd) {
+      if (am.hits === "strike" && dm.hits === "strike") return { o: "trade", t };
+      return am.hits === "strike" ? { o: `a:${ra}`, t } : { o: `d:${rd}`, t };
+    }
+    if (ra) return { o: `a:${ra}`, t };
+    if (rd) return { o: `d:${rd}`, t };
+    if (A.phase === "active" && labState(am, 0, a, t + 1).phase !== "active") whiff.a = true;
+    if (D.phase === "active" && labState(dm, dFree, dStart, t + 1).phase !== "active") whiff.d = true;
+    // a whiffed move gets punished by whoever is free and close enough (a shimmy walks back in to punish)
+    // a move with a fixed length (backdash) has to finish first; stances like block or shimmy (Frames 0) can be left any time
+    const canPunish = (S, m) => (S.phase === "wait" || S.phase === "done" || (S.phase === "move" && m.f === 0)) && (!apart || (S.phase === "move" && m.punishes));
+    if (whiff.a && A.phase === "recovery" && canPunish(D, dm)) return { o: "d:punish", t };
+    if (whiff.d && D.phase === "recovery" && canPunish(A, am)) return { o: "a:punish", t };
+  }
+  return { o: "nothing", t: null };
+}
+
+const LAB_CODES = ["a:ch", "a:pc", "a:catch", "a:hit", "a:throw", "a:punish", "a:blocked", "tech", "trade", "nothing", "d:blocked", "d:throw", "d:hit", "d:catch", "d:ch", "d:pc", "d:punish"];
+const LAB_DEFAULT = {
+  "a:ch": 2400, "a:pc": 3000, "a:catch": 2400, "a:hit": 1500, "a:throw": 1200, "a:punish": 2800, "a:blocked": 300,
+  tech: 0, trade: 0, nothing: 0,
+  "d:blocked": 1500, "d:throw": -1200, "d:hit": -1500, "d:catch": -2400, "d:ch": -2400, "d:pc": -3000, "d:punish": -2000,
+};
+const LAB_COLOR = {
+  "a:ch": "#2fbf80", "a:pc": "#22a06b", "a:catch": "#5fd4a0", "a:hit": "#4fcf8f", "a:throw": "#3ddc97", "a:punish": "#7be3b5", "a:blocked": "#c7e03a",
+  tech: "#8b8f99", trade: "#6b7280", nothing: "#3a3d45",
+  "d:blocked": "#a6f0cf", "d:throw": "#ff8a95", "d:hit": "#ff7a85", "d:catch": "#ff6f7c", "d:ch": "#ff5c6c", "d:pc": "#e2475a", "d:punish": "#d93a4b",
+};
+function labOutcomeLabel(code, am, dm, L) {
+  if (code.startsWith("c:")) {
+    const e = L && labEditOf(L, am, dm);
+    return (e && e.custom.find((c) => c.code === code)?.label) || "Your outcome";
+  }
+  const A = am.name, D = dm.name;
+  const verb = { ch: "counter-hits", pc: "punish-counters", hit: "hits", blocked: "is blocked", throw: "lands" };
+  if (code === "tech") return "Throw tech";
+  if (code === "trade") return "Trade";
+  if (code === "nothing") return "Nothing happens";
+  if (code === "a:punish") return `You punish their whiffed ${D}`;
+  if (code === "d:punish") return `They punish your whiffed ${A}`;
+  if (code === "a:catch") return `${A} catches their ${D}`;
+  if (code === "d:catch") return `${D} catches your ${A}`;
+  const [side, kind] = code.split(":");
+  return side === "a" ? `${A} ${verb[kind]}` : `Their ${D} ${verb[kind]}`;
+}
+const labPayKey = (am, dm, code) => `${am.id}|${dm.id}|${code}`;
+const labPayoff = (L, am, dm, code) => L.pay[labPayKey(am, dm, code)] ?? LAB_DEFAULT[code] ?? 0;
+
+// Your edits per pair: outcomes you added, an outcome for every timing, outcomes replaced by others, timings painted by hand.
+const labPairKey = (am, dm) => `${am.id}|${dm.id}`;
+function labEditOf(L, am, dm, create) {
+  if (!L.edits) L.edits = {};
+  const k = labPairKey(am, dm);
+  if (!L.edits[k] && create) L.edits[k] = { custom: [], replace: {}, cells: {}, all: null };
+  return L.edits[k] || null;
+}
+function labResult(L, am, a, dm, d) {
+  const r = labSim(am, a, dm, d, L);
+  const e = labEditOf(L, am, dm);
+  if (!e) return r;
+  const painted = e.cells[`${a}|${d}`];
+  if (painted) return { ...r, o: painted, edited: true };
+  if (e.all) return { ...r, o: e.all, edited: true };
+  let o = r.o;
+  for (let i = 0; i < 6 && e.replace[o]; i++) o = e.replace[o];
+  return o === r.o ? r : { ...r, o, edited: true };
+}
+const LAB_CUSTOM_COLORS = ["#b58cff", "#e88cff", "#8cc8ff", "#ffb86b", "#7fe0d6", "#f0e27a"];
+function labColor(L, am, dm, code) {
+  if (LAB_COLOR[code]) return LAB_COLOR[code];
+  const e = labEditOf(L, am, dm);
+  const i = e ? e.custom.findIndex((c) => c.code === code) : 0;
+  return LAB_CUSTOM_COLORS[Math.max(0, i) % LAB_CUSTOM_COLORS.length];
+}
+
+// Every move × delay, merged where timings behave identically, then solved.
+function labSolve(L) {
+  const opts = (moves) => moves.flatMap((m) => [...Array(L.maxD + 1).keys()].map((d) => ({ m, d })));
+  const ao = opts(L.atk), dO = opts(L.dfn);
+  const M = ao.map((x) => dO.map((y) => labPayoff(L, x.m, y.m, labResult(L, x.m, x.d, y.m, y.d).o)));
+  const merge = (list, vec) => {
+    const groups = [];
+    list.forEach((x, i) => {
+      const g = groups.find((g) => g.m === x.m && vec(g.idx[0]).join() === vec(i).join());
+      if (g) { g.idx.push(i); g.ds.push(x.d); } else groups.push({ m: x.m, idx: [i], ds: [x.d] });
+    });
+    return groups;
+  };
+  const label = (g, groups) => {
+    const runs = [];
+    for (const d of g.ds.slice().sort((x, y) => x - y)) { const r = runs.at(-1); if (r && d === r[1] + 1) r[1] = d; else runs.push([d, d]); }
+    const only = groups.filter((x) => x.m === g.m).length === 1 && g.ds.length === L.maxD + 1;
+    return only ? g.m.name : `${g.m.name} ${runs.map(([x, y]) => (x === y ? `${x}` : `${x}–${y}`)).join(", ")}f`;
+  };
+  const fold = (groups, vec) => {
+    const out = [];
+    for (const g of groups) {
+      const twin = out.find((o) => o.m === g.m && vec(o).join() === vec(g).join());
+      if (twin) { twin.idx.push(...g.idx); twin.ds.push(...g.ds); } else out.push({ ...g, idx: g.idx.slice(), ds: g.ds.slice() });
+    }
+    return out;
+  };
+  let rows = merge(ao, (i) => M[i]);
+  let cols = merge(dO, (j) => M.map((r) => r[j]));
+  const val = (g, c) => M[g.idx[0]][c.idx[0]];
+  rows.forEach((g) => { g.label = label(g, rows); });
+  cols.forEach((g) => { g.label = label(g, cols); });
+  // Drop options another option is always at least as good as (the EV stays the same), remembering which one.
+  const dropped = [];
+  for (let changed = L.prune !== false; changed;) {
+    changed = false;
+    const beatsRow = (o, g) => o !== g && cols.every((c) => val(o, c) >= val(g, c)) && cols.some((c) => val(o, c) > val(g, c));
+    const r = rows.filter((g) => {
+      const by = rows.find((o) => beatsRow(o, g));
+      if (by) dropped.push({ side: "you", g, by });
+      return !by;
+    });
+    const beatsCol = (o, g) => o !== g && r.every((x) => val(x, o) <= val(x, g)) && r.some((x) => val(x, o) < val(x, g));
+    const c = cols.filter((g) => {
+      const by = cols.find((o) => beatsCol(o, g));
+      if (by) dropped.push({ side: "opp", g, by });
+      return !by;
+    });
+    if (r.length < rows.length || c.length < cols.length) { rows = r; cols = c; changed = true; }
+  }
+  rows = fold(rows, (g) => cols.map((c) => val(g, c)));
+  cols = fold(cols, (c) => rows.map((g) => val(g, c)));
+  rows.forEach((g) => { g.label = label(g, rows); });
+  cols.forEach((g) => { g.label = label(g, cols); });
+  // different moves that play out identically (e.g. a 7f 2MP pressed one frame before a 6f 5MP) become one option
+  const twins = (groups, vec) => {
+    const out = [];
+    for (const g of groups) {
+      const tw = out.find((o) => vec(o).join() === vec(g).join());
+      if (tw) (tw.twins = tw.twins || []).push(g.label); else out.push(g);
+    }
+    out.forEach((g) => { if (g.twins) g.label = [g.label, ...g.twins].join(" = "); });
+    return out;
+  };
+  rows = twins(rows, (g) => cols.map((c) => val(g, c)));
+  cols = twins(cols, (c) => rows.map((g) => val(g, c)));
+  const Mm = rows.map((g) => cols.map((c) => val(g, c)));
+  return { rows, cols, Mm, sol: solveGame(Mm), total: [ao.length, dO.length], dropped };
+}
+
+function labView(character) {
+  const key = `nashcalc:lab:${character}`;
+  const saved = lsGet(key, {});
+  const L = { ...labDefaults(), ...saved };
+  L.atk = L.atk.map(labUpgrade);
+  L.dfn = L.dfn.map(labUpgrade);
+  if (saved.atk && !saved.atk.every((m) => m.hits)) L.pay = {}; // payoffs from before the rebuild don't fit the new pairs
+  delete L.walkBlocks;
+  const ui = { ta: 0, td: 1, tad: 0, tdd: 3, ma: 0, md: 1, paint: "" };
+  const root = h("div", { class: "lab" });
+  const save = () => lsSet(key, L);
+  save();
+
+  const numIn = (obj, k, w = 50) => h("input", { class: "inp lab-num", type: "number", min: 0, value: obj[k], style: { width: `${w}px` },
+    onchange: (ev) => { obj[k] = Math.max(0, Number(ev.target.value) || 0); save(); draw(); } });
+  const checkIn = (obj, k) => h("input", { type: "checkbox", checked: !!obj[k], onchange: (ev) => { obj[k] = ev.target.checked; save(); draw(); } });
+
+  // Same table for both sides; fields that don't apply to a move show "–".
+  const COLS = [
+    ["s", "Startup", (m) => m.hits !== "none"], ["a", "Active", (m) => m.hits !== "none"], ["r", "Recovery", (m) => m.hits !== "none"],
+    ["f", "Frames", (m) => m.hits === "none"], ["inv", "Invincible", () => true], ["ti", "Throw-inv", () => true],
+    ["out", "Out of range", (m) => m.hits === "none"], ["gap", "Input gap", () => true],
+    ["blocks", "Blocks", (m) => m.hits === "none"], ["punishes", "Punishes whiffs", (m) => m.hits === "none"],
+  ];
+  const fieldCell = (m, k) => {
+    if (k === "inv") return h("span", { class: "lab-range" }, numIn(m, "inv0", 48), "–", numIn(m, "inv1", 48));
+    if (k === "ti") return h("span", { class: "lab-range" }, numIn(m, "ti0", 48), "–", numIn(m, "ti1", 48));
+    if (k === "blocks" || k === "punishes") return checkIn(m, k);
+    return numIn(m, k);
+  };
+  const moveTable = (side) => {
+    const list = L[side];
+    const plus = h("button", { class: "btn ghost" }, "+ Move");
+    return h("table", { class: "lab-table" },
+      h("tr", null, h("th", null, side === "atk" ? "You" : "Opponent"), h("th", null, "Does"),
+        COLS.map(([, l]) => h("th", { title: l === "Frames" ? "0 = lasts until the end" : l === "Out of range" ? "after this many frames nothing reaches it (0 = never)" : null }, l)), h("th")),
+      list.map((m, i) => h("tr", null,
+        h("td", null, h("input", { class: "inp lab-name", value: m.name, onchange: (ev) => { m.name = normalizeMove(ev.target.value) || m.name; save(); draw(); } })),
+        h("td", null, (() => {
+          const sel = h("select", { class: "select lab-kind", onchange: (ev) => { m.hits = ev.target.value; save(); draw(); } },
+            [["strike", "Strike"], ["throw", "Throw"], ["none", "Nothing"]].map(([v, l]) => h("option", { value: v }, l)));
+          sel.value = m.hits;
+          return sel;
+        })()),
+        COLS.map(([k, , applies]) => h("td", null, applies(m) ? fieldCell(m, k) : h("span", { class: "faint" }, "–"))),
+        h("td", null, list.length > 1 ? h("button", { class: "chip-x", title: "Remove", onclick: () => { list.splice(i, 1); save(); draw(); } }, "×") : null))),
+      h("tr", null, h("td", { colspan: COLS.length + 3 }, popover(plus, menuItems(Object.keys(LAB_PRESETS).map((p) =>
+        [p, () => { list.push(labMove(p, p)); save(); draw(); }])), "left"))));
+  };
+
+  // The outcomes a pair can end in (after your edits), in a fixed order; your own ones last.
+  const pairCodes = (am, dm) => {
+    const seen = new Set();
+    for (let a = 0; a <= L.maxD; a++) for (let d = 0; d <= L.maxD; d++) seen.add(labResult(L, am, a, dm, d).o);
+    const e = labEditOf(L, am, dm);
+    return { seen, codes: [...LAB_CODES.filter((c) => seen.has(c)), ...(e ? e.custom.map((c) => c.code) : [])] };
+  };
+
+  // Payoffs per pair of moves: one value for each way that pair can end. Every outcome can be replaced, and you can add your own.
+  function payTable() {
+    const blocks = [];
+    for (const am of L.atk) for (const dm of L.dfn) {
+      const e = labEditOf(L, am, dm);
+      const { seen, codes } = pairCodes(am, dm);
+      const replaceWith = (c, target) => {
+        const ed = labEditOf(L, am, dm, true);
+        ed.replace[c] = target;
+        for (const k of Object.keys(ed.replace)) if (ed.replace[k] === c) ed.replace[k] = target;
+        for (const k of Object.keys(ed.cells)) if (ed.cells[k] === c) ed.cells[k] = target;
+        if (ed.all === c) ed.all = target;
+        ed.custom = ed.custom.filter((x) => x.code !== c);
+        save(); draw();
+      };
+      const row = (c) => {
+        const custom = c.startsWith("c:") ? e.custom.find((x) => x.code === c) : null;
+        const more = h("button", { class: "icon-btn lab-more", title: "Change" }, "⋯");
+        return h("div", { class: "lab-pay" },
+          h("i", { class: "lab-dot", style: { background: labColor(L, am, dm, c) } }),
+          custom
+            ? h("span", null, h("input", { class: "inp lab-custom", value: custom.label, onchange: (ev) => { custom.label = ev.target.value.trim() || custom.label; save(); draw(); } }),
+              seen.has(c) ? null : h("span", { class: "faint lab-unused" }, "not used yet"))
+            : h("span", null, labOutcomeLabel(c, am, dm, L)),
+          h("input", { class: "inp lab-num", type: "number", value: labPayoff(L, am, dm, c), style: { width: "76px" },
+            onchange: (ev) => { L.pay[labPayKey(am, dm, c)] = Number(ev.target.value) || 0; save(); draw(); } }),
+          popover(more, menuItems([
+            ["Use for every timing", () => { const ed = labEditOf(L, am, dm, true); ed.all = c; ed.cells = {}; save(); draw(); }],
+            ["Paint it in the map…", () => {
+              Object.assign(ui, { ma: L.atk.indexOf(am), md: L.dfn.indexOf(dm), paint: c });
+              draw(); root.querySelector(".lab-map-sec")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }],
+            ...codes.filter((x) => x !== c && seen.has(c)).map((x) => [`Replace with “${labOutcomeLabel(x, am, dm, L)}”`, () => replaceWith(c, x)]),
+            custom && !seen.has(c) ? ["Delete", () => { e.custom = e.custom.filter((x) => x.code !== c); save(); draw(); }, "danger"] : null,
+          ])));
+      };
+      blocks.push(h("div", { class: "lab-pair" + (e ? " is-edited" : "") },
+        h("div", { class: "lab-pair-head" }, am.name, h("span", { class: "faint" }, " vs "), dm.name,
+          e ? h("button", { class: "btn ghost lab-reset", title: "Back to what the simulation says",
+            onclick: () => { delete L.edits[labPairKey(am, dm)]; save(); draw(); } }, "Reset") : null),
+        codes.map(row),
+        h("button", { class: "btn ghost lab-add", onclick: () => {
+          const ed = labEditOf(L, am, dm, true);
+          ed.custom.push({ code: `c:${newId("o")}`, label: "New outcome" });
+          save(); draw();
+        } }, "+ Outcome")));
+    }
+    return h("div", { class: "lab-pairs" }, blocks);
+  }
+
+  const stateClass = (S) => {
+    const base = { stun: "stun", wait: "idle", done: "idle", gap: "gap", startup: "startup", active: "active", recovery: "recovery", move: "walk" }[S.phase];
+    return [base, `${S.far ? "far" : ""} ${S.inv ? "inv" : S.tinv && S.phase !== "stun" ? "tinv" : ""}`];
+  };
+  function timeline() {
+    const host = h("div");
+    const labels = {};
+    const drawStrip = () => {
+      const am = L.atk[ui.ta] || L.atk[0], dm = L.dfn[ui.td] || L.dfn[0];
+      labels.tad.textContent = `${ui.tad}f`;
+      labels.tdd.textContent = `${ui.tdd}f`;
+      const r = labResult(L, am, ui.tad, dm, ui.tdd);
+      const N = Math.max(30, (r.t ?? 30) + 6);
+      const strip = (fn) => h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) => {
+        const [cls, extra] = fn(t);
+        return h("div", { class: `tl-cell ${cls} ${extra} ${r.t === t ? "hit" : ""} ${r.t !== null && t > r.t ? "after" : ""}`, title: `frame ${t}` });
+      }));
+      host.replaceChildren(
+        h("div", { class: "tl" },
+          h("div", { class: "tl-row tl-axis" }, h("div", { class: "tl-name" }), h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) => h("div", { class: "tl-cell" }, t % 5 === 0 ? String(t) : "")))),
+          h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, am.name), strip((t) => stateClass(labState(am, 0, ui.tad, t)))),
+          h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, dm.name), strip((t) => stateClass(labState(dm, L.adv, L.adv + ui.tdd, t))))),
+        h("div", { class: "lab-outcome" }, h("span", { style: { color: labColor(L, am, dm, r.o) } }, labOutcomeLabel(r.o, am, dm, L)),
+          r.edited ? h("span", { class: "tag" }, "your edit") : null,
+          r.t !== null ? h("span", { class: "faint mono" }, `frame ${r.t}`) : null,
+          h("span", { class: "mono" }, (() => { const v = labPayoff(L, am, dm, r.o); return `${v > 0 ? "+" : ""}${Math.round(v)}`; })())));
+    };
+    const sel = (list, k, dk) => {
+      const s1 = h("select", { class: "select lab-kind", onchange: (ev) => { ui[k] = Number(ev.target.value); drawStrip(); } }, list.map((m, i) => h("option", { value: i }, m.name)));
+      s1.value = ui[k];
+      const range = h("input", { type: "range", min: 0, max: L.maxD, value: ui[dk], oninput: (ev) => { ui[dk] = Number(ev.target.value); drawStrip(); } });
+      labels[dk] = h("b", { class: "mono" });
+      return h("span", { class: "ctx" }, s1, "delay", range, labels[dk]);
+    };
+    const controls = h("div", { class: "ctx-row" }, sel(L.atk, "ta", "tad"), sel(L.dfn, "td", "tdd"));
+    drawStrip();
+    return [controls, host,
+      h("div", { class: "olegend" },
+        [["stun", "Blockstun"], ["startup", "Startup"], ["active", "Active"], ["recovery", "Recovery"], ["walk", "Moving"], ["gap", "Letting go of block"]]
+          .map(([c, l]) => h("span", null, h("i", { class: `tl-cell ${c}`, style: { display: "inline-block", width: "12px", height: "12px" } }), l)),
+        h("span", { class: "faint" }, "faded = out of range · stripes = invincible · dots = throw-invincible"))];
+  }
+
+  function outcomeMap() {
+    const am = L.atk[ui.ma] || L.atk[0], dm = L.dfn[ui.md] || L.dfn[0];
+    const { codes } = pairCodes(am, dm);
+    if (ui.paint && !codes.includes(ui.paint)) ui.paint = "";
+    const e = labEditOf(L, am, dm);
+    const seen = new Set();
+    const cells = [];
+    for (let d = L.maxD; d >= 0; d--) {
+      cells.push(h("div", { class: "h" }, String(d)));
+      for (let a = 0; a <= L.maxD; a++) {
+        const r = labResult(L, am, a, dm, d);
+        seen.add(r.o);
+        const painted = !!(e && e.cells[`${a}|${d}`]);
+        cells.push(h("div", { class: "c" + (painted ? " painted" : ""), style: { background: labColor(L, am, dm, r.o) },
+          title: labOutcomeLabel(r.o, am, dm, L) + (r.edited ? " (your edit)" : ""),
+          onclick: () => {
+            if (!ui.paint) { Object.assign(ui, { ta: ui.ma, td: ui.md, tad: a, tdd: d }); draw(); return; }
+            const ed = labEditOf(L, am, dm, true);
+            const k = `${a}|${d}`;
+            if (ed.cells[k] === ui.paint) delete ed.cells[k]; else ed.cells[k] = ui.paint;
+            save(); draw();
+          } }, r.t === null ? "" : String(r.t)));
+      }
+    }
+    cells.push(h("div"), ...Array.from({ length: L.maxD + 1 }, (_, a) => h("div", { class: "h" }, String(a))));
+    const sel = (list, k) => {
+      const s1 = h("select", { class: "select lab-kind", onchange: (ev) => { ui[k] = Number(ev.target.value); ui.paint = ""; draw(); } }, list.map((m, i) => h("option", { value: i }, m.name)));
+      s1.value = ui[k];
+      return s1;
+    };
+    const paintSel = h("select", { class: "select lab-kind", onchange: (ev) => { ui.paint = ev.target.value; draw(); } },
+      h("option", { value: "" }, "show it in the timeline"),
+      codes.map((c) => h("option", { value: c }, `set it to “${labOutcomeLabel(c, am, dm, L)}”`)));
+    paintSel.value = ui.paint;
+    return [
+      h("div", { class: "ctx-row" }, h("span", { class: "ctx" }, sel(L.atk, "ma"), "vs", sel(L.dfn, "md")),
+        h("span", { class: "ctx" }, h("span", { class: "label" }, "Click a square to"), paintSel)),
+      h("div", { class: "map-wrap" }, h("div", { class: "axis-y" }, "Their delay →"),
+        h("div", null, h("div", { class: "map" + (ui.paint ? " is-painting" : ""), style: { "grid-template-columns": `28px repeat(${L.maxD + 1}, 32px)` } }, cells),
+          h("div", { class: "faint", style: { "font-size": "12px", "margin-left": "34px" } }, "Your delay →"))),
+      h("div", { class: "olegend" }, codes.filter((c) => seen.has(c)).map((c) => h("span", null, h("i", { style: { background: labColor(L, am, dm, c) } }), labOutcomeLabel(c, am, dm, L))),
+        h("span", { class: "faint" }, "number = frame it happens · dot = painted by you")),
+    ];
+  }
+
+  function solved() {
+    const S = labSolve(L);
+    if (!S.sol) return [h("div", { class: "empty" }, "Could not solve.")];
+    const { rows, cols, Mm, sol } = S;
+    const max = Math.max(1, ...Mm.flat().map(Math.abs));
+    const table = h("table", { class: "mx" },
+      h("tr", null, h("th"), cols.map((c, j) => h("th", { class: sol.q[j] > 0.005 ? "used" : "" }, c.label,
+        h("div", { class: "sub" }, sol.q[j] > 0.005 ? pct(sol.q[j]) : "–")))),
+      rows.map((g, i) => h("tr", null,
+        h("th", { class: "rowhead" + (sol.p[i] > 0.005 ? " used" : "") }, g.label, " ", h("span", { class: "sub" }, sol.p[i] > 0.005 ? pct(sol.p[i]) : "")),
+        Mm[i].map((v, j) => h("td", { class: sol.p[i] > 0.005 && sol.q[j] > 0.005 ? "used" : "", style: { background: heat(v, max) } }, String(Math.round(v)))))));
+    const mix = (groups, probs) => groups.map((g, i) => [g.label, probs[i]]);
+    const strips = L.atk.map((m) => {
+      const per = [...Array(L.maxD + 1).keys()].map((d) => {
+        const gi = rows.findIndex((g) => g.m === m && g.ds.includes(d));
+        return gi < 0 ? 0 : sol.p[gi] / rows[gi].ds.length;
+      });
+      const tot = per.reduce((x, y) => x + y, 0);
+      if (tot < 0.005) return null;
+      return h("div", { class: "lab-strip" }, h("span", { class: "lab-strip-name" }, m.name),
+        per.map((x, d) => h("span", { class: "lab-strip-f", style: { background: `color-mix(in srgb, var(--you) ${Math.round(Math.min(1, (x / tot) * 2.5) * 100)}%, var(--surface-2))`, color: x / tot > 0.25 ? "#111" : "" } }, String(d))));
+    });
+    return [
+      h("div", { class: "sc-head" },
+        h("div", { class: "ev " + (sol.v >= 0 ? "is-pos" : "is-neg") }, h("span", { class: "ev-value" }, fmtEV(sol.v))),
+        h("span", { class: "faint" }, `${S.total[0]} × ${S.total[1]} timings → ${rows.length} × ${cols.length} options worth considering`),
+        h("span", { class: "spacer" }),
+        lib.readOnly ? null : h("button", { class: "btn primary", onclick: () => labToScenario(character, L, S) }, "Create scenario")),
+      h("div", { class: "cols sc-bars" }, bars("You", mix(rows, sol.p), "you", false), bars("Opponent", mix(cols, sol.q), "opp", false)),
+      strips.some(Boolean) ? h("div", { class: "lab-strips" }, h("div", { class: "label" }, "Your timing per frame of delay"), strips) : null,
+      h("div", { class: "lab-pruned" },
+        h("label", { class: "check" }, h("input", { type: "checkbox", checked: L.prune !== false,
+          onchange: (ev) => { L.prune = ev.target.checked; save(); draw(); } }), "Leave out options that are never better than another option"),
+        S.dropped.length ? h("details", null, h("summary", null, `${S.dropped.length} left out — show why`),
+          h("div", { class: "lab-dropped" }, S.dropped.map((x) => h("div", null,
+            h("span", { class: "faint" }, x.side === "you" ? "You · " : "Opponent · "), h("b", null, x.g.label),
+            h("span", { class: "faint" }, " — never better than "), x.by.label)))) : null),
+      h("div", { class: "mx-wrap" }, table),
+    ];
+  }
+
+  function draw() {
+    root.replaceChildren(
+      h("div", { class: "sc-head" }, h("h2", { class: "sc-title" }, "Timing lab"), h("span", { class: "tag" }, "beta"), h("span", { class: "spacer" }),
+        h("button", { class: "btn ghost", onclick: () => { if (confirm("Reset the lab to the starting moves?")) { lsSet(key, {}); Object.assign(L, labDefaults()); save(); draw(); } } }, "Reset")),
+      h("div", { class: "ctx-row" },
+        h("label", { class: "ctx" }, h("span", { class: "label" }, "Advantage"), "+", numIn(L, "adv")),
+        h("label", { class: "ctx" }, h("span", { class: "label" }, "Delays up to"), numIn(L, "maxD"), "f"),
+        h("label", { class: "ctx" }, h("span", { class: "label" }, "Tech window"), numIn(L, "tw"), "f"),
+        h("label", { class: "ctx", title: "After blockstun ends they can't be thrown for this many frames (measured: 2)" },
+          h("span", { class: "label" }, "Throw protection"), numIn(L, "tp"), "f")),
+      h("div", { class: "label lab-sec" }, "Moves"),
+      h("div", { class: "lab-moves" }, moveTable("atk"), moveTable("dfn")),
+      h("div", { class: "label lab-sec" }, "Payoffs"), payTable(),
+      h("div", { class: "label lab-sec" }, "Timeline"), ...timeline(),
+      h("div", { class: "label lab-sec lab-map-sec" }, "What beats what"), ...outcomeMap(),
+      h("div", { class: "label lab-sec" }, "Solved"), ...solved());
+  }
+  draw();
+  return root;
+}
+
+// The merged matrix becomes a normal scenario.
+function labToScenario(character, L, S) {
+  const hub = lsGet(hubKey(character), {});
+  const st = newEditor({ character, side: "Offense", drink: hub.dl ?? undefined });
+  st.frames = L.adv;
+  st.situation = "Timing";
+  st.atk = S.rows.map((g) => g.label);
+  st.dfn = S.cols.map((c) => c.label);
+  st.cells = S.Mm.map((row) => row.map((v) => ({ v })));
+  openEditor(st);
+}
+
 // ── editor / solver ────────────────────────────────────────────────────────
 
 let ed = null;
@@ -2409,6 +3017,51 @@ function editorView() {
     return btn;
   }
 
+  // Give a move several timings: one row (or column) per delay, each starting with the move's current values.
+  function openTimingDialog(role, idx) {
+    const list = role === "atk" ? ed.atk : ed.dfn;
+    const tm = timingOf(list[idx]);
+    const base = tm ? tm.base : list[idx].trim() || "Move";
+    const members = tm ? list.map((x, i) => [timingOf(x), i]).filter(([t]) => t && t.base === base).map(([t, i]) => [t.f, i]) : [[null, idx]];
+    const vectorOf = (i) => (role === "atk" ? ed.cells[i] : ed.cells.map((r) => r[i]));
+    const input = h("input", { class: "inp timing-input", value: tm ? members.map(([f]) => f).join(", ") : "", placeholder: "e.g. 0, 2, 4 or 0-6" });
+    const apply = () => {
+      const timings = parseTimings(input.value);
+      const byTiming = new Map(members.map(([f, i]) => [f, vectorOf(i)]));
+      const template = vectorOf(members[0][1]);
+      const clone = (v) => JSON.parse(JSON.stringify(v));
+      const labels = timings.length ? timings.map((f) => withTiming(base, f)) : [base];
+      const vectors = timings.length ? timings.map((f) => clone(byTiming.get(f) || template)) : [clone(byTiming.get(0) || template)];
+      const at = Math.min(...members.map(([, i]) => i));
+      const drop = members.map(([, i]) => i).sort((x, y) => y - x);
+      if (role === "atk") {
+        for (const i of drop) { ed.atk.splice(i, 1); ed.cells.splice(i, 1); }
+        ed.atk.splice(at, 0, ...labels);
+        ed.cells.splice(at, 0, ...vectors);
+      } else {
+        for (const i of drop) { ed.dfn.splice(i, 1); ed.cells.forEach((r) => r.splice(i, 1)); }
+        ed.dfn.splice(at, 0, ...labels);
+        ed.cells.forEach((r, k) => r.splice(at, 0, ...vectors.map((v) => v[k])));
+      }
+      dlg.close();
+      markDirty();
+      buildMatrix();
+    };
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); apply(); } });
+    const dlg = h("dialog", { class: "dlg" },
+      h("h2", null, "Timings for ", moveEl(base)),
+      h("p", { class: "dlg-hint" }, "Delays in frames. Each timing gets its own ", role === "atk" ? "row" : "column",
+        " where you enter every interaction. Leave empty to make it a single move again."),
+      h("div", { class: "dlg-row" }, input),
+      h("div", { class: "dlg-actions" }, h("span", { class: "spacer" }),
+        h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"),
+        h("button", { class: "btn primary", onclick: apply }, "Apply")));
+    dlg.addEventListener("close", () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+    input.focus();
+  }
+
   function buildMatrix() {
     const moveInput = (list, i, role) => {
       const label = h("span", { class: "mv-label" + (list[i].trim() ? "" : " is-empty") }, list[i].trim() ? moveEl(list[i]) : "Move");
@@ -2431,11 +3084,12 @@ function editorView() {
       return [label, input];
     };
     const removeBtn = (fn, disabled) => disabled ? null : h("button", { class: "rm", title: "Remove", onclick: fn }, "×");
+    const timingBtn = (role, i) => h("button", { class: "tmb", title: "Timings (delays) for this move", onclick: () => openTimingDialog(role, i) }, "⏱");
     const table = h("table", { class: "edm", style: { "--cols": String(ed.dfn.length) } },
       h("colgroup", null, h("col", { class: "c-head" }), ed.dfn.map(() => h("col")), h("col", { class: "c-add" })),
       h("tr", null, h("th", { class: "corner" }, "Atk ＼ Def"),
         ed.dfn.map((_, j) => h("th", { "data-col": j },
-          h("div", { class: "mv-wrap" }, moveInput(ed.dfn, j, "dfn"), removeBtn(() => {
+          h("div", { class: "mv-wrap" }, moveInput(ed.dfn, j, "dfn"), timingBtn("dfn", j), removeBtn(() => {
             ed.dfn.splice(j, 1); ed.cells.forEach((r) => r.splice(j, 1)); markDirty(); buildMatrix();
           }, ed.dfn.length <= 1)))),
         h("th", null, h("button", { class: "add", title: "Add defender move", onclick: () => {
@@ -2444,7 +3098,7 @@ function editorView() {
         } }, "+"))),
       ed.atk.map((_, i) => h("tr", null,
         h("th", { class: "row-label", "data-row": i },
-          h("div", { class: "mv-wrap" }, moveInput(ed.atk, i, "atk"), removeBtn(() => {
+          h("div", { class: "mv-wrap" }, moveInput(ed.atk, i, "atk"), timingBtn("atk", i), removeBtn(() => {
             ed.atk.splice(i, 1); ed.cells.splice(i, 1); markDirty(); buildMatrix();
           }, ed.atk.length <= 1))),
         ed.dfn.map((_, j) => {
@@ -2744,13 +3398,14 @@ function route() {
   const hash = location.hash || "#/";
   if (hash.startsWith("#/c/")) return { view: "hub", char: decodeURIComponent(hash.slice(4)) };
   if (hash === "#/edit") return { view: "edit" };
+  if (hash.startsWith("#/lab/")) return { view: "lab", char: decodeURIComponent(hash.slice(6)) };
   return { view: "home" };
 }
 
 function render() {
   const app = document.getElementById("app");
   app.classList.toggle("wide", lib.loaded && route().view !== "home");
-  const focus = route().view === "hub" ? route().char : route().view === "edit" && ed ? ed.character : null;
+  const focus = route().view === "hub" || route().view === "lab" ? route().char : route().view === "edit" && ed ? ed.character : null;
   document.documentElement.style.setProperty("--you", focus ? accentOf(focus) : "var(--accent)");
   renderBar();
   if (!lib.loaded) { app.replaceChildren(connectView()); return; }
@@ -2764,6 +3419,7 @@ function render() {
     }
   }
   if (r.view === "hub") app.replaceChildren(hubView(r.char));
+  else if (r.view === "lab") app.replaceChildren(labView(r.char));
   else if (r.view === "edit") {
     if (!ed) ed = newEditor();
     app.replaceChildren(editorView());
