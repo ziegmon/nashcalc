@@ -205,6 +205,8 @@ dialog.dlg.dlg-wide { width: min(720px, calc(100vw - 32px)); }
   border-bottom: 1px dashed var(--border-strong);
 }
 .ed-name:focus { outline: none; border-bottom-color: var(--accent); }
+.ed-name.needs-value { border-bottom: 2px solid var(--warn); }
+.ed-name.needs-value::placeholder { color: var(--warn); }
 .ed-frames {
   width: 64px; flex: 0 0 auto; font-size: 24px; font-weight: 750; text-align: center; border: none; background: transparent;
   padding: 4px 0; border-bottom: 1px dashed var(--border-strong); color: var(--accent); font-variant-numeric: tabular-nums;
@@ -261,13 +263,7 @@ th.used .mv-label { color: var(--text); }
   background: var(--surface-2); color: var(--muted); font-size: 12px; line-height: 18px; padding: 0; cursor: pointer;
   opacity: 0; transition: opacity .12s ease;
 }
-.mv-wrap:hover .rm, .mv-wrap:hover .tmb { opacity: 1; }
-.tmb {
-  position: absolute; top: -7px; left: -5px; width: 18px; height: 18px; border-radius: 50%; border: none;
-  background: var(--surface-2); color: var(--muted); font-size: 10px; line-height: 18px; padding: 0; cursor: pointer;
-  opacity: 0; transition: opacity .12s ease;
-}
-.tmb:hover { background: var(--text); color: var(--bg); }
+.mv-wrap:hover .rm { opacity: 1; }
 .timing-tag { font: 600 11px var(--mono); color: var(--muted); background: var(--surface-2); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
 .bar-timings { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 12px var(--mono); color: var(--muted); margin: -3px 0 6px; }
 .bar-timings b { color: var(--faint); font-weight: 600; margin-right: 4px; }
@@ -503,6 +499,84 @@ main.wide { max-width: none; }
 .olegend { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; margin-top: 10px; color: var(--muted); }
 .olegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
 .lab-strips { margin-top: 18px; }
+.lab-movebar { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.lab-moverow { display: flex; align-items: center; gap: 12px; }
+.lab-moverow > .label { width: 44px; }
+.lab-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lab-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: 6px; background: var(--surface-2); font-weight: 600; font-size: 14px; cursor: pointer; border: 1px solid transparent; }
+.lab-chip:hover { border-color: var(--muted); }
+.lab-chip-data { font: 500 11px var(--mono); color: var(--faint); }
+.lab-chip.add { background: transparent; border: 1px dashed var(--border); color: var(--muted); font-weight: 500; padding: 4px 10px; font-family: inherit; }
+.lab-rules { font-size: 12px; color: var(--faint); margin-top: 2px; }
+.lab-rules b { color: var(--muted); font-family: var(--mono); font-weight: 600; }
+.lab-work { display: grid; grid-template-columns: 220px auto minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); }
+@media (max-width: 1100px) { .lab-work { grid-template-columns: 1fr; } }
+.lab-prog { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin: 6px 0 8px; }
+.lab-prog i { display: block; height: 100%; background: var(--you); }
+.lab-pi { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.lab-pi:hover { background: var(--surface); }
+.lab-pi.is-active { background: var(--surface-2); box-shadow: inset 2px 0 var(--you); }
+.lab-miss { color: var(--warn); font-size: 12px; white-space: nowrap; }
+.lab-ok { color: var(--pos); }
+.lab-sliders { margin: 0; gap: 8px 22px; }
+.edm .timed-row th, .edm th.timed-head { cursor: pointer; }
+.edm .timed-row .mv-label, .edm th.timed-head .mv-label { color: var(--you); font-weight: 600; }
+.cell.timed input { cursor: pointer; border: 1px dashed color-mix(in srgb, var(--you) 45%, transparent); }
+.cell.timed.missing input { color: var(--warn); }
+.timed-host { margin-top: 22px; }
+.timed-card { padding-top: 18px; }
+.timed-move { margin: 12px 0 4px; flex-wrap: wrap; }
+.timed-move > .label { width: auto; margin-right: 4px; }
+.seg.timed-tabs { margin-top: 12px; flex-wrap: wrap; }
+.timing-head { margin-top: 4px; }
+.timing-head .back { margin-right: 8px; }
+.timing-options { margin-top: 16px; }
+.timing-options > .label { width: auto; margin-right: 6px; }
+.lab-chip.is-open { border-color: var(--you); }
+.timed-included { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.timed-included b { color: var(--text); font-weight: 600; }
+.timed-work { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 26px; align-items: start; margin-top: 16px; }
+@media (max-width: 1100px) { .timed-work { grid-template-columns: 1fr; } }
+.timed-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.timed-against { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 5px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.timed-against:first-of-type { border-top: none; }
+.timed-against > b { min-width: 80px; }
+.timed-mapname { justify-content: flex-end !important; padding-right: 8px; overflow: hidden; white-space: nowrap; }
+.lab-sliders input[type=range] { width: 140px; accent-color: var(--you); }
+.lab-sliders .ctx { flex-wrap: nowrap; white-space: nowrap; }
+.lab-sliders b.mono { display: inline-block; min-width: 3.2ch; text-align: right; }
+.lab-square .tl-name { width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lab-square { display: flex; flex-direction: column; gap: 14px; }
+.lab-detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lab-panel { background: var(--surface); border-radius: 10px; padding: 12px 14px; }
+.lab-result { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lab-result .spacer, .sc-head .spacer { flex: 1; }
+.lab-result-name { font-size: 16px; font-weight: 700; }
+.lab-result-sub { font-size: 12px; color: var(--faint); margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lab-small { font-size: 12px; padding: 2px 8px; }
+.lab-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.lab-orow { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.lab-orow:first-of-type { border-top: none; }
+.inp.lab-num.is-unset { border-style: dashed; }
+.map .c.unset { background-image: repeating-linear-gradient(135deg, rgb(0 0 0 / .38) 0 2px, transparent 2px 5px) !important; }
+.map .c.sel { outline: 2px solid var(--text); outline-offset: 1px; z-index: 2; }
+.me-dlg { width: min(860px, calc(100vw - 32px)); }
+.me-text { flex: 1; font-family: var(--mono); font-size: 15px; }
+.me-help { font-size: 12px; color: var(--faint); margin: -8px 0 14px; }
+.me-strip { overflow-x: auto; padding: 10px 0 6px; }
+.me-row { display: flex; align-items: center; gap: 10px; margin: 3px 0; }
+.me-lane { width: 110px; flex: 0 0 auto; text-align: right; font-size: 12px; color: var(--muted); }
+.me-cells { display: flex; gap: 1px; position: relative; user-select: none; touch-action: none; }
+.me-f { width: 18px; height: 14px; border-radius: 2px; background: var(--surface-2); font: 9px var(--mono); color: rgb(0 0 0 / .55); display: inline-flex; align-items: flex-end; justify-content: center; flex: 0 0 auto; }
+.me-cells.main .me-f { height: 26px; }
+.me-cells.lane .me-f { cursor: crosshair; }
+.me-f.st { background: #2bb59a; } .me-f.ac { background: #ff5c6c; } .me-f.rc { background: #3b6fd8; color: rgb(255 255 255 / .5); } .me-f.mv { background: #2bb5a5; }
+.me-f.inv { background: repeating-linear-gradient(135deg, #e8e9ec 0 2px, var(--surface-2) 2px 5px); }
+.me-f.tinv { background: radial-gradient(circle, #e8e9ec 1.2px, var(--surface-2) 1.6px) 0 0 / 5px 5px; }
+.me-f.far { background: color-mix(in srgb, #2bb5a5 35%, var(--surface-2)); }
+.me-handle { position: absolute; top: -5px; width: 8px; height: 36px; border-radius: 3px; background: var(--text); box-shadow: 0 0 0 2px var(--bg); cursor: ew-resize; touch-action: none; }
+.me-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0 16px; }
+.me-legend i { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 5px; }
 .lab-pairs { columns: 3 300px; column-gap: 36px; margin-top: 8px; }
 .lab-pair { break-inside: avoid; padding: 10px 0 12px; border-bottom: 1px solid var(--border); }
 .lab-pair-head { font-weight: 700; margin-bottom: 6px; }
@@ -1088,7 +1162,7 @@ function analyze(M, atk, dfn, side, thr, links) {
 
 const lib = {
   root: null, saved: null, readOnly: false, loaded: false, entries: [], byPath: new Map(), name: "",
-  combos: {}, comboById: new Map(), matchups: { months: {} },
+  combos: {}, comboById: new Map(), matchups: { months: {} }, moves: {}, timing: {},
 };
 const analysisCache = new Map();
 let threshold = Number(lsGet("nashcalc:thr", 10));
@@ -1218,6 +1292,8 @@ async function walk(dir, dirs, out, combos) {
         const data = JSON.parse(await (await handle.getFile()).text());
         if (name.toLowerCase() === "combos.json" && dirs.length === 1) combos.push({ dirs, data });
         else if (name.toLowerCase() === "matchups.json" && dirs.length === 0) lib.matchups = data && data.months ? data : { months: {} };
+        else if (name.toLowerCase() === "moves.json" && dirs.length === 1) lib.moves[charFromFolder(dirs[0])] = Array.isArray(data.moves) ? data.moves : [];
+        else if (name.toLowerCase() === "timing.json" && dirs.length === 1) lib.timing[charFromFolder(dirs[0])] = data && data.labs ? data : { labs: {} };
         else if (Array.isArray(data.attacker_moves) && Array.isArray(data.defender_moves)) {
           out.push({ dirs, file: name, path: [...dirs, name].join("/"), data });
         }
@@ -1230,6 +1306,8 @@ async function loadLibrary() {
   const out = [];
   const combos = [];
   lib.matchups = { months: {} };
+  lib.moves = {};
+  lib.timing = {};
   await walk(lib.root, [], out, combos);
   lib.name = lib.root.name;
   indexLibrary(out, combos);
@@ -1389,7 +1467,7 @@ function renderBar() {
   mid.replaceChildren();
   if (!lib.loaded) return;
   const r = route();
-  const char = r.view === "hub" || r.view === "lab" ? r.char : r.view === "edit" && ed ? ed.character : null;
+  const char = r.view === "hub" || r.view === "lab" ? r.char : (r.view === "edit" || r.view === "timing") && ed ? ed.character : null;
   if (char) {
     const chars = [...new Set([...characters(), char])].sort((x, y) => x.localeCompare(y));
     const sel = h("select", { class: "char-select", title: "Switch character", onchange: (ev) => {
@@ -1399,7 +1477,7 @@ function renderBar() {
     } }, chars.map((c) => h("option", { value: c }, c)), h("option", { value: "__other" }, "Other character…"));
     sel.value = char;
     const st = lsGet(hubKey(char), {});
-    const side = r.view === "edit" ? ed.side : st.side || "Offense";
+    const side = r.view === "edit" || r.view === "timing" ? ed.side : st.side || "Offense";
     mid.append(sel, h("div", { class: "tabs bar-tabs" }, ["Offense", "Defense", "Combos", "Matchups"].map((s) => h("div", {
       class: "tab" + (s === side ? " is-active" : ""),
       onclick: () => {
@@ -2139,45 +2217,63 @@ function matchupsView(character) {
   return wrap;
 }
 
-// ── timing lab: any moves on either side, delays simulated frame by frame ──
+// ── timing lab ─────────────────────────────────────────────────────────────
 
-// Presets only fill in a new move; every field stays editable. Numbers are placeholders unless you measured them.
-const LAB_PRESETS = {
-  Strike:   { hits: "strike", s: 6, a: 3, r: 13 },
-  Throw:    { hits: "throw", s: 5, a: 3, r: 23 },
-  Block:    { hits: "none", f: 0, blocks: true },
-  Backdash: { hits: "none", f: 23, ti0: 1, ti1: 15, out: 8, gap: 1 },
-  Shimmy:   { hits: "none", f: 0, blocks: true, out: 4, punishes: true },
-  Divekick: { hits: "strike", s: 14, a: 4, r: 10, ti0: 4, ti1: 18 },
-  Reversal: { hits: "strike", s: 5, a: 6, r: 28, inv0: 1, inv1: 7 },
-};
-const LAB_BLANK = { hits: "none", s: 5, a: 3, r: 20, f: 0, inv0: 0, inv1: 0, ti0: 0, ti1: 0, out: 0, gap: 0, blocks: false, punishes: false };
-const labMove = (name, preset) => ({ id: newId("m"), name, ...LAB_BLANK, ...LAB_PRESETS[preset] });
-function labDefaults() {
-  return {
-    adv: 3, maxD: 8, tw: 6, tp: 2, prune: true,
-    atk: [labMove("Throw", "Throw"), labMove("Shimmy", "Shimmy"), labMove("5MP", "Strike")],
-    dfn: [labMove("Block", "Block"), labMove("Throw", "Throw"), labMove("OD DP", "Reversal")],
-    pay: {},
-  };
+// SF6 rules the lab treats as fixed. If a result ever looks wrong in game, check these first.
+// punishStartup: a whiff is only punished if this many frames of its recovery are left when you're free (fastest normals).
+const SF6 = { techWindow: 8, throwProtection: 2, backdashGap: 1, punishStartup: 4 };
+const MOVE_TYPES = [["strike", "Strike"], ["throw", "Throw"], ["backdash", "Backdash"], ["walk", "Walk back"], ["block", "Block"]];
+
+// ── move library: <character>/moves.json ──
+const movesOf = (c) => lib.moves[c] || (lib.moves[c] = []);
+async function saveMoves(c) {
+  const data = { character: c, moves: movesOf(c) };
+  if (lib.readOnly) { download("moves.json", data); return; }
+  try { await writeScenario([folderFromChar(c)], "moves.json", data); } catch (e) { toast(`Saving moves failed: ${e.message}`); }
 }
-// Lab moves saved before the rebuild had a fixed type per side.
-function labUpgrade(m) {
-  if (m.hits) return { ...LAB_BLANK, ...m };
-  const base = { ...LAB_BLANK, id: m.id || newId("m"), name: m.name };
-  if (m.kind === "throw") return { ...base, hits: "throw", s: m.s, a: m.a, r: m.r };
-  if (m.kind === "strike") return { ...base, hits: "strike", s: m.s, a: m.a, r: m.r, inv0: m.inv0 || 0, inv1: m.inv1 || 0 };
-  if (m.kind === "shimmy") return { ...base, ...LAB_PRESETS.Shimmy, out: m.out ?? 4 };
-  if (m.kind === "backdash") return { ...base, ...LAB_PRESETS.Backdash, f: m.f ?? 23, ti1: m.ti ?? 15, out: m.out ?? 8, gap: m.gap ?? 1 };
-  return { ...base, ...LAB_PRESETS.Block };
+const newLibMove = (name, type, x = {}) => ({ id: newId("m"), name, type, s: 5, a: 3, r: 10, f: 23, inv0: 0, inv1: 0, ti0: 0, ti1: 0, out: 0, ...x });
+
+// One line of frame data: "6/3/13 inv 1-7 air 4-18", "23f throw-inv 1-15 out 8", "out 4".
+function moveText(m) {
+  const rng = (w, a, b) => (b > 0 ? ` ${w} ${a}-${b}` : "");
+  if (m.type === "strike" || m.type === "throw") return `${m.s}/${m.a}/${m.r}${rng("inv", m.inv0, m.inv1)}${rng("air", m.ti0, m.ti1)}`;
+  if (m.type === "backdash") return `${m.f}f${rng("throw-inv", m.ti0, m.ti1)}${m.out ? ` out ${m.out}` : ""}`;
+  if (m.type === "walk") return m.out ? `out ${m.out}` : "";
+  return "";
+}
+function parseMoveText(text, m) {
+  const t = ` ${String(text).toLowerCase()} `;
+  const sar = t.match(/(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)/);
+  if (sar) { m.s = Math.max(1, +sar[1]); m.a = Math.max(1, +sar[2]); m.r = +sar[3]; }
+  const f = t.match(/\s(\d+)\s*f[\s,]/);
+  if (f && m.type === "backdash") m.f = Math.max(1, +f[1]);
+  const inv = t.match(/\sinv\s*(\d+)\s*[-–]\s*(\d+)/);
+  [m.inv0, m.inv1] = inv ? [+inv[1], +inv[2]] : [0, 0];
+  const air = t.match(/(?:air|throw-inv)\s*(\d+)\s*[-–]\s*(\d+)/);
+  [m.ti0, m.ti1] = air ? [+air[1], +air[2]] : [0, 0];
+  const out = t.match(/(?:out|range)\s*(\d+)/);
+  m.out = out ? +out[1] : 0;
+  return m;
+}
+const moveSummary = (m) => moveText(m) || (m.type === "block" ? "blocks" : m.type === "walk" ? "walks back" : "");
+
+// What the simulation needs to know about a library move.
+function simMove(m) {
+  const base = { id: m.id, name: m.name, hits: "none", s: 5, a: 3, r: 20, f: 0, inv0: 0, inv1: 0, ti0: 0, ti1: 0, out: 0, gap: 0, blocks: false, punishes: false };
+  if (m.type === "strike" || m.type === "throw") {
+    return { ...base, hits: m.type, s: m.s, a: m.a, r: m.r, inv0: m.inv0 || 0, inv1: m.inv1 || 0, ti0: m.ti0 || 0, ti1: m.ti1 || 0 };
+  }
+  if (m.type === "backdash") return { ...base, f: m.f || 23, ti0: m.ti0 || 0, ti1: m.ti1 || 0, out: m.out || 0, gap: SF6.backdashGap };
+  if (m.type === "walk") return { ...base, f: 0, blocks: true, punishes: true, throwOut: m.out || 0 };
+  return { ...base, f: 0, blocks: true };
 }
 
 // One player's state on frame t. `free` = first frame they can act, `start` = when their move begins.
 function labState(m, free, start, t) {
-  const st = { phase: "wait", blocking: true, inv: false, tinv: false, far: false };
+  const st = { phase: "wait", blocking: true, inv: false, tinv: false, far: false, farThrow: false };
   if (t < free) return { ...st, phase: "stun", tinv: true };
   if (t < start) {
-    // the last `gap` frames before the move they let go of back to input it (e.g. the double tap of a backdash)
+    // the last `gap` frames before the move they let go of back to input it (the double tap of a backdash)
     if (t >= start - m.gap) { st.phase = "gap"; st.blocking = false; }
     return st;
   }
@@ -2185,6 +2281,7 @@ function labState(m, free, start, t) {
   st.inv = m.inv1 > 0 && k >= m.inv0 && k <= m.inv1;
   st.tinv = m.ti1 > 0 && k >= m.ti0 && k <= m.ti1;
   st.far = m.out > 0 && k > m.out;
+  st.farThrow = st.far || (m.throwOut > 0 && k > m.throwOut);
   if (m.hits === "none") {
     if (m.f > 0 && k > m.f) st.phase = "done";
     else { st.phase = "move"; st.blocking = !!m.blocks; }
@@ -2200,8 +2297,8 @@ function labState(m, free, start, t) {
 
 // What happens first when you do `am` after `a` frames and they do `dm` after `d` frames (frame 0 = you can act).
 // Result codes: a:… = your move did it, d:… = theirs; tech, trade, nothing.
-function labSim(am, a, dm, d, L) {
-  const dFree = L.adv, dStart = L.adv + d;
+function labSim(am, a, dm, d, adv) {
+  const dFree = adv, dStart = adv + d;
   const whiff = { a: false, d: false };
   for (let t = 0; t < 150; t++) {
     const A = labState(am, 0, a, t), D = labState(dm, dFree, dStart, t);
@@ -2216,14 +2313,14 @@ function labSim(am, a, dm, d, L) {
         return "ch";
       }
       if (m.hits === "throw") {
-        if (other.phase === "stun" || other.tinv || t < protectedUntil) return null;
+        if (other.phase === "stun" || other.tinv || other.farThrow || me.farThrow || t < protectedUntil) return null;
         if (otherMove.hits === "throw" && (other.phase === "startup" || other.phase === "active")) return "tech";
-        if (otherMove.hits === "throw" && t < otherStart && otherStart - t <= L.tw) return "tech";
+        if (otherMove.hits === "throw" && t < otherStart && otherStart - t <= SF6.techWindow) return "tech";
         return "throw";
       }
       return null;
     };
-    const ra = tryHit(am, A, D, dm, dStart, dFree + (L.tp ?? 2));
+    const ra = tryHit(am, A, D, dm, dStart, dFree + SF6.throwProtection);
     const rd = tryHit(dm, D, A, am, a, 0);
     if (ra === "tech" || rd === "tech") return { o: "tech", t };
     if (ra && rd) {
@@ -2234,78 +2331,104 @@ function labSim(am, a, dm, d, L) {
     if (rd) return { o: `d:${rd}`, t };
     if (A.phase === "active" && labState(am, 0, a, t + 1).phase !== "active") whiff.a = true;
     if (D.phase === "active" && labState(dm, dFree, dStart, t + 1).phase !== "active") whiff.d = true;
-    // a whiffed move gets punished by whoever is free and close enough (a shimmy walks back in to punish)
-    // a move with a fixed length (backdash) has to finish first; stances like block or shimmy (Frames 0) can be left any time
+    // a whiff is punished by whoever is free and close; a backdash has to finish first, walking back can come back in
     const canPunish = (S, m) => (S.phase === "wait" || S.phase === "done" || (S.phase === "move" && m.f === 0)) && (!apart || (S.phase === "move" && m.punishes));
-    if (whiff.a && A.phase === "recovery" && canPunish(D, dm)) return { o: "d:punish", t };
-    if (whiff.d && D.phase === "recovery" && canPunish(A, am)) return { o: "a:punish", t };
+    // (walking back only leaves throw range, so a shimmy is still close enough to punish)
+    // …and only if enough of its recovery is left for your fastest move to hit before it ends
+    const leftA = am.hits === "none" ? 0 : a + am.s + am.a + am.r - 1 - t;
+    const leftD = dm.hits === "none" ? 0 : dStart + dm.s + dm.a + dm.r - 1 - t;
+    if (whiff.a && A.phase === "recovery" && canPunish(D, dm) && leftA >= SF6.punishStartup) return { o: "d:punish", t };
+    if (whiff.d && D.phase === "recovery" && canPunish(A, am) && leftD >= SF6.punishStartup) return { o: "a:punish", t };
   }
   return { o: "nothing", t: null };
 }
 
 const LAB_CODES = ["a:ch", "a:pc", "a:catch", "a:hit", "a:throw", "a:punish", "a:blocked", "tech", "trade", "nothing", "d:blocked", "d:throw", "d:hit", "d:catch", "d:ch", "d:pc", "d:punish"];
-const LAB_DEFAULT = {
-  "a:ch": 2400, "a:pc": 3000, "a:catch": 2400, "a:hit": 1500, "a:throw": 1200, "a:punish": 2800, "a:blocked": 300,
-  tech: 0, trade: 0, nothing: 0,
-  "d:blocked": 1500, "d:throw": -1200, "d:hit": -1500, "d:catch": -2400, "d:ch": -2400, "d:pc": -3000, "d:punish": -2000,
-};
 const LAB_COLOR = {
   "a:ch": "#2fbf80", "a:pc": "#22a06b", "a:catch": "#5fd4a0", "a:hit": "#4fcf8f", "a:throw": "#3ddc97", "a:punish": "#7be3b5", "a:blocked": "#c7e03a",
   tech: "#8b8f99", trade: "#6b7280", nothing: "#3a3d45",
   "d:blocked": "#a6f0cf", "d:throw": "#ff8a95", "d:hit": "#ff7a85", "d:catch": "#ff6f7c", "d:ch": "#ff5c6c", "d:pc": "#e2475a", "d:punish": "#d93a4b",
 };
-function labOutcomeLabel(code, am, dm, L) {
-  if (code.startsWith("c:")) {
-    const e = L && labEditOf(L, am, dm);
-    return (e && e.custom.find((c) => c.code === code)?.label) || "Your outcome";
-  }
-  const A = am.name, D = dm.name;
-  const verb = { ch: "counter-hits", pc: "punish-counters", hit: "hits", blocked: "is blocked", throw: "lands" };
-  if (code === "tech") return "Throw tech";
-  if (code === "trade") return "Trade";
-  if (code === "nothing") return "Nothing happens";
-  if (code === "a:punish") return `You punish their whiffed ${D}`;
-  if (code === "d:punish") return `They punish your whiffed ${A}`;
-  if (code === "a:catch") return `${A} catches their ${D}`;
-  if (code === "d:catch") return `${D} catches your ${A}`;
-  const [side, kind] = code.split(":");
-  return side === "a" ? `${A} ${verb[kind]}` : `Their ${D} ${verb[kind]}`;
-}
-const labPayKey = (am, dm, code) => `${am.id}|${dm.id}|${code}`;
-const labPayoff = (L, am, dm, code) => L.pay[labPayKey(am, dm, code)] ?? LAB_DEFAULT[code] ?? 0;
+const LAB_CUSTOM_COLORS = ["#b58cff", "#e88cff", "#8cc8ff", "#ffb86b", "#7fe0d6", "#f0e27a"];
 
-// Your edits per pair: outcomes you added, an outcome for every timing, outcomes replaced by others, timings painted by hand.
-const labPairKey = (am, dm) => `${am.id}|${dm.id}`;
-function labEditOf(L, am, dm, create) {
-  if (!L.edits) L.edits = {};
-  const k = labPairKey(am, dm);
-  if (!L.edits[k] && create) L.edits[k] = { custom: [], replace: {}, cells: {}, all: null };
-  return L.edits[k] || null;
+// ── one lab per character and opponent: <character>/timing.json ──
+function labStore(c) { return lib.timing[c] || (lib.timing[c] = { labs: {} }); }
+let labSaveTimer = null;
+function saveLab(c) {
+  clearTimeout(labSaveTimer);
+  labSaveTimer = setTimeout(async () => {
+    if (lib.readOnly) return;
+    try { await writeScenario([folderFromChar(c)], "timing.json", labStore(c)); } catch (e) { toast(`Saving the lab failed: ${e.message}`); }
+  }, 300);
 }
-function labResult(L, am, a, dm, d) {
-  const r = labSim(am, a, dm, d, L);
-  const e = labEditOf(L, am, dm);
+const pairKey = (am, dm) => `${am.id}|${dm.id}`;
+function pairEdit(st, am, dm, create) {
+  const k = pairKey(am, dm);
+  if (!st.edits[k] && create) st.edits[k] = { custom: [], replace: {}, cells: {} };
+  return st.edits[k] || null;
+}
+function labResult(st, am, a, dm, d) {
+  const r = labSim(simMove(am), a, simMove(dm), d, st.adv);
+  const e = pairEdit(st, am, dm);
   if (!e) return r;
-  const painted = e.cells[`${a}|${d}`];
-  if (painted) return { ...r, o: painted, edited: true };
-  if (e.all) return { ...r, o: e.all, edited: true };
+  const set = e.cells[`${a}|${d}`];
+  if (set) return { ...r, o: set, edited: true };
   let o = r.o;
   for (let i = 0; i < 6 && e.replace[o]; i++) o = e.replace[o];
   return o === r.o ? r : { ...r, o, edited: true };
 }
-const LAB_CUSTOM_COLORS = ["#b58cff", "#e88cff", "#8cc8ff", "#ffb86b", "#7fe0d6", "#f0e27a"];
-function labColor(L, am, dm, code) {
+// Outcome names from your point of view: you are the attacker (youAtk) or the defender.
+function outcomeLabel(st, code, am, dm, youAtk = true) {
+  if (code.startsWith("c:")) return pairEdit(st, am, dm)?.custom.find((c) => c.code === code)?.label || "Your outcome";
+  if (code === "tech") return "Throw tech";
+  if (code === "trade") return "Trade";
+  if (code === "nothing") return "Nothing happens";
+  const [side, kind] = code.split(":");
+  const mine = (side === "a") === youAtk;
+  const mover = side === "a" ? am.name : dm.name, other = side === "a" ? dm.name : am.name;
+  const who = mine ? "Your" : "Their", whom = mine ? "their" : "your";
+  if (kind === "punish") return `${mine ? "You" : "They"} punish ${whom} whiffed ${other}`;
+  if (kind === "catch") return `${who} ${mover} catches ${whom} ${other}`;
+  if (kind === "hit") return `${who} ${mover} hits (${mine ? "they" : "you"} let go of block)`;
+  const verb = { ch: "counter-hits", pc: "punish-counters", blocked: "is blocked", throw: "lands" }[kind];
+  return `${who} ${mover} ${verb}`;
+}
+function outcomeColor(st, code, am, dm) {
   if (LAB_COLOR[code]) return LAB_COLOR[code];
-  const e = labEditOf(L, am, dm);
-  const i = e ? e.custom.findIndex((c) => c.code === code) : 0;
+  const i = pairEdit(st, am, dm)?.custom.findIndex((c) => c.code === code) ?? 0;
   return LAB_CUSTOM_COLORS[Math.max(0, i) % LAB_CUSTOM_COLORS.length];
 }
+const payKey = (am, dm, code) => `${pairKey(am, dm)}|${code}`;
+const payOf = (st, am, dm, code) => st.pay[payKey(am, dm, code)]; // undefined = not filled in yet
 
-// Every move × delay, merged where timings behave identically, then solved.
-function labSolve(L) {
-  const opts = (moves) => moves.flatMap((m) => [...Array(L.maxD + 1).keys()].map((d) => ({ m, d })));
-  const ao = opts(L.atk), dO = opts(L.dfn);
-  const M = ao.map((x) => dO.map((y) => labPayoff(L, x.m, y.m, labResult(L, x.m, x.d, y.m, y.d).o)));
+// Everything about one pair: the result of every timing, its outcomes, which still need a value.
+function pairInfo(st, am, dm) {
+  const grid = [];
+  const count = {};
+  for (let a = 0; a <= st.maxD; a++) {
+    grid[a] = [];
+    for (let d = 0; d <= st.maxD; d++) {
+      const r = labResult(st, am, a, dm, d);
+      grid[a][d] = r;
+      count[r.o] = (count[r.o] || 0) + 1;
+    }
+  }
+  const customs = pairEdit(st, am, dm)?.custom.map((c) => c.code) || [];
+  const codes = [...LAB_CODES.filter((c) => count[c]), ...customs];
+  const missing = codes.filter((c) => count[c] && payOf(st, am, dm, c) === undefined);
+  return { grid, count, codes, missing };
+}
+
+// Every move × delay; timings that behave the same are merged, options never better than another are left out, then solved.
+function labSolve(st, atk, dfn) {
+  const opts = (moves) => moves.flatMap((m) => [...Array(st.maxD + 1).keys()].map((d) => ({ m, d })));
+  const ao = opts(atk), dO = opts(dfn);
+  let missing = 0;
+  const M = ao.map((x) => dO.map((y) => {
+    const v = payOf(st, x.m, y.m, labResult(st, x.m, x.d, y.m, y.d).o);
+    if (v === undefined) missing++;
+    return v ?? 0;
+  }));
   const merge = (list, vec) => {
     const groups = [];
     list.forEach((x, i) => {
@@ -2317,7 +2440,7 @@ function labSolve(L) {
   const label = (g, groups) => {
     const runs = [];
     for (const d of g.ds.slice().sort((x, y) => x - y)) { const r = runs.at(-1); if (r && d === r[1] + 1) r[1] = d; else runs.push([d, d]); }
-    const only = groups.filter((x) => x.m === g.m).length === 1 && g.ds.length === L.maxD + 1;
+    const only = groups.filter((x) => x.m === g.m).length === 1 && g.ds.length === st.maxD + 1;
     return only ? g.m.name : `${g.m.name} ${runs.map(([x, y]) => (x === y ? `${x}` : `${x}–${y}`)).join(", ")}f`;
   };
   const fold = (groups, vec) => {
@@ -2333,19 +2456,16 @@ function labSolve(L) {
   const val = (g, c) => M[g.idx[0]][c.idx[0]];
   rows.forEach((g) => { g.label = label(g, rows); });
   cols.forEach((g) => { g.label = label(g, cols); });
-  // Drop options another option is always at least as good as (the EV stays the same), remembering which one.
   const dropped = [];
-  for (let changed = L.prune !== false; changed;) {
+  for (let changed = st.prune !== false; changed;) {
     changed = false;
-    const beatsRow = (o, g) => o !== g && cols.every((c) => val(o, c) >= val(g, c)) && cols.some((c) => val(o, c) > val(g, c));
     const r = rows.filter((g) => {
-      const by = rows.find((o) => beatsRow(o, g));
+      const by = rows.find((o) => o !== g && cols.every((c) => val(o, c) >= val(g, c)) && cols.some((c) => val(o, c) > val(g, c)));
       if (by) dropped.push({ side: "you", g, by });
       return !by;
     });
-    const beatsCol = (o, g) => o !== g && r.every((x) => val(x, o) <= val(x, g)) && r.some((x) => val(x, o) < val(x, g));
     const c = cols.filter((g) => {
-      const by = cols.find((o) => beatsCol(o, g));
+      const by = cols.find((o) => o !== g && r.every((x) => val(x, o) <= val(x, g)) && r.some((x) => val(x, o) < val(x, g)));
       if (by) dropped.push({ side: "opp", g, by });
       return !by;
     });
@@ -2355,7 +2475,6 @@ function labSolve(L) {
   cols = fold(cols, (c) => rows.map((g) => val(g, c)));
   rows.forEach((g) => { g.label = label(g, rows); });
   cols.forEach((g) => { g.label = label(g, cols); });
-  // different moves that play out identically (e.g. a 7f 2MP pressed one frame before a 6f 5MP) become one option
   const twins = (groups, vec) => {
     const out = [];
     for (const g of groups) {
@@ -2368,207 +2487,352 @@ function labSolve(L) {
   rows = twins(rows, (g) => cols.map((c) => val(g, c)));
   cols = twins(cols, (c) => rows.map((g) => val(g, c)));
   const Mm = rows.map((g) => cols.map((c) => val(g, c)));
-  return { rows, cols, Mm, sol: solveGame(Mm), total: [ao.length, dO.length], dropped };
+  return { rows, cols, Mm, sol: solveGame(Mm), total: [ao.length, dO.length], dropped, missing };
+}
+
+// ── move editor: one line of frame data plus a frame strip you can drag and paint ──
+function openMoveEditor(owner, move, onSaved) {
+  const isNew = !move;
+  const m = move ? { ...move } : newLibMove("", "strike", { s: 5, a: 3, r: 10 });
+  const PITCH = 19;
+  const name = h("input", { class: "inp", value: m.name, placeholder: "Name, e.g. 2MP" });
+  const text = h("input", { class: "inp me-text", placeholder: "e.g. 6/3/13 inv 1-7" });
+  const typeSeg = h("div", { class: "seg seg-wrap" });
+  const stripHost = h("div", { class: "me-strip" });
+  const help = h("div", { class: "me-help" });
+  const syncText = () => { text.value = moveText(m); };
+
+  function drawType() {
+    typeSeg.replaceChildren(...MOVE_TYPES.map(([v, l]) => h("div", { class: m.type === v ? "is-active" : "", onclick: () => {
+      m.type = v;
+      if (v === "backdash" && !m.ti1) Object.assign(m, { f: 23, ti0: 1, ti1: 15 });
+      syncText(); drawType(); drawStrip();
+    } }, l)));
+    text.style.display = m.type === "block" ? "none" : "";
+    help.textContent = {
+      strike: "startup/active/recovery, then optional: inv 1-7 (invincible), air 4-18 (can't be thrown, e.g. airborne)",
+      throw: "startup/active/recovery",
+      backdash: "total frames, throw-inv 1-15, out 8 (out of reach after frame 8)",
+      walk: "out 1 = out of throw range after 1 frame of walking back; strikes still reach you (you block them), and you punish whiffs",
+      block: "just blocks",
+    }[m.type];
+  }
+
+  // Drag on the strip: a pointer listener on the window, so redrawing the strip mid-drag is fine.
+  const frameAt = (clientX) => Math.max(0, Math.round((clientX - stripHost.querySelector(".me-cells").getBoundingClientRect().left) / PITCH));
+  const drag = (onMove, onEnd) => (ev) => {
+    ev.preventDefault();
+    const moveFn = (e) => onMove(e);
+    const up = (e) => { window.removeEventListener("pointermove", moveFn); window.removeEventListener("pointerup", up); if (onEnd) onEnd(e); };
+    window.addEventListener("pointermove", moveFn);
+    window.addEventListener("pointerup", up);
+  };
+  function drawStrip() {
+    if (m.type === "block") { stripHost.replaceChildren(); return; }
+    const attack = m.type === "strike" || m.type === "throw";
+    const total = attack ? m.s - 1 + m.a + m.r : m.type === "backdash" ? m.f : Math.max(12, (m.out || 0) + 8);
+    const N = total + 10;
+    const phaseAt = (k) => (attack ? (k < m.s ? "st" : k < m.s + m.a ? "ac" : k < m.s + m.a + m.r ? "rc" : "") : k <= total ? "mv" : "");
+    const row = (label, cls, fn, onDown) => h("div", { class: "me-row" }, h("span", { class: "me-lane" }, label),
+      h("div", { class: `me-cells ${cls}` }, Array.from({ length: N }, (_, i) => {
+        const k = i + 1;
+        const el = h("div", { class: `me-f ${fn(k)}`, title: `frame ${k}` }, cls === "main" && (k === 1 || k % 5 === 0) ? String(k) : "");
+        if (onDown) el.addEventListener("pointerdown", (ev) => onDown(ev, k));
+        return el;
+      })));
+    const main = row(m.name || "Move", "main", phaseAt);
+    // handles at the end of startup, active and recovery (or the end of a backdash)
+    const handles = attack ? [["s", m.s - 1], ["a", m.s - 1 + m.a], ["r", total]] : m.type === "backdash" ? [["f", total]] : [];
+    const cellsEl = main.querySelector(".me-cells");
+    for (const [key, pos] of handles) {
+      cellsEl.append(h("div", { class: "me-handle", style: { left: `${pos * PITCH - 4}px` }, title: "Drag",
+        onpointerdown: drag((e) => {
+          const idx = frameAt(e.clientX);
+          if (key === "s") m.s = Math.max(1, Math.min(idx + 1, 80));
+          else if (key === "a") m.a = Math.max(1, idx - (m.s - 1));
+          else if (key === "r") m.r = Math.max(0, idx - (m.s - 1 + m.a));
+          else m.f = Math.max(1, idx);
+          syncText(); drawStrip();
+        }) }));
+    }
+    // painted ranges: press on a frame and drag; a click inside the current range clears it
+    const paint = (k0, k1) => (ev, k) => {
+      const [lo, hi] = [m[k0], m[k1]];
+      let moved = false;
+      m[k0] = k; m[k1] = k; syncText(); drawStrip();
+      drag((e) => {
+        const now = Math.max(1, frameAt(e.clientX) + 1);
+        moved = moved || now !== k;
+        m[k0] = Math.min(k, now); m[k1] = Math.max(k, now); syncText(); drawStrip();
+      }, () => {
+        if (!moved && hi > 0 && k >= lo && k <= hi) { m[k0] = 0; m[k1] = 0; syncText(); drawStrip(); }
+      })(ev);
+    };
+    const inRange = (k, a, b) => b > 0 && k >= a && k <= b;
+    const lanes = [];
+    if (attack) {
+      lanes.push(row("Invincible", "lane", (k) => (inRange(k, m.inv0, m.inv1) ? "inv" : ""), paint("inv0", "inv1")));
+      lanes.push(row("Can't be thrown", "lane", (k) => (inRange(k, m.ti0, m.ti1) ? "tinv" : ""), paint("ti0", "ti1")));
+    }
+    if (m.type === "backdash") lanes.push(row("Can't be thrown", "lane", (k) => (inRange(k, m.ti0, m.ti1) ? "tinv" : ""), paint("ti0", "ti1")));
+    if (m.type === "backdash" || m.type === "walk") {
+      lanes.push(row("Out of reach", "lane", (k) => (m.out > 0 && k > m.out ? "far" : ""), (ev, k) => {
+        m.out = m.out === k - 1 ? 0 : k - 1; syncText(); drawStrip();
+      }));
+    }
+    stripHost.replaceChildren(main, ...lanes);
+  }
+
+  text.addEventListener("input", () => { parseMoveText(text.value, m); drawStrip(); });
+  const save = async () => {
+    m.name = normalizeMove(name.value) || m.name;
+    if (!m.name) { toast("Give the move a name"); return; }
+    const list = movesOf(owner);
+    const k = list.findIndex((x) => x.id === m.id);
+    if (k >= 0) list[k] = m; else list.push(m);
+    await saveMoves(owner);
+    dlg.close();
+    onSaved(m);
+  };
+  const remove = async () => {
+    if (!confirm(`Delete ${m.name} from ${owner}'s moves? Labs that use it lose it.`)) return;
+    lib.moves[owner] = movesOf(owner).filter((x) => x.id !== m.id);
+    await saveMoves(owner);
+    dlg.close();
+    onSaved(null);
+  };
+  name.addEventListener("input", () => { m.name = name.value; drawStrip(); });
+  const dlg = h("dialog", { class: "dlg dlg-wide me-dlg" },
+    h("h2", null, isNew ? `New move · ${owner}` : `${m.name} · ${owner}`),
+    h("div", { class: "dlg-row" }, name, typeSeg),
+    h("div", { class: "dlg-row" }, text), help,
+    stripHost,
+    h("div", { class: "me-legend" },
+      [["st", "Startup"], ["ac", "Active"], ["rc", "Recovery"], ["mv", "Moving"], ["inv", "Invincible"], ["tinv", "Can't be thrown"], ["far", "Out of reach"]]
+        .map(([c, l]) => h("span", null, h("i", { class: `me-f ${c}` }), l)),
+      h("span", { class: "faint" }, "drag the white handles · press and drag on a lane to paint, click inside to clear")),
+    h("div", { class: "dlg-actions" },
+      isNew ? null : h("button", { class: "btn danger", onclick: remove }, "Delete"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"),
+      h("button", { class: "btn primary", onclick: save }, "Save")));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  syncText(); drawType(); drawStrip();
+  dlg.showModal();
+  (isNew ? name : text).focus();
+}
+
+// Moves the lab starts with the first time (frame data you measured; the backdash's reach is still a guess).
+function seedLabMoves(own) {
+  if (!movesOf(own).length) {
+    movesOf(own).push(newLibMove("Throw", "throw", { s: 5, a: 3, r: 23 }), newLibMove("2MP", "strike", { s: 6, a: 3, r: 13 }), newLibMove("Block", "block"));
+    saveMoves(own);
+  }
+  if (!movesOf("Generic").length) {
+    movesOf("Generic").push(newLibMove("Block", "block"), newLibMove("Throw", "throw", { s: 5, a: 3, r: 23 }), newLibMove("Backdash", "backdash", { f: 23, ti0: 1, ti1: 15, out: 8 }));
+    saveMoves("Generic");
+  }
 }
 
 function labView(character) {
-  const key = `nashcalc:lab:${character}`;
-  const saved = lsGet(key, {});
-  const L = { ...labDefaults(), ...saved };
-  L.atk = L.atk.map(labUpgrade);
-  L.dfn = L.dfn.map(labUpgrade);
-  if (saved.atk && !saved.atk.every((m) => m.hits)) L.pay = {}; // payoffs from before the rebuild don't fit the new pairs
-  delete L.walkBlocks;
-  const ui = { ta: 0, td: 1, tad: 0, tdd: 3, ma: 0, md: 1, paint: "" };
+  seedLabMoves(character);
+  const store = labStore(character);
+  const ui = { opp: store.lastOpp || "Generic", pair: [0, 0], sq: [0, 0] };
   const root = h("div", { class: "lab" });
-  const save = () => lsSet(key, L);
-  save();
-
-  const numIn = (obj, k, w = 50) => h("input", { class: "inp lab-num", type: "number", min: 0, value: obj[k], style: { width: `${w}px` },
-    onchange: (ev) => { obj[k] = Math.max(0, Number(ev.target.value) || 0); save(); draw(); } });
-  const checkIn = (obj, k) => h("input", { type: "checkbox", checked: !!obj[k], onchange: (ev) => { obj[k] = ev.target.checked; save(); draw(); } });
-
-  // Same table for both sides; fields that don't apply to a move show "–".
-  const COLS = [
-    ["s", "Startup", (m) => m.hits !== "none"], ["a", "Active", (m) => m.hits !== "none"], ["r", "Recovery", (m) => m.hits !== "none"],
-    ["f", "Frames", (m) => m.hits === "none"], ["inv", "Invincible", () => true], ["ti", "Throw-inv", () => true],
-    ["out", "Out of range", (m) => m.hits === "none"], ["gap", "Input gap", () => true],
-    ["blocks", "Blocks", (m) => m.hits === "none"], ["punishes", "Punishes whiffs", (m) => m.hits === "none"],
-  ];
-  const fieldCell = (m, k) => {
-    if (k === "inv") return h("span", { class: "lab-range" }, numIn(m, "inv0", 48), "–", numIn(m, "inv1", 48));
-    if (k === "ti") return h("span", { class: "lab-range" }, numIn(m, "ti0", 48), "–", numIn(m, "ti1", 48));
-    if (k === "blocks" || k === "punishes") return checkIn(m, k);
-    return numIn(m, k);
-  };
-  const moveTable = (side) => {
-    const list = L[side];
-    const plus = h("button", { class: "btn ghost" }, "+ Move");
-    return h("table", { class: "lab-table" },
-      h("tr", null, h("th", null, side === "atk" ? "You" : "Opponent"), h("th", null, "Does"),
-        COLS.map(([, l]) => h("th", { title: l === "Frames" ? "0 = lasts until the end" : l === "Out of range" ? "after this many frames nothing reaches it (0 = never)" : null }, l)), h("th")),
-      list.map((m, i) => h("tr", null,
-        h("td", null, h("input", { class: "inp lab-name", value: m.name, onchange: (ev) => { m.name = normalizeMove(ev.target.value) || m.name; save(); draw(); } })),
-        h("td", null, (() => {
-          const sel = h("select", { class: "select lab-kind", onchange: (ev) => { m.hits = ev.target.value; save(); draw(); } },
-            [["strike", "Strike"], ["throw", "Throw"], ["none", "Nothing"]].map(([v, l]) => h("option", { value: v }, l)));
-          sel.value = m.hits;
-          return sel;
-        })()),
-        COLS.map(([k, , applies]) => h("td", null, applies(m) ? fieldCell(m, k) : h("span", { class: "faint" }, "–"))),
-        h("td", null, list.length > 1 ? h("button", { class: "chip-x", title: "Remove", onclick: () => { list.splice(i, 1); save(); draw(); } }, "×") : null))),
-      h("tr", null, h("td", { colspan: COLS.length + 3 }, popover(plus, menuItems(Object.keys(LAB_PRESETS).map((p) =>
-        [p, () => { list.push(labMove(p, p)); save(); draw(); }])), "left"))));
-  };
-
-  // The outcomes a pair can end in (after your edits), in a fixed order; your own ones last.
-  const pairCodes = (am, dm) => {
-    const seen = new Set();
-    for (let a = 0; a <= L.maxD; a++) for (let d = 0; d <= L.maxD; d++) seen.add(labResult(L, am, a, dm, d).o);
-    const e = labEditOf(L, am, dm);
-    return { seen, codes: [...LAB_CODES.filter((c) => seen.has(c)), ...(e ? e.custom.map((c) => c.code) : [])] };
-  };
-
-  // Payoffs per pair of moves: one value for each way that pair can end. Every outcome can be replaced, and you can add your own.
-  function payTable() {
-    const blocks = [];
-    for (const am of L.atk) for (const dm of L.dfn) {
-      const e = labEditOf(L, am, dm);
-      const { seen, codes } = pairCodes(am, dm);
-      const replaceWith = (c, target) => {
-        const ed = labEditOf(L, am, dm, true);
-        ed.replace[c] = target;
-        for (const k of Object.keys(ed.replace)) if (ed.replace[k] === c) ed.replace[k] = target;
-        for (const k of Object.keys(ed.cells)) if (ed.cells[k] === c) ed.cells[k] = target;
-        if (ed.all === c) ed.all = target;
-        ed.custom = ed.custom.filter((x) => x.code !== c);
-        save(); draw();
-      };
-      const row = (c) => {
-        const custom = c.startsWith("c:") ? e.custom.find((x) => x.code === c) : null;
-        const more = h("button", { class: "icon-btn lab-more", title: "Change" }, "⋯");
-        return h("div", { class: "lab-pay" },
-          h("i", { class: "lab-dot", style: { background: labColor(L, am, dm, c) } }),
-          custom
-            ? h("span", null, h("input", { class: "inp lab-custom", value: custom.label, onchange: (ev) => { custom.label = ev.target.value.trim() || custom.label; save(); draw(); } }),
-              seen.has(c) ? null : h("span", { class: "faint lab-unused" }, "not used yet"))
-            : h("span", null, labOutcomeLabel(c, am, dm, L)),
-          h("input", { class: "inp lab-num", type: "number", value: labPayoff(L, am, dm, c), style: { width: "76px" },
-            onchange: (ev) => { L.pay[labPayKey(am, dm, c)] = Number(ev.target.value) || 0; save(); draw(); } }),
-          popover(more, menuItems([
-            ["Use for every timing", () => { const ed = labEditOf(L, am, dm, true); ed.all = c; ed.cells = {}; save(); draw(); }],
-            ["Paint it in the map…", () => {
-              Object.assign(ui, { ma: L.atk.indexOf(am), md: L.dfn.indexOf(dm), paint: c });
-              draw(); root.querySelector(".lab-map-sec")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }],
-            ...codes.filter((x) => x !== c && seen.has(c)).map((x) => [`Replace with “${labOutcomeLabel(x, am, dm, L)}”`, () => replaceWith(c, x)]),
-            custom && !seen.has(c) ? ["Delete", () => { e.custom = e.custom.filter((x) => x.code !== c); save(); draw(); }, "danger"] : null,
-          ])));
-      };
-      blocks.push(h("div", { class: "lab-pair" + (e ? " is-edited" : "") },
-        h("div", { class: "lab-pair-head" }, am.name, h("span", { class: "faint" }, " vs "), dm.name,
-          e ? h("button", { class: "btn ghost lab-reset", title: "Back to what the simulation says",
-            onclick: () => { delete L.edits[labPairKey(am, dm)]; save(); draw(); } }, "Reset") : null),
-        codes.map(row),
-        h("button", { class: "btn ghost lab-add", onclick: () => {
-          const ed = labEditOf(L, am, dm, true);
-          ed.custom.push({ code: `c:${newId("o")}`, label: "New outcome" });
-          save(); draw();
-        } }, "+ Outcome")));
+  const stOf = () => {
+    if (!store.labs[ui.opp]) {
+      const mine = movesOf(character), theirs = movesOf(ui.opp);
+      store.labs[ui.opp] = { adv: 3, maxD: 10, prune: true, pay: {}, edits: {},
+        atk: mine.filter((m) => m.type !== "block").map((m) => m.id).slice(0, 3), dfn: theirs.map((m) => m.id).slice(0, 4) };
     }
-    return h("div", { class: "lab-pairs" }, blocks);
-  }
-
-  const stateClass = (S) => {
-    const base = { stun: "stun", wait: "idle", done: "idle", gap: "gap", startup: "startup", active: "active", recovery: "recovery", move: "walk" }[S.phase];
-    return [base, `${S.far ? "far" : ""} ${S.inv ? "inv" : S.tinv && S.phase !== "stun" ? "tinv" : ""}`];
+    return store.labs[ui.opp];
   };
-  function timeline() {
-    const host = h("div");
-    const labels = {};
-    const drawStrip = () => {
-      const am = L.atk[ui.ta] || L.atk[0], dm = L.dfn[ui.td] || L.dfn[0];
-      labels.tad.textContent = `${ui.tad}f`;
-      labels.tdd.textContent = `${ui.tdd}f`;
-      const r = labResult(L, am, ui.tad, dm, ui.tdd);
-      const N = Math.max(30, (r.t ?? 30) + 6);
-      const strip = (fn) => h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) => {
-        const [cls, extra] = fn(t);
-        return h("div", { class: `tl-cell ${cls} ${extra} ${r.t === t ? "hit" : ""} ${r.t !== null && t > r.t ? "after" : ""}`, title: `frame ${t}` });
-      }));
-      host.replaceChildren(
-        h("div", { class: "tl" },
-          h("div", { class: "tl-row tl-axis" }, h("div", { class: "tl-name" }), h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) => h("div", { class: "tl-cell" }, t % 5 === 0 ? String(t) : "")))),
-          h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, am.name), strip((t) => stateClass(labState(am, 0, ui.tad, t)))),
-          h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, dm.name), strip((t) => stateClass(labState(dm, L.adv, L.adv + ui.tdd, t))))),
-        h("div", { class: "lab-outcome" }, h("span", { style: { color: labColor(L, am, dm, r.o) } }, labOutcomeLabel(r.o, am, dm, L)),
-          r.edited ? h("span", { class: "tag" }, "your edit") : null,
-          r.t !== null ? h("span", { class: "faint mono" }, `frame ${r.t}`) : null,
-          h("span", { class: "mono" }, (() => { const v = labPayoff(L, am, dm, r.o); return `${v > 0 ? "+" : ""}${Math.round(v)}`; })())));
-    };
-    const sel = (list, k, dk) => {
-      const s1 = h("select", { class: "select lab-kind", onchange: (ev) => { ui[k] = Number(ev.target.value); drawStrip(); } }, list.map((m, i) => h("option", { value: i }, m.name)));
-      s1.value = ui[k];
-      const range = h("input", { type: "range", min: 0, max: L.maxD, value: ui[dk], oninput: (ev) => { ui[dk] = Number(ev.target.value); drawStrip(); } });
-      labels[dk] = h("b", { class: "mono" });
-      return h("span", { class: "ctx" }, s1, "delay", range, labels[dk]);
-    };
-    const controls = h("div", { class: "ctx-row" }, sel(L.atk, "ta", "tad"), sel(L.dfn, "td", "tdd"));
-    drawStrip();
-    return [controls, host,
-      h("div", { class: "olegend" },
-        [["stun", "Blockstun"], ["startup", "Startup"], ["active", "Active"], ["recovery", "Recovery"], ["walk", "Moving"], ["gap", "Letting go of block"]]
-          .map(([c, l]) => h("span", null, h("i", { class: `tl-cell ${c}`, style: { display: "inline-block", width: "12px", height: "12px" } }), l)),
-        h("span", { class: "faint" }, "faded = out of range · stripes = invincible · dots = throw-invincible"))];
-  }
+  const save = () => saveLab(character);
 
-  function outcomeMap() {
-    const am = L.atk[ui.ma] || L.atk[0], dm = L.dfn[ui.md] || L.dfn[0];
-    const { codes } = pairCodes(am, dm);
-    if (ui.paint && !codes.includes(ui.paint)) ui.paint = "";
-    const e = labEditOf(L, am, dm);
-    const seen = new Set();
-    const cells = [];
-    for (let d = L.maxD; d >= 0; d--) {
-      cells.push(h("div", { class: "h" }, String(d)));
-      for (let a = 0; a <= L.maxD; a++) {
-        const r = labResult(L, am, a, dm, d);
-        seen.add(r.o);
-        const painted = !!(e && e.cells[`${a}|${d}`]);
-        cells.push(h("div", { class: "c" + (painted ? " painted" : ""), style: { background: labColor(L, am, dm, r.o) },
-          title: labOutcomeLabel(r.o, am, dm, L) + (r.edited ? " (your edit)" : ""),
-          onclick: () => {
-            if (!ui.paint) { Object.assign(ui, { ta: ui.ma, td: ui.md, tad: a, tdd: d }); draw(); return; }
-            const ed = labEditOf(L, am, dm, true);
-            const k = `${a}|${d}`;
-            if (ed.cells[k] === ui.paint) delete ed.cells[k]; else ed.cells[k] = ui.paint;
+  function draw() {
+    store.lastOpp = ui.opp;
+    const st = stOf();
+    const atk = st.atk.map((id) => movesOf(character).find((m) => m.id === id)).filter(Boolean);
+    const dfn = st.dfn.map((id) => movesOf(ui.opp).find((m) => m.id === id)).filter(Boolean);
+    const numIn = (k, w = 50) => h("input", { class: "inp lab-num", type: "number", min: 0, value: st[k], style: { width: `${w}px` },
+      onchange: (ev) => { st[k] = Math.max(0, Math.min(k === "maxD" ? 20 : 99, Number(ev.target.value) || 0)); save(); draw(); } });
+    const oppSel = h("select", { class: "select lab-kind", onchange: (ev) => { ui.opp = ev.target.value; ui.pair = [0, 0]; ui.sq = [0, 0]; save(); draw(); } },
+      ["Generic", ...ROSTER.filter((c) => c !== character)].map((c) => h("option", { value: c }, c === "Generic" ? "Any opponent" : c)));
+    oppSel.value = ui.opp;
+
+    // ── moves as chips, picked from each character's move library ──
+    const chips = (owner, ids, list) => {
+      const plus = h("button", { class: "lab-chip add" }, "+ move");
+      return h("div", { class: "lab-chips" },
+        list.map((m) => h("span", { class: "lab-chip", title: moveSummary(m), onclick: () => openMoveEditor(owner, m, () => { save(); draw(); }) },
+          moveEl(m.name), h("span", { class: "lab-chip-data" }, moveSummary(m)),
+          h("button", { class: "chip-x", title: "Take out of this lab", onclick: (ev) => {
+            ev.stopPropagation();
+            const i = ids.indexOf(m.id); if (i >= 0) ids.splice(i, 1);
             save(); draw();
-          } }, r.t === null ? "" : String(r.t)));
+          } }, "×"))),
+        popover(plus, menuItems([
+          ...movesOf(owner).filter((m) => !ids.includes(m.id)).map((m) => [`${m.name}  ·  ${moveSummary(m)}`, () => { ids.push(m.id); save(); draw(); }]),
+          ["New move…", () => openMoveEditor(owner, null, (m) => { if (m) ids.push(m.id); save(); draw(); })],
+        ]), "left"));
+    };
+
+    const head = h("div", { class: "sc-head" }, h("h2", { class: "sc-title" }, "Timing lab"), h("span", { class: "tag" }, "beta"),
+      h("span", { class: "ctx" }, h("span", { class: "label" }, "vs"), oppSel),
+      h("label", { class: "ctx" }, h("span", { class: "label" }, "Advantage"), "+", numIn("adv")),
+      h("label", { class: "ctx" }, h("span", { class: "label" }, "Delays up to"), numIn("maxD"), "f"),
+      h("span", { class: "spacer" }));
+    const movesBlock = h("div", { class: "lab-movebar" },
+      h("div", { class: "lab-moverow" }, h("span", { class: "label" }, "You"), chips(character, st.atk, atk)),
+      h("div", { class: "lab-moverow" }, h("span", { class: "label" }, "Them"), chips(ui.opp, st.dfn, dfn)),
+      h("div", { class: "lab-rules" }, "SF6 rules: tech window ", h("b", null, `${SF6.techWindow}f`), " · can't be thrown right after blockstun for ",
+        h("b", null, `${SF6.throwProtection}f`), " · backdash input gap ", h("b", null, `${SF6.backdashGap}f`), " · a whiff needs ", h("b", null, `${SF6.punishStartup}f`),
+        " of recovery left to punish — fixed; if a result looks wrong in game, check these first"));
+    if (!atk.length || !dfn.length) {
+      root.replaceChildren(head, movesBlock, h("div", { class: "empty" }, "Add at least one move on each side."));
+      return;
+    }
+
+    // ── work area: checklist of pairs · map of the selected pair · what happens + values ──
+    if (!atk[ui.pair[0]] || !dfn[ui.pair[1]]) ui.pair = [0, 0];
+    if (ui.sq[0] > st.maxD || ui.sq[1] > st.maxD) ui.sq = [0, 0];
+    const infos = new Map();
+    const infoOf = (am, dm) => { const k = pairKey(am, dm); if (!infos.has(k)) infos.set(k, pairInfo(st, am, dm)); return infos.get(k); };
+    let done = 0, total = 0;
+    const list = [];
+    atk.forEach((am, i) => dfn.forEach((dm, j) => {
+      const info = infoOf(am, dm);
+      total++; if (!info.missing.length) done++;
+      list.push(h("div", { class: "lab-pi" + (ui.pair[0] === i && ui.pair[1] === j ? " is-active" : ""), onclick: () => {
+        ui.pair = [i, j];
+        // jump to a square that still needs a value
+        const want = info.missing[0];
+        if (want) for (let a = 0; a <= st.maxD; a++) for (let d = 0; d <= st.maxD; d++) if (info.grid[a][d].o === want) { ui.sq = [a, d]; a = d = 99; }
+        draw();
+      } }, h("span", null, am.name, h("span", { class: "faint" }, " vs "), dm.name),
+        info.missing.length ? h("span", { class: "lab-miss" }, `${info.missing.length} missing`) : h("span", { class: "lab-ok" }, "✓")));
+    }));
+    const checklist = h("div", { class: "lab-checklist" },
+      h("div", { class: "label" }, `Pairs · ${done} of ${total} done`),
+      h("div", { class: "lab-prog" }, h("i", { style: { width: `${(done / total) * 100}%` } })), list);
+
+    const am = atk[ui.pair[0]], dm = dfn[ui.pair[1]];
+    const info = infoOf(am, dm);
+    const e = pairEdit(st, am, dm);
+    const cells = [];
+    for (let d = st.maxD; d >= 0; d--) {
+      cells.push(h("div", { class: "h" }, String(d)));
+      for (let a = 0; a <= st.maxD; a++) {
+        const r = info.grid[a][d];
+        const unset = payOf(st, am, dm, r.o) === undefined;
+        cells.push(h("div", { class: "c" + (unset ? " unset" : "") + (e?.cells[`${a}|${d}`] ? " painted" : "") + (ui.sq[0] === a && ui.sq[1] === d ? " sel" : ""), "data-a": a, "data-d": d,
+          style: { background: outcomeColor(st, r.o, am, dm) }, title: outcomeLabel(st, r.o, am, dm),
+          onclick: () => { ui.sq = [a, d]; draw(); } }, r.t === null ? "" : String(r.t)));
       }
     }
-    cells.push(h("div"), ...Array.from({ length: L.maxD + 1 }, (_, a) => h("div", { class: "h" }, String(a))));
-    const sel = (list, k) => {
-      const s1 = h("select", { class: "select lab-kind", onchange: (ev) => { ui[k] = Number(ev.target.value); ui.paint = ""; draw(); } }, list.map((m, i) => h("option", { value: i }, m.name)));
-      s1.value = ui[k];
-      return s1;
-    };
-    const paintSel = h("select", { class: "select lab-kind", onchange: (ev) => { ui.paint = ev.target.value; draw(); } },
-      h("option", { value: "" }, "show it in the timeline"),
-      codes.map((c) => h("option", { value: c }, `set it to “${labOutcomeLabel(c, am, dm, L)}”`)));
-    paintSel.value = ui.paint;
-    return [
-      h("div", { class: "ctx-row" }, h("span", { class: "ctx" }, sel(L.atk, "ma"), "vs", sel(L.dfn, "md")),
-        h("span", { class: "ctx" }, h("span", { class: "label" }, "Click a square to"), paintSel)),
+    cells.push(h("div"), ...Array.from({ length: st.maxD + 1 }, (_, a) => h("div", { class: "h" }, String(a))));
+    const mapBlock = h("div", null,
+      h("div", { class: "label", style: { "margin-bottom": "8px" } }, `${am.name} vs ${dm.name} · what beats what`),
       h("div", { class: "map-wrap" }, h("div", { class: "axis-y" }, "Their delay →"),
-        h("div", null, h("div", { class: "map" + (ui.paint ? " is-painting" : ""), style: { "grid-template-columns": `28px repeat(${L.maxD + 1}, 32px)` } }, cells),
-          h("div", { class: "faint", style: { "font-size": "12px", "margin-left": "34px" } }, "Your delay →"))),
-      h("div", { class: "olegend" }, codes.filter((c) => seen.has(c)).map((c) => h("span", null, h("i", { style: { background: labColor(L, am, dm, c) } }), labOutcomeLabel(c, am, dm, L))),
-        h("span", { class: "faint" }, "number = frame it happens · dot = painted by you")),
-    ];
+        h("div", null, h("div", { class: "map", style: { "grid-template-columns": `24px repeat(${st.maxD + 1}, 30px)` } }, cells),
+          h("div", { class: "faint", style: { "font-size": "12px", "margin-left": "30px" } }, "Your delay → · striped = no value yet"))));
+
+    // values: typed once per outcome of the pair
+    const setVal = (code, v) => { if (v === "") delete st.pay[payKey(am, dm, code)]; else st.pay[payKey(am, dm, code)] = Number(v) || 0; save(); draw(); };
+    const valueInput = (code) => h("input", { class: "inp lab-num" + (payOf(st, am, dm, code) === undefined ? " is-unset" : ""), type: "number",
+      placeholder: "?", value: payOf(st, am, dm, code) ?? "", style: { width: "84px" }, onchange: (ev) => setVal(code, ev.target.value) });
+    const newOutcome = () => {
+      const ed = pairEdit(st, am, dm, true);
+      const code = `c:${newId("o")}`;
+      ed.custom.push({ code, label: "New outcome" });
+      return code;
+    };
+    const replaceAll = (from, to) => {
+      const ed = pairEdit(st, am, dm, true);
+      ed.replace[from] = to;
+      for (const k of Object.keys(ed.replace)) if (ed.replace[k] === from) ed.replace[k] = to;
+      for (const k of Object.keys(ed.cells)) if (ed.cells[k] === from) ed.cells[k] = to;
+      ed.custom = ed.custom.filter((c) => c.code !== from);
+      save(); draw();
+    };
+
+    // timeline of the selected timings; the sliders only redraw this part, so they can be dragged
+    const sA = simMove(am), sD = simMove(dm);
+    const stateClass = (S) => {
+      const base = { stun: "stun", wait: "idle", done: "idle", gap: "gap", startup: "startup", active: "active", recovery: "recovery", move: "walk" }[S.phase];
+      return `${base} ${S.far ? "far" : ""} ${S.inv ? "inv" : S.tinv && S.phase !== "stun" ? "tinv" : ""}`;
+    };
+    const squareHost = h("div", { class: "lab-square" });
+    const sliderLabel = [h("b", { class: "mono" }), h("b", { class: "mono" })];
+    const slider = (k, who) => h("span", { class: "ctx" }, h("span", { class: "muted" }, who),
+      h("input", { type: "range", min: 0, max: st.maxD, value: ui.sq[k], oninput: (ev) => { ui.sq[k] = Number(ev.target.value); drawSquare(); } }),
+      sliderLabel[k]);
+    const sliders = h("div", { class: "ctx-row lab-sliders" }, slider(0, `${am.name} delay`), slider(1, `${dm.name} delay`));
+    function drawSquare() {
+      const [sa, sd] = ui.sq;
+      sliderLabel[0].textContent = `${sa}f`;
+      sliderLabel[1].textContent = `${sd}f`;
+      mapBlock.querySelectorAll(".map .c").forEach((c) => c.classList.toggle("sel", Number(c.dataset.a) === sa && Number(c.dataset.d) === sd));
+      const r = info.grid[sa][sd];
+      const N = Math.max(26, (r.t ?? 26) + 5);
+      const strip = (fn) => h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) =>
+        h("div", { class: `tl-cell ${fn(t)} ${r.t === t ? "hit" : ""} ${r.t !== null && t > r.t ? "after" : ""}`, title: `frame ${t}` })));
+      const timeline = h("div", { class: "tl" },
+        h("div", { class: "tl-row tl-axis" }, h("div", { class: "tl-name" }), h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) => h("div", { class: "tl-cell" }, t % 5 === 0 ? String(t) : "")))),
+        h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, `${am.name} +${sa}f`), strip((t) => stateClass(labState(sA, 0, sa, t)))),
+        h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, `${dm.name} +${sd}f`), strip((t) => stateClass(labState(sD, st.adv, st.adv + sd, t)))));
+      // what happened here, its value, and changing it
+      const setSquare = (code) => { const ed = pairEdit(st, am, dm, true); ed.cells[`${sa}|${sd}`] = code; save(); draw(); };
+      const notThis = h("button", { class: "btn ghost lab-small" }, "Not what happens…");
+      const resultPanel = h("div", { class: "lab-panel" },
+        h("div", { class: "lab-result" },
+          h("span", { class: "lab-result-name", style: { color: outcomeColor(st, r.o, am, dm) } }, outcomeLabel(st, r.o, am, dm)),
+          r.t !== null ? h("span", { class: "faint mono" }, `frame ${r.t}`) : null,
+          r.edited ? h("span", { class: "tag" }, "your edit") : null,
+          h("span", { class: "spacer" }), h("span", { class: "muted lab-small" }, "worth to you"), valueInput(r.o)),
+        h("div", { class: "lab-result-sub" },
+          `${info.count[r.o]} of ${(st.maxD + 1) ** 2} timings of this pair end like this · `,
+          popover(notThis, menuItems([
+            ...info.codes.filter((c) => c !== r.o).map((c) => [`This timing: ${outcomeLabel(st, c, am, dm)}`, () => setSquare(c)]),
+            ["This timing: a new outcome", () => setSquare(newOutcome())],
+            ...info.codes.filter((c) => c !== r.o).map((c) => [`Every “${outcomeLabel(st, r.o, am, dm)}” of this pair: ${outcomeLabel(st, c, am, dm)}`, () => replaceAll(r.o, c)]),
+            e?.cells[`${sa}|${sd}`] ? ["Back to what the simulation says (this timing)", () => { delete e.cells[`${sa}|${sd}`]; save(); draw(); }] : null,
+          ]), "left")));
+      squareHost.replaceChildren(timeline, resultPanel);
+    }
+    drawSquare();
+
+    // all outcomes of the pair
+    const outcomeRows = info.codes.map((c) => {
+      const custom = c.startsWith("c:") ? e.custom.find((x) => x.code === c) : null;
+      const x = h("button", { class: "chip-x", title: "Remove" }, "×");
+      const used = !!info.count[c];
+      return h("div", { class: "lab-orow" },
+        h("i", { class: "lab-dot", style: { background: outcomeColor(st, c, am, dm) } }),
+        custom
+          ? h("span", null, h("input", { class: "inp lab-custom", value: custom.label, onchange: (ev) => { custom.label = ev.target.value.trim() || custom.label; save(); draw(); } }),
+            used ? null : h("span", { class: "faint lab-small" }, " not used yet"))
+          : h("span", null, outcomeLabel(st, c, am, dm), h("span", { class: "faint lab-small" }, `  ${info.count[c]}×`)),
+        valueInput(c),
+        used
+          ? popover(x, menuItems(info.codes.filter((y) => y !== c).map((y) => [`Replace with “${outcomeLabel(st, y, am, dm)}”`, () => replaceAll(c, y)])), "right")
+          : h("button", { class: "chip-x", title: "Delete", onclick: () => { e.custom = e.custom.filter((y) => y.code !== c); save(); draw(); } }, "×"));
+    });
+    const outcomesPanel = h("div", { class: "lab-panel" },
+      h("div", { class: "lab-panel-head" }, h("span", { class: "label" }, `Outcomes of ${am.name} vs ${dm.name}`),
+        e ? h("button", { class: "btn ghost lab-small", onclick: () => { delete st.edits[pairKey(am, dm)]; save(); draw(); } }, "Reset pair") : null),
+      outcomeRows,
+      h("button", { class: "btn ghost lab-small", onclick: () => { newOutcome(); save(); draw(); } }, "+ Outcome"));
+
+    const work = h("div", { class: "lab-work" }, checklist, mapBlock,
+      h("div", { class: "lab-detail" }, sliders, squareHost, outcomesPanel));
+
+    root.replaceChildren(head, movesBlock, work, h("div", { class: "label lab-sec" }, "Solved"), ...solved(st, atk, dfn));
   }
 
-  function solved() {
-    const S = labSolve(L);
+  function solved(st, atk, dfn) {
+    const S = labSolve(st, atk, dfn);
     if (!S.sol) return [h("div", { class: "empty" }, "Could not solve.")];
     const { rows, cols, Mm, sol } = S;
     const max = Math.max(1, ...Mm.flat().map(Math.abs));
@@ -2579,8 +2843,8 @@ function labView(character) {
         h("th", { class: "rowhead" + (sol.p[i] > 0.005 ? " used" : "") }, g.label, " ", h("span", { class: "sub" }, sol.p[i] > 0.005 ? pct(sol.p[i]) : "")),
         Mm[i].map((v, j) => h("td", { class: sol.p[i] > 0.005 && sol.q[j] > 0.005 ? "used" : "", style: { background: heat(v, max) } }, String(Math.round(v)))))));
     const mix = (groups, probs) => groups.map((g, i) => [g.label, probs[i]]);
-    const strips = L.atk.map((m) => {
-      const per = [...Array(L.maxD + 1).keys()].map((d) => {
+    const strips = atk.map((m) => {
+      const per = [...Array(st.maxD + 1).keys()].map((d) => {
         const gi = rows.findIndex((g) => g.m === m && g.ds.includes(d));
         return gi < 0 ? 0 : sol.p[gi] / rows[gi].ds.length;
       });
@@ -2593,13 +2857,14 @@ function labView(character) {
       h("div", { class: "sc-head" },
         h("div", { class: "ev " + (sol.v >= 0 ? "is-pos" : "is-neg") }, h("span", { class: "ev-value" }, fmtEV(sol.v))),
         h("span", { class: "faint" }, `${S.total[0]} × ${S.total[1]} timings → ${rows.length} × ${cols.length} options worth considering`),
+        S.missing ? h("span", { class: "lab-miss" }, "values missing, counted as 0") : null,
         h("span", { class: "spacer" }),
-        lib.readOnly ? null : h("button", { class: "btn primary", onclick: () => labToScenario(character, L, S) }, "Create scenario")),
+        lib.readOnly ? null : h("button", { class: "btn primary", onclick: () => labToScenario(character, st, S) }, "Create scenario")),
       h("div", { class: "cols sc-bars" }, bars("You", mix(rows, sol.p), "you", false), bars("Opponent", mix(cols, sol.q), "opp", false)),
       strips.some(Boolean) ? h("div", { class: "lab-strips" }, h("div", { class: "label" }, "Your timing per frame of delay"), strips) : null,
       h("div", { class: "lab-pruned" },
-        h("label", { class: "check" }, h("input", { type: "checkbox", checked: L.prune !== false,
-          onchange: (ev) => { L.prune = ev.target.checked; save(); draw(); } }), "Leave out options that are never better than another option"),
+        h("label", { class: "check" }, h("input", { type: "checkbox", checked: st.prune !== false,
+          onchange: (ev) => { st.prune = ev.target.checked; saveLab(character); draw(); } }), "Leave out options that are never better than another option"),
         S.dropped.length ? h("details", null, h("summary", null, `${S.dropped.length} left out — show why`),
           h("div", { class: "lab-dropped" }, S.dropped.map((x) => h("div", null,
             h("span", { class: "faint" }, x.side === "you" ? "You · " : "Opponent · "), h("b", null, x.g.label),
@@ -2608,37 +2873,163 @@ function labView(character) {
     ];
   }
 
-  function draw() {
-    root.replaceChildren(
-      h("div", { class: "sc-head" }, h("h2", { class: "sc-title" }, "Timing lab"), h("span", { class: "tag" }, "beta"), h("span", { class: "spacer" }),
-        h("button", { class: "btn ghost", onclick: () => { if (confirm("Reset the lab to the starting moves?")) { lsSet(key, {}); Object.assign(L, labDefaults()); save(); draw(); } } }, "Reset")),
-      h("div", { class: "ctx-row" },
-        h("label", { class: "ctx" }, h("span", { class: "label" }, "Advantage"), "+", numIn(L, "adv")),
-        h("label", { class: "ctx" }, h("span", { class: "label" }, "Delays up to"), numIn(L, "maxD"), "f"),
-        h("label", { class: "ctx" }, h("span", { class: "label" }, "Tech window"), numIn(L, "tw"), "f"),
-        h("label", { class: "ctx", title: "After blockstun ends they can't be thrown for this many frames (measured: 2)" },
-          h("span", { class: "label" }, "Throw protection"), numIn(L, "tp"), "f")),
-      h("div", { class: "label lab-sec" }, "Moves"),
-      h("div", { class: "lab-moves" }, moveTable("atk"), moveTable("dfn")),
-      h("div", { class: "label lab-sec" }, "Payoffs"), payTable(),
-      h("div", { class: "label lab-sec" }, "Timeline"), ...timeline(),
-      h("div", { class: "label lab-sec lab-map-sec" }, "What beats what"), ...outcomeMap(),
-      h("div", { class: "label lab-sec" }, "Solved"), ...solved());
-  }
   draw();
   return root;
 }
 
-// The merged matrix becomes a normal scenario.
-function labToScenario(character, L, S) {
+// The solved matrix becomes a normal scenario.
+function labToScenario(character, st, S) {
   const hub = lsGet(hubKey(character), {});
-  const st = newEditor({ character, side: "Offense", drink: hub.dl ?? undefined });
-  st.frames = L.adv;
-  st.situation = "Timing";
-  st.atk = S.rows.map((g) => g.label);
-  st.dfn = S.cols.map((c) => c.label);
-  st.cells = S.Mm.map((row) => row.map((v) => ({ v })));
-  openEditor(st);
+  const ed2 = newEditor({ character, side: "Offense", drink: hub.dl ?? undefined });
+  ed2.frames = st.adv;
+  ed2.situation = "Timing";
+  ed2.atk = S.rows.map((g) => g.label);
+  ed2.dfn = S.cols.map((c) => c.label);
+  ed2.cells = S.Mm.map((row) => row.map((v) => ({ v })));
+  openEditor(ed2);
+}
+
+// ── timed options inside a scenario ────────────────────────────────────────
+// A timed option is one move whose delay matters, worked out from frame data against the other side's moves.
+// It is kept in the scenario file (context.timed) and adds marked rows (attacker side) or columns (defender side).
+
+// Whose move library a side of a scenario uses: yours, or the opponent's ("Generic" if no vs character is set).
+const timedOwner = (st, role) => ((role === "atk") === (st.side === "Offense") ? st.character : st.vsChars[0] || "Generic");
+const fixedNames = (st, role) => (role === "atk" ? st.atk : st.dfn).map((m, i) => m.trim() || `Move ${i + 1}`);
+function newTimedOption(st, role, move) {
+  const T = { id: newId("t"), side: role, move: { ...move }, adv: Math.max(0, Math.abs(st.frames ?? 3)), maxD: 10, against: {}, pay: {}, edits: {}, labels: [] };
+  timedMatch(st, T);
+  return T;
+}
+// Give every move on the other side frame data from the library when a move with the same name exists there.
+function timedMatch(st, T) {
+  const other = T.side === "atk" ? "dfn" : "atk";
+  const library = movesOf(timedOwner(st, other));
+  for (const name of fixedNames(st, other)) {
+    if (T.against[name]) continue;
+    const m = library.find((x) => norm(normalizeMove(x.name)) === norm(normalizeMove(name)));
+    T.against[name] = m ? { move: { ...m } } : { fixed: true };
+  }
+}
+// The opponent of the timed move in one pairing, under the scenario's name for it.
+const timedOther = (T, name) => (T.against[name] && T.against[name].move ? { ...T.against[name].move, name } : null);
+// What happens when the timed move is done `x` frames late against `name` (done right away).
+// When a move that isn't timed is done: right away, except an attacker's throw, which comes as early as it can
+// connect (after blockstun and the throw protection) — nobody throws into blockstun on purpose.
+function fixedDelay(T, other) {
+  if (T.side === "dfn" && other.type === "throw") return Math.max(0, T.adv + SF6.throwProtection - (other.s - 1));
+  return 0;
+}
+function timedResult(T, name, x) {
+  const other = timedOther(T, name);
+  if (!other) return null;
+  const tm = simMove(T.move), om = simMove(other);
+  const od = fixedDelay(T, other);
+  const r = T.side === "atk" ? labSim(tm, x, om, 0, T.adv) : labSim(om, od, tm, x, T.adv);
+  const e = T.edits[name];
+  if (!e) return r;
+  if (e.cells[x]) return { ...r, o: e.cells[x], edited: true };
+  let o = r.o;
+  for (let i = 0; i < 6 && e.replace[o]; i++) o = e.replace[o];
+  return o === r.o ? r : { ...r, o, edited: true };
+}
+const timedPair = (T, name) => (T.side === "atk" ? [T.move, timedOther(T, name) || { name }] : [timedOther(T, name) || { name }, T.move]);
+function timedLabel(T, name, code) {
+  if (code.startsWith("c:")) return T.edits[name]?.custom.find((c) => c.code === code)?.label || "Your outcome";
+  const [am, dm] = timedPair(T, name);
+  return outcomeLabel({ edits: {} }, code, am, dm, !ed || ed.side === "Offense");
+}
+function timedColor(T, name, code) {
+  if (LAB_COLOR[code]) return LAB_COLOR[code];
+  const i = T.edits[name]?.custom.findIndex((c) => c.code === code) ?? 0;
+  return LAB_CUSTOM_COLORS[Math.max(0, i) % LAB_CUSTOM_COLORS.length];
+}
+// Value (attacker's view, like every matrix cell) of one delay against one move; undefined = not filled in yet.
+function timedValue(T, name, x) {
+  const ag = T.against[name];
+  if (!ag || ag.fixed) return T.pay[`${name}|fixed`];
+  const r = timedResult(T, name, x);
+  return r ? T.pay[`${name}|${r.o}`] : undefined;
+}
+// Where your timed move meets their timed move, the result depends on both delays. That pair keeps its own values
+// (st.timedPairs), shared by both panels.
+const otherTimed = (st, T) => (st.timed || []).filter((t) => t.side !== T.side);
+const crossKey = (Ta, Td) => `${Ta.id}|${Td.id}`;
+function crossStore(st, Ta, Td, create) {
+  if (!st.timedPairs) st.timedPairs = {};
+  const k = crossKey(Ta, Td);
+  if (!st.timedPairs[k] && create) st.timedPairs[k] = { pay: {}, edits: { custom: [], replace: {}, cells: {} } };
+  return st.timedPairs[k] || null;
+}
+function crossResult(st, Ta, xa, Td, xd) {
+  const r = labSim(simMove(Ta.move), xa, simMove(Td.move), xd, Ta.adv);
+  const e = crossStore(st, Ta, Td)?.edits;
+  if (!e) return r;
+  const set = e.cells[`${xa}|${xd}`];
+  if (set) return { ...r, o: set, edited: true };
+  let o = r.o;
+  for (let i = 0; i < 6 && e.replace[o]; i++) o = e.replace[o];
+  return o === r.o ? r : { ...r, o, edited: true };
+}
+const crossValue = (st, Ta, xa, Td, xd) => crossStore(st, Ta, Td)?.pay[crossResult(st, Ta, xa, Td, xd).o];
+function crossLabel(st, Ta, Td, code) {
+  if (code.startsWith("c:")) return crossStore(st, Ta, Td)?.edits.custom.find((c) => c.code === code)?.label || "Your outcome";
+  return outcomeLabel({ edits: {} }, code, Ta.move, Td.move, st.side !== "Defense");
+}
+function crossColor(st, Ta, Td, code) {
+  if (LAB_COLOR[code]) return LAB_COLOR[code];
+  const i = crossStore(st, Ta, Td)?.edits.custom.findIndex((c) => c.code === code) ?? 0;
+  return LAB_CUSTOM_COLORS[Math.max(0, i) % LAB_CUSTOM_COLORS.length];
+}
+// One delay of a timed option as a full row/column: against the other side's typed moves, then against every delay of their timed moves.
+function timedVec(st, T, x) {
+  const v = fixedNames(st, T.side === "atk" ? "dfn" : "atk").map((n) => timedValue(T, n, x));
+  for (const T2 of otherTimed(st, T)) {
+    for (let x2 = 0; x2 <= T2.maxD; x2++) v.push(T.side === "atk" ? crossValue(st, T, x, T2, x2) : crossValue(st, T2, x2, T, x));
+  }
+  return v;
+}
+// The delays turned into matrix rows/columns: same-behaving delays merged, delays never better than another one left out.
+function timedExpand(st, T) {
+  let missing = 0;
+  const groups = [];
+  for (let x = 0; x <= T.maxD; x++) {
+    const v = timedVec(st, T, x).map((y) => { if (y === undefined) missing++; return y ?? 0; });
+    const g = groups.find((g) => g.v.join() === v.join());
+    if (g) g.ds.push(x); else groups.push({ v, ds: [x] });
+  }
+  const better = T.side === "atk" ? (a, b) => a >= b : (a, b) => a <= b;
+  const kept = groups.filter((g) => !groups.some((o) => o !== g && o.v.every((x, k) => better(x, g.v[k])) && o.v.some((x, k) => x !== g.v[k])));
+  for (const g of kept) {
+    const runs = [];
+    for (const d of g.ds) { const r = runs.at(-1); if (r && d === r[1] + 1) r[1] = d; else runs.push([d, d]); }
+    // always with its delays, so a timed move never looks like a typed move of the same name
+    g.label = `${T.move.name} ${runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ")}f`;
+  }
+  return { rows: kept, missing };
+}
+// The whole matrix: typed moves, timed rows (attacker), timed columns (defender) and where they cross.
+function fullMatrix(st, valueOf) {
+  const atk = fixedNames(st, "atk"), dfn = fixedNames(st, "dfn");
+  const nA = atk.length;
+  const M = st.cells.map((r) => r.map(valueOf));
+  const timedAtk = [], timedDfn = [];
+  const timed = st.timed || [];
+  for (const T of timed.filter((t) => t.side === "dfn")) {
+    const { rows } = timedExpand(st, T);
+    T.labels = rows.map((g) => g.label);
+    for (const g of rows) { dfn.push(g.label); M.forEach((row, i) => row.push(g.v[i])); timedDfn.push({ T, g }); }
+  }
+  for (const T of timed.filter((t) => t.side === "atk")) {
+    const { rows } = timedExpand(st, T);
+    T.labels = rows.map((g) => g.label);
+    for (const g of rows) {
+      const row = g.v.slice(0, st.dfn.length);
+      for (const { T: Td, g: gd } of timedDfn) row.push(crossValue(st, T, g.ds[0], Td, gd.ds[0]) ?? 0);
+      atk.push(g.label); M.push(row); timedAtk.push({ T, g });
+    }
+  }
+  return { atk, dfn, M, timedAtk, timedDfn, nA };
 }
 
 // ── editor / solver ────────────────────────────────────────────────────────
@@ -2657,7 +3048,7 @@ function newEditor(preset = {}) {
     position: POSITIONS[0], vsChars: [],
     aDrive: side === "Offense" ? myDrive : true, dDrive: side === "Defense" ? myDrive : true,
     atk: ["Block", "Throw"], dfn: ["Block", "Throw"],
-    cells: [[{ v: 0 }, { v: 0 }], [{ v: 0 }, { v: 0 }]],
+    cells: [[{ v: 0 }, { v: 0 }], [{ v: 0 }, { v: 0 }]], timed: [], timedPairs: {},
     dirty: false, full: true, showAlts: false,
   };
 }
@@ -2666,7 +3057,14 @@ function editorFromEntry(entry) {
   const d = entry.data;
   const c = d.context || {};
   const nD = d.defender_moves.length;
+  // rows/columns that come from a timed option are rebuilt from its frame data, so they're left out here
+  const timed = Array.isArray(c.timed) ? JSON.parse(JSON.stringify(c.timed)) : [];
+  const fromTimed = (role) => new Set(timed.filter((t) => t.side === role).flatMap((t) => t.labels || []));
+  const skipA = fromTimed("atk"), skipD = fromTimed("dfn");
+  const keepA = d.attacker_moves.map((m, i) => i).filter((i) => !skipA.has(d.attacker_moves[i]));
+  const keepD = d.defender_moves.map((m, j) => j).filter((j) => !skipD.has(d.defender_moves[j]));
   return {
+    timed, timedPairs: c.timedPairs ? JSON.parse(JSON.stringify(c.timedPairs)) : {},
     orig: entry.path, character: entry.meta.character, side: entry.meta.side,
     situation: entry.meta.situation, frames: entry.meta.frames,
     opponent: entry.meta.opponent === "Any" ? "" : entry.meta.opponent,
@@ -2674,8 +3072,8 @@ function editorFromEntry(entry) {
     aDrive: c.attacker_drive === undefined ? true : !!Number(c.attacker_drive),
     dDrive: c.defender_drive === undefined ? true : !!Number(c.defender_drive),
     vsChars: entry.meta.vsChars.slice(),
-    atk: d.attacker_moves.slice(), dfn: d.defender_moves.slice(),
-    cells: d.attacker_moves.map((_, i) => d.defender_moves.map((_, j) => {
+    atk: keepA.map((i) => d.attacker_moves[i]), dfn: keepD.map((j) => d.defender_moves[j]),
+    cells: keepA.map((i) => keepD.map((j) => {
       const p = (d.payoffs || [])[i * nD + j];
       if (!p || typeof p !== "object") return { v: num(p) };
       const cell = { v: num(p) };
@@ -2688,23 +3086,36 @@ function editorFromEntry(entry) {
 }
 
 // File contents for an editor state; links are stored relative to the folder the file goes into.
+// Timed options are written as normal rows/columns (so everything else just reads a matrix) plus their frame data in context.timed.
 function scenarioData(st, dirs) {
+  const atk = st.atk.map((m, i) => m.trim() || `Move ${i + 1}`);
+  const dfn = st.dfn.map((m, j) => m.trim() || `Move ${j + 1}`);
+  const grid = st.cells.map((row) => row.map((c) => {
+    if (!c.link && !c.combo) return String(c.v);
+    const o = { dmg: cellBase(c, st) };
+    if (c.combo) { o.combo = resolveCombo(c.combo, st.character, st.drink)?.id || c.combo; o.sign = c.sign; }
+    if (c.link) o.link = relPath(dirs, c.link);
+    return o;
+  }));
+  const timed = st.timed || [];
+  if (timed.length) {
+    const F = fullMatrix(st, () => 0);
+    const nA = st.atk.length, nD = st.dfn.length;
+    for (const { g } of F.timedDfn) dfn.push(g.label);
+    grid.forEach((row, i) => row.push(...F.M[i].slice(nD).map(String)));
+    F.timedAtk.forEach(({ g }, k) => { atk.push(g.label); grid.push(F.M[nA + k].map(String)); });
+  }
   return {
-    attacker_moves: st.atk.map((m, i) => m.trim() || `Move ${i + 1}`),
-    defender_moves: st.dfn.map((m, j) => m.trim() || `Move ${j + 1}`),
-    payoffs: st.cells.flat().map((c) => {
-      if (!c.link && !c.combo) return String(c.v);
-      const o = { dmg: cellBase(c, st) };
-      if (c.combo) { o.combo = resolveCombo(c.combo, st.character, st.drink)?.id || c.combo; o.sign = c.sign; }
-      if (c.link) o.link = relPath(dirs, c.link);
-      return o;
-    }),
-    n_attacker: st.atk.length, n_defender: st.dfn.length,
+    attacker_moves: atk, defender_moves: dfn,
+    payoffs: grid.flat(),
+    n_attacker: atk.length, n_defender: dfn.length,
     context: {
       name: composeName(st), situation: st.situation.trim(), frames: st.frames, opponent: st.opponent.trim(),
       drink: st.drink, flags: st.flags.slice(),
       attacker_drive: st.aDrive ? 1 : 0, defender_drive: st.dDrive ? 1 : 0, position: st.position,
       opponent_chars: st.vsChars.slice(),
+      ...(timed.length ? { timed: JSON.parse(JSON.stringify(timed)) } : {}),
+      ...(timed.length && st.timedPairs && Object.keys(st.timedPairs).length ? { timedPairs: JSON.parse(JSON.stringify(st.timedPairs)) } : {}),
     },
   };
 }
@@ -2868,7 +3279,7 @@ function openCopyPicker(character, side) {
 }
 
 function openEditor(state) {
-  if (location.hash === "#/edit" && ed && ed.dirty && ed !== state && !confirm("Discard unsaved changes?")) return;
+  if ((location.hash === "#/edit" || location.hash === "#/timing") && ed && ed.dirty && ed !== state && !confirm("Discard unsaved changes?")) return;
   ed = state;
   if (location.hash === "#/edit") render(); else location.hash = "#/edit";
 }
@@ -2907,7 +3318,7 @@ function editorView() {
     });
     const situation = h("input", {
       class: "ed-name", value: ed.situation, placeholder: "New scenario", list: "sit-sugg",
-      oninput: (ev) => { ed.situation = ev.target.value; markDirty(); refreshSuggestions(); },
+      oninput: (ev) => { ed.situation = ev.target.value; ev.target.classList.remove("needs-value"); markDirty(); refreshSuggestions(); },
       onchange: (ev) => {
         if (ed.frames !== null) return;
         const split = splitFrames(ev.target.value);
@@ -3017,52 +3428,22 @@ function editorView() {
     return btn;
   }
 
-  // Give a move several timings: one row (or column) per delay, each starting with the move's current values.
-  function openTimingDialog(role, idx) {
-    const list = role === "atk" ? ed.atk : ed.dfn;
-    const tm = timingOf(list[idx]);
-    const base = tm ? tm.base : list[idx].trim() || "Move";
-    const members = tm ? list.map((x, i) => [timingOf(x), i]).filter(([t]) => t && t.base === base).map(([t, i]) => [t.f, i]) : [[null, idx]];
-    const vectorOf = (i) => (role === "atk" ? ed.cells[i] : ed.cells.map((r) => r[i]));
-    const input = h("input", { class: "inp timing-input", value: tm ? members.map(([f]) => f).join(", ") : "", placeholder: "e.g. 0, 2, 4 or 0-6" });
-    const apply = () => {
-      const timings = parseTimings(input.value);
-      const byTiming = new Map(members.map(([f, i]) => [f, vectorOf(i)]));
-      const template = vectorOf(members[0][1]);
-      const clone = (v) => JSON.parse(JSON.stringify(v));
-      const labels = timings.length ? timings.map((f) => withTiming(base, f)) : [base];
-      const vectors = timings.length ? timings.map((f) => clone(byTiming.get(f) || template)) : [clone(byTiming.get(0) || template)];
-      const at = Math.min(...members.map(([, i]) => i));
-      const drop = members.map(([, i]) => i).sort((x, y) => y - x);
-      if (role === "atk") {
-        for (const i of drop) { ed.atk.splice(i, 1); ed.cells.splice(i, 1); }
-        ed.atk.splice(at, 0, ...labels);
-        ed.cells.splice(at, 0, ...vectors);
-      } else {
-        for (const i of drop) { ed.dfn.splice(i, 1); ed.cells.forEach((r) => r.splice(i, 1)); }
-        ed.dfn.splice(at, 0, ...labels);
-        ed.cells.forEach((r, k) => r.splice(at, 0, ...vectors.map((v) => v[k])));
-      }
-      dlg.close();
-      markDirty();
-      buildMatrix();
-    };
-    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); apply(); } });
-    const dlg = h("dialog", { class: "dlg" },
-      h("h2", null, "Timings for ", moveEl(base)),
-      h("p", { class: "dlg-hint" }, "Delays in frames. Each timing gets its own ", role === "atk" ? "row" : "column",
-        " where you enter every interaction. Leave empty to make it a single move again."),
-      h("div", { class: "dlg-row" }, input),
-      h("div", { class: "dlg-actions" }, h("span", { class: "spacer" }),
-        h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"),
-        h("button", { class: "btn primary", onclick: apply }, "Apply")));
-    dlg.addEventListener("close", () => dlg.remove());
-    document.body.append(dlg);
-    dlg.showModal();
-    input.focus();
-  }
-
   function buildMatrix() {
+    if (!ed.timed) ed.timed = [];
+    const F = fullMatrix(ed, cellValue);
+    const nA = ed.atk.length, nD = ed.dfn.length;
+    // a timed cell: its value comes from the timed option; "?" = an outcome there has no value yet
+    const timedCell = (T, g, otherName, i, j) => {
+      const missing = timedValue(T, otherName, g.ds[0]) === undefined;
+      return h("td", { class: "cell timed" + (missing ? " missing" : ""), "data-i": i, "data-j": j },
+        h("input", { readOnly: true, value: missing ? "?" : String(Math.round(g.v[T.side === "atk" ? j : i])), title: `${g.label} — from frame data, click to open`,
+          onclick: () => {
+            ed.openTimed = T.id;
+            ed.timedView = { T: T.id, v: "fixed" };
+            ed.timedUi = { name: otherName, x: g.ds[0] };
+            openTimingPage();
+          } }));
+    };
     const moveInput = (list, i, role) => {
       const label = h("span", { class: "mv-label" + (list[i].trim() ? "" : " is-empty") }, list[i].trim() ? moveEl(list[i]) : "Move");
       const input = h("input", {
@@ -3084,21 +3465,22 @@ function editorView() {
       return [label, input];
     };
     const removeBtn = (fn, disabled) => disabled ? null : h("button", { class: "rm", title: "Remove", onclick: fn }, "×");
-    const timingBtn = (role, i) => h("button", { class: "tmb", title: "Timings (delays) for this move", onclick: () => openTimingDialog(role, i) }, "⏱");
-    const table = h("table", { class: "edm", style: { "--cols": String(ed.dfn.length) } },
-      h("colgroup", null, h("col", { class: "c-head" }), ed.dfn.map(() => h("col")), h("col", { class: "c-add" })),
+    const table = h("table", { class: "edm", style: { "--cols": String(ed.dfn.length + F.timedDfn.length) } },
+      h("colgroup", null, h("col", { class: "c-head" }), ed.dfn.map(() => h("col")), F.timedDfn.map(() => h("col")), h("col", { class: "c-add" })),
       h("tr", null, h("th", { class: "corner" }, "Atk ＼ Def"),
         ed.dfn.map((_, j) => h("th", { "data-col": j },
-          h("div", { class: "mv-wrap" }, moveInput(ed.dfn, j, "dfn"), timingBtn("dfn", j), removeBtn(() => {
+          h("div", { class: "mv-wrap" }, moveInput(ed.dfn, j, "dfn"), removeBtn(() => {
             ed.dfn.splice(j, 1); ed.cells.forEach((r) => r.splice(j, 1)); markDirty(); buildMatrix();
           }, ed.dfn.length <= 1)))),
+        F.timedDfn.map(({ T, g }, k) => h("th", { "data-col": nD + k, class: "timed-head", title: "From frame data — click to open its timing",
+          onclick: () => { ed.openTimed = T.id; openTimingPage(); } }, h("div", { class: "mv-wrap" }, h("span", { class: "mv-label" }, moveEl(g.label))))),
         h("th", null, h("button", { class: "add", title: "Add defender move", onclick: () => {
           ed.dfn.push(""); ed.cells.forEach((r) => r.push({ v: 0 })); markDirty(); buildMatrix();
           matrixHost.querySelector(`th[data-col="${ed.dfn.length - 1}"] .mv`).focus();
         } }, "+"))),
       ed.atk.map((_, i) => h("tr", null,
         h("th", { class: "row-label", "data-row": i },
-          h("div", { class: "mv-wrap" }, moveInput(ed.atk, i, "atk"), timingBtn("atk", i), removeBtn(() => {
+          h("div", { class: "mv-wrap" }, moveInput(ed.atk, i, "atk"), removeBtn(() => {
             ed.atk.splice(i, 1); ed.cells.splice(i, 1); markDirty(); buildMatrix();
           }, ed.atk.length <= 1))),
         ed.dfn.map((_, j) => {
@@ -3124,6 +3506,23 @@ function editorView() {
           });
           return h("td", { class: "cell" + (cell.link ? " linked" : "") + (cell.combo ? " combo" : "") + (wrongDrink ? " wrong-drink" : ""),
             "data-i": i, "data-j": j }, input);
+        }),
+        F.timedDfn.map(({ T, g }, k) => timedCell(T, g, fixedNames(ed, "atk")[i], i, nD + k)))),
+      F.timedAtk.map(({ T, g }, k) => h("tr", { class: "timed-row" },
+        h("th", { class: "row-label", "data-row": nA + k, title: "From frame data — click to open its timing", onclick: () => { ed.openTimed = T.id; openTimingPage(); } },
+          h("div", { class: "mv-wrap" }, h("span", { class: "mv-label" }, moveEl(g.label)))),
+        fixedNames(ed, "dfn").map((name, j) => timedCell(T, g, name, nA + k, j)),
+        F.timedDfn.map(({ T: Td, g: gd }, k2) => {
+          const missing = crossValue(ed, T, g.ds[0], Td, gd.ds[0]) === undefined;
+          return h("td", { class: "cell timed" + (missing ? " missing" : ""), "data-i": nA + k, "data-j": nD + k2 },
+            h("input", { readOnly: true, value: missing ? "?" : String(Math.round(F.M[nA + k][nD + k2])), title: `${g.label} vs ${gd.label} — from frame data, click to open`,
+              onclick: () => {
+                ed.openTimed = T.id;
+                ed.timedView = { T: T.id, v: Td.id };
+                if (!ed.crossUi) ed.crossUi = {};
+                ed.crossUi[crossKey(T, Td)] = { xa: g.ds[0], xd: gd.ds[0] };
+                openTimingPage();
+              } }));
         }))),
       h("tr", null, h("th", null, h("button", { class: "add", title: "Add attacker move", onclick: () => {
         ed.atk.push(""); ed.cells.push(ed.dfn.map(() => ({ v: 0 }))); markDirty(); buildMatrix();
@@ -3133,10 +3532,37 @@ function editorView() {
     updateResults();
   }
 
+  // Simplified: the matrix only shows the timed rows/columns the simplified mix uses (typed moves always stay).
+  const usedSet = (s0) => new Set(s0.idx.filter((_, k) => s0.probs[k] > 0.005));
+  function showUsedTimed(used) {
+    const nA = ed.atk.length, nD = ed.dfn.length;
+    let hidden = 0;
+    matrixHost.querySelectorAll("tr.timed-row").forEach((tr) => {
+      const i = Number(tr.querySelector("th[data-row]").dataset.row);
+      const show = !used || used.atk.has(i);
+      tr.style.display = show ? "" : "none";
+      if (!show) hidden++;
+    });
+    const cols = matrixHost.querySelectorAll("colgroup col");
+    const timedCols = new Set();
+    matrixHost.querySelectorAll("th.timed-head[data-col]").forEach((th) => timedCols.add(Number(th.dataset.col)));
+    for (const j of timedCols) {
+      const show = !used || used.dfn.has(j);
+      matrixHost.querySelectorAll(`th[data-col="${j}"], td[data-j="${j}"]`).forEach((el) => { el.style.display = show ? "" : "none"; });
+      if (cols[1 + j]) cols[1 + j].style.display = show ? "" : "none";
+      if (!show) hidden++;
+    }
+    let note = matrixHost.querySelector(".timed-hidden-note");
+    if (!note) { note = h("div", { class: "hint timed-hidden-note" }); matrixHost.append(note); }
+    note.textContent = hidden ? `Simplified: ${hidden} timed ${hidden === 1 ? "row/column isn't" : "rows/columns aren't"} used and ${hidden === 1 ? "is" : "are"} hidden. Switch to Full to see ${hidden === 1 ? "it" : "them"}.` : "";
+    note.style.display = hidden ? "" : "none";
+  }
+
   function updateResults() {
-    const atkNames = ed.atk.map((m, i) => m.trim() || `Move ${i + 1}`);
-    const dfnNames = ed.dfn.map((m, j) => m.trim() || `Move ${j + 1}`);
-    const M = ed.cells.map((r) => r.map(cellValue));
+    const F = fullMatrix(ed, cellValue);
+    const atkNames = F.atk;
+    const dfnNames = F.dfn;
+    const M = F.M;
     const sol = solveGame(M);
     const max = Math.max(1, ...M.flat().map((v) => Math.abs(v)));
     matrixHost.querySelectorAll("td.cell").forEach((td) => {
@@ -3148,10 +3574,11 @@ function editorView() {
     matrixHost.querySelectorAll("th[data-row]").forEach((th) => th.classList.toggle("used", !!sol && sol.p[Number(th.dataset.row)] > 0.005));
     matrixHost.querySelectorAll("th[data-col]").forEach((th) => th.classList.toggle("used", !!sol && sol.q[Number(th.dataset.col)] > 0.005));
 
-    if (!sol) { resultsHost.replaceChildren(h("div", { class: "empty" }, "Could not solve this matrix.")); return; }
+    if (!sol) { showUsedTimed(null); resultsHost.replaceChildren(h("div", { class: "empty" }, "Could not solve this matrix.")); return; }
     let ev = sol.v;
     let atkList, dfnList, atkSub, dfnSub;
     if (ed.full) {
+      showUsedTimed(null);
       atkList = pairs(atkNames, sol.p, true);
       dfnList = pairs(dfnNames, sol.q, true);
     } else {
@@ -3161,6 +3588,7 @@ function editorView() {
       dfnList = pairs(sd.idx.map((j) => dfnNames[j]), sd.probs);
       atkSub = `guarantees ${fmtEV(sa.v)}`;
       dfnSub = `concedes ${fmtEV(sd.v)}`;
+      showUsedTimed({ atk: usedSet(sa), dfn: usedSet(sd) });
     }
     const altA = optimalSet(M, sol.v, "attacker");
     const altD = optimalSet(M, sol.v, "defender");
@@ -3187,7 +3615,12 @@ function editorView() {
   }
 
   async function save(asNew) {
-    if (!ed.situation.trim()) { toast("Add a situation first"); return; }
+    if (!ed.situation.trim()) {
+      const title = root.querySelector(".ed-name");
+      toast(title ? "Give the scenario a name first (the title at the top)" : "Give the scenario a name first: ‹ Back to scenario, then the title at the top");
+      if (title) { title.focus(); title.scrollIntoView({ behavior: "smooth", block: "center" }); title.classList.add("needs-value"); }
+      return;
+    }
     const name = composeName(ed);
     const dirs = ed.character === "Unsorted" ? [] : [folderFromChar(ed.character), ed.side.toLowerCase()];
     const vsPart = ed.vsChars.length <= 2 ? ed.vsChars.join("-")
@@ -3377,12 +3810,378 @@ function editorView() {
     dlg.showModal();
   }
 
+  // ── timed options: pick a move, then work it out in the panel under the matrix ──
+  const timedHost = h("div", { class: "timed-host" });
+  function addTimed(role) {
+    const owner = timedOwner(ed, role);
+    const add = (m) => {
+      if (!m) return;
+      const T = newTimedOption(ed, role, m);
+      if (ed.timed[0]) { T.adv = ed.timed[0].adv; T.maxD = ed.timed[0].maxD; } // one advantage and delay range for the whole scenario
+      ed.timed.push(T);
+      ed.openTimed = T.id;
+      ed.timedUi = null;
+      markDirty();
+      openTimingPage();
+    };
+    const dlg = h("dialog", { class: "dlg" },
+      h("h2", null, `Which ${role === "atk" ? "attacker" : "defender"} move gets a delay?`),
+      h("div", { class: "dlg-list" }, movesOf(owner).filter((m) => m.type !== "block").map((m) =>
+        h("div", { class: "dlg-item", onclick: () => { dlg.close(); add(m); } }, moveEl(m.name), h("span", { class: "faint mono", style: { "margin-left": "10px", "font-size": "12px" } }, moveSummary(m)))),
+        movesOf(owner).length ? null : h("div", { class: "dlg-empty" }, `No moves in ${owner}'s move library yet.`)),
+      h("div", { class: "dlg-actions" },
+        h("button", { class: "btn", onclick: () => { dlg.close(); openMoveEditor(owner, null, add); } }, "New move…"),
+        h("span", { class: "spacer" }), h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel")));
+    dlg.addEventListener("close", () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+  const timedAddButton = () => {
+    const btn = h("button", { class: "btn" }, "+ Timed option");
+    const mine = ed.side === "Offense" ? "atk" : "dfn";
+    const theirs = mine === "atk" ? "dfn" : "atk";
+    return popover(btn, menuItems([
+      ["Your move with a delay…", () => addTimed(mine)],
+      ["Their move with a delay…", () => addTimed(theirs)],
+    ]), "left");
+  };
+
+  // Your timed move vs their timed move: both delays vary, so it's a map of your delay × their delay.
+  function drawCross(T, T2, top) {
+    const Ta = T.side === "atk" ? T : T2, Td = T.side === "atk" ? T2 : T;
+    const store = crossStore(ed, Ta, Td, true);
+    const e = store.edits;
+    const k = crossKey(Ta, Td);
+    if (!ed.crossUi) ed.crossUi = {};
+    const sel = ed.crossUi[k] || (ed.crossUi[k] = { xa: 0, xd: 0 });
+    sel.xa = Math.min(sel.xa, Ta.maxD); sel.xd = Math.min(sel.xd, Td.maxD);
+    const changed = () => { markDirty(); buildMatrix(); drawTimed(); afterTimedChange(); };
+    const valueIn = (code) => h("input", { class: "inp lab-num" + (store.pay[code] === undefined ? " is-unset" : ""), type: "number", placeholder: "?",
+      value: store.pay[code] ?? "", style: { width: "84px" },
+      onchange: (ev) => { if (ev.target.value === "") delete store.pay[code]; else store.pay[code] = Number(ev.target.value) || 0; changed(); } });
+    const counts = {};
+    for (let xa = 0; xa <= Ta.maxD; xa++) for (let xd = 0; xd <= Td.maxD; xd++) { const o = crossResult(ed, Ta, xa, Td, xd).o; counts[o] = (counts[o] || 0) + 1; }
+    const codes = [...LAB_CODES.filter((c) => counts[c]), ...e.custom.map((c) => c.code)];
+    const label = (c) => crossLabel(ed, Ta, Td, c);
+    const newOutcome = () => { const code = `c:${newId("o")}`; e.custom.push({ code, label: "New outcome" }); return code; };
+    const replaceAll = (from, to) => {
+      e.replace[from] = to;
+      for (const x of Object.keys(e.replace)) if (e.replace[x] === from) e.replace[x] = to;
+      for (const x of Object.keys(e.cells)) if (e.cells[x] === from) e.cells[x] = to;
+      e.custom = e.custom.filter((c) => c.code !== from);
+      changed();
+    };
+
+    const cells = [];
+    for (let xd = Td.maxD; xd >= 0; xd--) {
+      cells.push(h("div", { class: "h" }, String(xd)));
+      for (let xa = 0; xa <= Ta.maxD; xa++) {
+        const r = crossResult(ed, Ta, xa, Td, xd);
+        cells.push(h("div", { class: "c" + (store.pay[r.o] === undefined ? " unset" : "") + (e.cells[`${xa}|${xd}`] ? " painted" : "") + (sel.xa === xa && sel.xd === xd ? " sel" : ""),
+          style: { background: crossColor(ed, Ta, Td, r.o) }, title: label(r.o), "data-a": xa, "data-d": xd,
+          onclick: () => { sel.xa = xa; sel.xd = xd; drawTimed(); } }, r.t === null ? "" : String(r.t)));
+      }
+    }
+    cells.push(h("div"), ...Array.from({ length: Ta.maxD + 1 }, (_, xa) => h("div", { class: "h" }, String(xa))));
+    const mapBlock = h("div", null,
+      h("div", { class: "label", style: { "margin-bottom": "8px" } }, `${Ta.move.name} (attacker) vs ${Td.move.name} (defender)`),
+      h("div", { class: "map-wrap" }, h("div", { class: "axis-y" }, `${Td.move.name} delay →`),
+        h("div", null, h("div", { class: "map", style: { "grid-template-columns": `24px repeat(${Ta.maxD + 1}, 30px)` } }, cells),
+          h("div", { class: "faint", style: { "font-size": "12px", "margin-left": "30px" } }, `${Ta.move.name} delay → · striped = no value yet`))));
+
+    const squareHost = h("div", { class: "lab-square" });
+    const lab = [h("b", { class: "mono" }), h("b", { class: "mono" })];
+    const slider = (key, who, max, n) => h("span", { class: "ctx" }, h("span", { class: "muted" }, who),
+      h("input", { type: "range", min: 0, max, value: sel[key], oninput: (ev) => { sel[key] = Number(ev.target.value); drawSq(); } }), lab[n]);
+    const sliders = h("div", { class: "ctx-row lab-sliders" }, slider("xa", `Attacker ${Ta.move.name} delay`, Ta.maxD, 0), slider("xd", `Defender ${Td.move.name} delay`, Td.maxD, 1));
+    const stateClass = (S) => {
+      const base = { stun: "stun", wait: "idle", done: "idle", gap: "gap", startup: "startup", active: "active", recovery: "recovery", move: "walk" }[S.phase];
+      return `${base} ${S.far || S.farThrow ? "far" : ""} ${S.inv ? "inv" : S.tinv && S.phase !== "stun" ? "tinv" : ""}`;
+    };
+    function drawSq() {
+      const { xa, xd } = sel;
+      lab[0].textContent = `${xa}f`; lab[1].textContent = `${xd}f`;
+      mapBlock.querySelectorAll(".map .c").forEach((c) => c.classList.toggle("sel", Number(c.dataset.a) === xa && Number(c.dataset.d) === xd));
+      const r = crossResult(ed, Ta, xa, Td, xd);
+      const A = simMove(Ta.move), D = simMove(Td.move);
+      const N = Math.max(26, (r.t ?? 26) + 5);
+      const strip = (fn) => h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) =>
+        h("div", { class: `tl-cell ${fn(t)} ${r.t === t ? "hit" : ""} ${r.t !== null && t > r.t ? "after" : ""}`, title: `frame ${t}` })));
+      const notThis = h("button", { class: "btn ghost lab-small" }, "Not what happens…");
+      squareHost.replaceChildren(
+        h("div", { class: "tl" },
+          h("div", { class: "tl-row tl-axis" }, h("div", { class: "tl-name" }), h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) => h("div", { class: "tl-cell" }, t % 5 === 0 ? String(t) : "")))),
+          h("div", { class: "tl-row" }, h("div", { class: "tl-name", title: "attacker" }, `Atk ${Ta.move.name} +${xa}f`), strip((t) => stateClass(labState(A, 0, xa, t)))),
+          h("div", { class: "tl-row" }, h("div", { class: "tl-name", title: "defender" }, `Def ${Td.move.name} +${xd}f`), strip((t) => stateClass(labState(D, Ta.adv, Ta.adv + xd, t))))),
+        h("div", { class: "lab-panel" },
+          h("div", { class: "lab-result" },
+            h("span", { class: "lab-result-name", style: { color: crossColor(ed, Ta, Td, r.o) } }, label(r.o)),
+            r.t !== null ? h("span", { class: "faint mono" }, `frame ${r.t}`) : null,
+            r.edited ? h("span", { class: "tag" }, "your edit") : null,
+            h("span", { class: "spacer" }), h("span", { class: "muted lab-small" }, "worth to the attacker"), valueIn(r.o)),
+          h("div", { class: "lab-result-sub" }, `${counts[r.o]} of ${(Ta.maxD + 1) * (Td.maxD + 1)} timings end like this · `,
+            popover(notThis, menuItems([
+              ...codes.filter((c) => c !== r.o).map((c) => [`This timing: ${label(c)}`, () => { e.cells[`${xa}|${xd}`] = c; changed(); }]),
+              ["This timing: a new outcome", () => { e.cells[`${xa}|${xd}`] = newOutcome(); changed(); }],
+              ...codes.filter((c) => c !== r.o).map((c) => [`Every “${label(r.o)}”: ${label(c)}`, () => replaceAll(r.o, c)]),
+              e.cells[`${xa}|${xd}`] ? ["Back to what the frame data says (this timing)", () => { delete e.cells[`${xa}|${xd}`]; changed(); }] : null,
+            ]), "left"))));
+    }
+    drawSq();
+
+    const outcomeRows = codes.map((c) => {
+      const custom = c.startsWith("c:") ? e.custom.find((y) => y.code === c) : null;
+      const x = h("button", { class: "chip-x", title: "Remove" }, "×");
+      return h("div", { class: "lab-orow" },
+        h("i", { class: "lab-dot", style: { background: crossColor(ed, Ta, Td, c) } }),
+        custom
+          ? h("span", null, h("input", { class: "inp lab-custom", value: custom.label, onchange: (ev) => { custom.label = ev.target.value.trim() || custom.label; changed(); } }),
+            counts[c] ? null : h("span", { class: "faint lab-small" }, " not used yet"))
+          : h("span", null, label(c), h("span", { class: "faint lab-small" }, `  ${counts[c]}×`)),
+        valueIn(c),
+        counts[c]
+          ? popover(x, menuItems(codes.filter((y) => y !== c).map((y) => [`Replace with “${label(y)}”`, () => replaceAll(c, y)])), "right")
+          : h("button", { class: "chip-x", title: "Delete", onclick: () => { e.custom = e.custom.filter((y) => y.code !== c); changed(); } }, "×"));
+    });
+    const edited = e.custom.length || Object.keys(e.replace).length || Object.keys(e.cells).length;
+    const outcomes = h("div", { class: "lab-panel" },
+      h("div", { class: "lab-panel-head" }, h("span", { class: "label" }, `Outcomes of ${Ta.move.name} vs ${Td.move.name}`),
+        edited ? h("button", { class: "btn ghost lab-small", onclick: () => { store.edits = { custom: [], replace: {}, cells: {} }; changed(); } }, "Reset") : null),
+      outcomeRows,
+      h("button", { class: "btn ghost lab-small", onclick: () => { newOutcome(); changed(); } }, "+ Outcome"));
+
+    timedHost.replaceChildren(h("div", { class: "card timed-card" }, ...top,
+      h("div", { class: "timed-work" }, h("div", { class: "timed-left" }, mapBlock), h("div", { class: "lab-detail" }, sliders, squareHost, outcomes))));
+  }
+
+  function drawTimed() {
+    const T = (ed.timed || []).find((t) => t.id === ed.openTimed);
+    if (!T) { timedHost.replaceChildren(); return; }
+    timedMatch(ed, T);
+    const otherRole = T.side === "atk" ? "dfn" : "atk";
+    const mineOwner = timedOwner(ed, T.side), otherOwner = timedOwner(ed, otherRole);
+    // keep frame data in step with the move library while it's open
+    const fresh = movesOf(mineOwner).find((m) => m.id === T.move.id);
+    if (fresh) T.move = { ...fresh };
+    for (const ag of Object.values(T.against)) {
+      const f = ag.move && movesOf(otherOwner).find((m) => m.id === ag.move.id);
+      if (f) ag.move = { ...f };
+    }
+    const names = fixedNames(ed, otherRole);
+    const framed = names.filter((n) => T.against[n] && T.against[n].move);
+    const ui = ed.timedUi || (ed.timedUi = { name: framed[0], x: 0 });
+    if (!framed.includes(ui.name)) ui.name = framed[0];
+    if (ui.x > T.maxD) ui.x = 0;
+    const changed = () => { markDirty(); buildMatrix(); drawTimed(); afterTimedChange(); };
+    const numIn = (k, max) => h("input", { class: "inp lab-num", type: "number", min: 0, max, value: T[k], style: { width: "52px" },
+      onchange: (ev) => {
+        const v = Math.max(0, Math.min(max, Number(ev.target.value) || 0));
+        for (const t of ed.timed) t[k] = v; // advantage and delay range are the same for every timed option
+        changed();
+      } });
+    const valueIn = (key) => h("input", { class: "inp lab-num" + (T.pay[key] === undefined ? " is-unset" : ""), type: "number", placeholder: "?",
+      value: T.pay[key] ?? "", style: { width: "84px" }, onchange: (ev) => { if (ev.target.value === "") delete T.pay[key]; else T.pay[key] = Number(ev.target.value) || 0; changed(); } });
+    const whose = (T.side === "atk") === (ed.side === "Offense") ? "your move" : "their move";
+
+    const head = h("div", { class: "sc-head" },
+      h("h2", { class: "sc-title" }, "Timed option · ", moveEl(T.move.name)), h("span", { class: "tag" }, whose),
+      h("label", { class: "ctx" }, h("span", { class: "label" }, "Advantage"), "+", numIn("adv", 60)),
+      h("label", { class: "ctx" }, h("span", { class: "label" }, "Delays up to"), numIn("maxD", 20), "f"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn ghost", onclick: () => {
+        if (!confirm(`Remove the timed ${T.move.name} from this scenario?`)) return;
+        ed.timed = ed.timed.filter((t) => t !== T); ed.openTimed = ed.timed[0]?.id || null; markDirty(); render();
+      } }, "Remove"));
+    const moveLine = h("div", { class: "lab-moverow timed-move" },
+      h("span", { class: "label" }, "Frames"),
+      h("span", { class: "lab-chip", onclick: () => openMoveEditor(mineOwner, fresh || T.move, (m) => { if (m) T.move = { ...m }; changed(); }) },
+        moveEl(T.move.name), h("span", { class: "lab-chip-data" }, moveSummary(T.move) || "–")),
+      h("span", { class: "lab-rules" }, "SF6 rules: tech window ", h("b", null, `${SF6.techWindow}f`), " · throw protection ", h("b", null, `${SF6.throwProtection}f`), " · backdash input gap ", h("b", null, `${SF6.backdashGap}f`), " · punish needs ", h("b", null, `${SF6.punishStartup}f`), " of recovery left"));
+
+    // tabs: the other side's typed moves, and each of their timed moves
+    const others = otherTimed(ed, T);
+    if (!ed.timedView || ed.timedView.T !== T.id) ed.timedView = { T: T.id, v: "fixed" };
+    if (ed.timedView.v !== "fixed" && !others.some((o) => o.id === ed.timedView.v)) ed.timedView.v = "fixed";
+    const otherWho = whose === "your move" ? "Their" : "Your";
+    const tabs = others.length ? h("div", { class: "seg timed-tabs" },
+      [["fixed", `${otherWho} moves`], ...others.map((o) => [o.id, `${otherWho} timed ${o.move.name}`])].map(([v, l]) =>
+        h("div", { class: ed.timedView.v === v ? "is-active" : "", onclick: () => { ed.timedView.v = v; drawTimed(); } }, l))) : null;
+    if (ed.timedView.v !== "fixed") { drawCross(T, others.find((o) => o.id === ed.timedView.v), [head, moveLine, tabs]); return; }
+
+    // the other side's moves: frame data from the library, or one value for every delay
+    const againstRows = names.map((name) => {
+      const ag = T.against[name];
+      const sel = h("select", { class: "select lab-kind", onchange: (ev) => {
+        const v = ev.target.value;
+        T.against[name] = v === "" ? { fixed: true } : { move: { ...movesOf(otherOwner).find((m) => m.id === v) } };
+        changed();
+      } }, h("option", { value: "" }, "No frame data — same at every delay"),
+        movesOf(otherOwner).map((m) => h("option", { value: m.id }, `${m.name} · ${moveSummary(m)}`)));
+      sel.value = ag.move ? ag.move.id : "";
+      return h("div", { class: "timed-against" }, h("b", null, moveEl(name)), sel,
+        ag.fixed ? h("span", { class: "ctx" }, h("span", { class: "muted lab-small" }, "worth to the attacker"), valueIn(`${name}|fixed`)) : null);
+    });
+    const against = h("div", { class: "lab-panel" },
+      h("div", { class: "lab-panel-head" }, h("span", { class: "label" }, `Against ${T.side === "atk" ? "the defender's" : "the attacker's"} moves`),
+        h("button", { class: "btn ghost lab-small", onclick: () => openMoveEditor(otherOwner, null, () => changed()) }, `New move for ${otherOwner}…`)),
+      againstRows);
+
+    if (!ui.name) {
+      timedHost.replaceChildren(h("div", { class: "card timed-card" }, head, moveLine, tabs,
+        h("div", { class: "timed-work" }, against, h("div", { class: "faint" }, "Pick frame data for at least one move to see how the timing plays out."))));
+      return;
+    }
+
+    // map: delay of the timed move × the other side's moves
+    const count = (name) => { const c = {}; for (let x = 0; x <= T.maxD; x++) { const r = timedResult(T, name, x); c[r.o] = (c[r.o] || 0) + 1; } return c; };
+    const cells = [];
+    for (const name of framed) {
+      cells.push(h("div", { class: "h timed-mapname" }, name));
+      for (let x = 0; x <= T.maxD; x++) {
+        const r = timedResult(T, name, x);
+        cells.push(h("div", { class: "c" + (T.pay[`${name}|${r.o}`] === undefined ? " unset" : "") + (T.edits[name]?.cells[x] ? " painted" : "") + (ui.name === name && ui.x === x ? " sel" : ""),
+          style: { background: timedColor(T, name, r.o) }, title: timedLabel(T, name, r.o), "data-n": name, "data-x": x,
+          onclick: () => { ui.name = name; ui.x = x; drawTimed(); } }, r.t === null ? "" : String(r.t)));
+      }
+    }
+    cells.push(h("div"), ...Array.from({ length: T.maxD + 1 }, (_, x) => h("div", { class: "h" }, String(x))));
+    const mapBlock = h("div", null,
+      h("div", { class: "map", style: { "grid-template-columns": `110px repeat(${T.maxD + 1}, 30px)` } }, cells),
+      h("div", { class: "faint", style: { "font-size": "12px", "margin-left": "110px" } }, `${T.move.name} delay → · striped = no value yet`));
+
+    // timeline + result for the selected delay; the slider only redraws this part
+    const squareHost = h("div", { class: "lab-square" });
+    const xLabel = h("b", { class: "mono" });
+    const slider = h("div", { class: "ctx-row lab-sliders" }, h("span", { class: "ctx" }, h("span", { class: "muted" }, `${T.move.name} delay`),
+      h("input", { type: "range", min: 0, max: T.maxD, value: ui.x, oninput: (ev) => { ui.x = Number(ev.target.value); drawSquare(); } }), xLabel),
+      h("span", { class: "muted lab-small" }, "vs ", ui.name, (() => {
+        const od = fixedDelay(T, timedOther(T, ui.name));
+        return od ? ` ${od}f late (as early as it can connect)` : " right away";
+      })()));
+    const stateClass = (S) => {
+      const base = { stun: "stun", wait: "idle", done: "idle", gap: "gap", startup: "startup", active: "active", recovery: "recovery", move: "walk" }[S.phase];
+      return `${base} ${S.far || S.farThrow ? "far" : ""} ${S.inv ? "inv" : S.tinv && S.phase !== "stun" ? "tinv" : ""}`;
+    };
+    const name = ui.name;
+    const e = T.edits[name];
+    const counts = count(name);
+    const codes = [...LAB_CODES.filter((c) => counts[c]), ...(e ? e.custom.map((c) => c.code) : [])];
+    const editOf = () => T.edits[name] || (T.edits[name] = { custom: [], replace: {}, cells: {} });
+    const newOutcome = () => { const code = `c:${newId("o")}`; editOf().custom.push({ code, label: "New outcome" }); return code; };
+    const replaceAll = (from, to) => {
+      const ed2 = editOf();
+      ed2.replace[from] = to;
+      for (const k of Object.keys(ed2.replace)) if (ed2.replace[k] === from) ed2.replace[k] = to;
+      for (const k of Object.keys(ed2.cells)) if (ed2.cells[k] === from) ed2.cells[k] = to;
+      ed2.custom = ed2.custom.filter((c) => c.code !== from);
+      changed();
+    };
+    function drawSquare() {
+      const x = ui.x;
+      xLabel.textContent = `${x}f`;
+      mapBlock.querySelectorAll(".map .c").forEach((c) => c.classList.toggle("sel", c.dataset.n === name && Number(c.dataset.x) === x));
+      const r = timedResult(T, name, x);
+      const [am, dm] = timedPair(T, name);
+      const A = simMove(am), D = simMove(dm);
+      const od = fixedDelay(T, timedOther(T, name));
+      const aDelay = T.side === "atk" ? x : od, dDelay = T.side === "atk" ? 0 : x;
+      const N = Math.max(26, (r.t ?? 26) + 5);
+      const strip = (fn) => h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) =>
+        h("div", { class: `tl-cell ${fn(t)} ${r.t === t ? "hit" : ""} ${r.t !== null && t > r.t ? "after" : ""}`, title: `frame ${t}` })));
+      const notThis = h("button", { class: "btn ghost lab-small" }, "Not what happens…");
+      squareHost.replaceChildren(
+        h("div", { class: "tl" },
+          h("div", { class: "tl-row tl-axis" }, h("div", { class: "tl-name" }), h("div", { class: "tl-cells" }, Array.from({ length: N }, (_, t) => h("div", { class: "tl-cell" }, t % 5 === 0 ? String(t) : "")))),
+          h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, `${am.name} +${aDelay}f`), strip((t) => stateClass(labState(A, 0, aDelay, t)))),
+          h("div", { class: "tl-row" }, h("div", { class: "tl-name" }, `${dm.name} +${dDelay}f`), strip((t) => stateClass(labState(D, T.adv, T.adv + dDelay, t))))),
+        h("div", { class: "lab-panel" },
+          h("div", { class: "lab-result" },
+            h("span", { class: "lab-result-name", style: { color: timedColor(T, name, r.o) } }, timedLabel(T, name, r.o)),
+            r.t !== null ? h("span", { class: "faint mono" }, `frame ${r.t}`) : null,
+            r.edited ? h("span", { class: "tag" }, "your edit") : null,
+            h("span", { class: "spacer" }), h("span", { class: "muted lab-small" }, "worth to the attacker"), valueIn(`${name}|${r.o}`)),
+          h("div", { class: "lab-result-sub" }, `${counts[r.o]} of ${T.maxD + 1} delays end like this · `,
+            popover(notThis, menuItems([
+              ...codes.filter((c) => c !== r.o).map((c) => [`This delay: ${timedLabel(T, name, c)}`, () => { editOf().cells[x] = c; changed(); }]),
+              ["This delay: a new outcome", () => { const c = newOutcome(); editOf().cells[x] = c; changed(); }],
+              ...codes.filter((c) => c !== r.o).map((c) => [`Every “${timedLabel(T, name, r.o)}” vs ${name}: ${timedLabel(T, name, c)}`, () => replaceAll(r.o, c)]),
+              e?.cells[x] ? ["Back to what the frame data says (this delay)", () => { delete e.cells[x]; changed(); }] : null,
+            ]), "left"))));
+    }
+    drawSquare();
+
+    const outcomeRows = codes.map((c) => {
+      const custom = c.startsWith("c:") ? e.custom.find((y) => y.code === c) : null;
+      const x = h("button", { class: "chip-x", title: "Remove" }, "×");
+      return h("div", { class: "lab-orow" },
+        h("i", { class: "lab-dot", style: { background: timedColor(T, name, c) } }),
+        custom
+          ? h("span", null, h("input", { class: "inp lab-custom", value: custom.label, onchange: (ev) => { custom.label = ev.target.value.trim() || custom.label; changed(); } }),
+            counts[c] ? null : h("span", { class: "faint lab-small" }, " not used yet"))
+          : h("span", null, timedLabel(T, name, c), h("span", { class: "faint lab-small" }, `  ${counts[c]}×`)),
+        valueIn(`${name}|${c}`),
+        counts[c]
+          ? popover(x, menuItems(codes.filter((y) => y !== c).map((y) => [`Replace with “${timedLabel(T, name, y)}”`, () => replaceAll(c, y)])), "right")
+          : h("button", { class: "chip-x", title: "Delete", onclick: () => { e.custom = e.custom.filter((y) => y.code !== c); changed(); } }, "×"));
+    });
+    const outcomes = h("div", { class: "lab-panel" },
+      h("div", { class: "lab-panel-head" }, h("span", { class: "label" }, `Outcomes of ${T.move.name} vs ${name}`),
+        e ? h("button", { class: "btn ghost lab-small", onclick: () => { delete T.edits[name]; changed(); } }, "Reset") : null),
+      outcomeRows,
+      h("button", { class: "btn ghost lab-small", onclick: () => { newOutcome(); changed(); } }, "+ Outcome"));
+
+    timedHost.replaceChildren(h("div", { class: "card timed-card" }, head, moveLine, tabs,
+      h("div", { class: "timed-work" },
+        h("div", { class: "timed-left" }, against, mapBlock),
+        h("div", { class: "lab-detail" }, slider, squareHost, outcomes))));
+  }
+
+  function openTimingPage() {
+    if (location.hash === "#/timing") render(); else location.hash = "#/timing";
+  }
+  // timing page: what the delay options currently add to the scenario
+  function includedLine() {
+    return h("div", { class: "timed-included" }, "In the scenario as: ",
+      ed.timed.map((T, k) => [k ? " · " : "", h("b", null, (T.labels || []).join(", ") || T.move.name),
+        h("span", { class: "faint" }, T.side === "atk" ? " (attacker rows)" : " (defender columns)")]));
+  }
+  function afterTimedChange() {
+    const el = root.querySelector(".timed-included");
+    if (el) el.replaceWith(includedLine());
+  }
+
   matrixHost = h("div", { class: "card ed-matrix-card" });
   resultsHost = h("div", { class: "card results" });
   refreshSuggestions();
+
+  // ── the timing page: deep dive into delay options, then they're part of the scenario ──
+  if (location.hash === "#/timing") {
+    if (!ed.timed) ed.timed = [];
+    if (!ed.timed.some((t) => t.id === ed.openTimed)) ed.openTimed = ed.timed[0]?.id || null;
+    buildMatrix(); // keeps the timed rows' labels and the results up to date (not shown here)
+    const title = `${fmtFrames(ed.frames)} ${ed.situation.trim() || "New scenario"}`.trim();
+    const whoseOf = (T) => ((T.side === "atk") === (ed.side === "Offense") ? "yours" : "theirs");
+    const options = h("div", { class: "lab-chips" },
+      ed.timed.map((T) => h("span", { class: "lab-chip" + (T.id === ed.openTimed ? " is-open" : ""), onclick: () => { ed.openTimed = T.id; ed.timedUi = null; render(); } },
+        moveEl(T.move.name), h("span", { class: "lab-chip-data" }, whoseOf(T)))),
+      timedAddButton());
+    const included = ed.timed.length ? includedLine() : null;
+    root.append(
+      h("div", { class: "sc-head timing-head" }, h("a", { class: "back", href: "#/edit" }, "‹ Back to scenario"),
+        h("h2", { class: "sc-title" }, "Timing · ", title), h("span", { class: "spacer" }), saveBtn),
+      h("div", { class: "lab-moverow timing-options" }, h("span", { class: "label" }, "Delay options"), options),
+      included,
+      ed.timed.length ? timedHost : h("div", { class: "empty" }, "Pick a move that gets a delay: “+ Timed option” → your move or theirs."));
+    drawTimed();
+    refreshDirty();
+    return root;
+  }
+
   root.append(dlAtk, dlDfn, dlSit, dlFlag, ...header(), h("div", { class: "ed-body" }, matrixHost, resultsHost),
     h("div", { class: "ed-actions" },
       h("button", { class: "btn", onclick: makeBinary, title: "±1000 or more → ±1, everything else → 0" }, "Make binary"),
+      h("button", { class: "btn", title: "Deep dive into a delay option on its own page", onclick: openTimingPage },
+        ed.timed && ed.timed.length ? `Timing (${ed.timed.length})…` : "Timing…"),
       h("span", { class: "spacer" }),
       ed.orig && !lib.readOnly ? h("button", { class: "btn danger", onclick: remove }, "Delete") : null,
       ed.orig && !lib.readOnly ? h("button", { class: "btn", onclick: () => save(true), title: "Keep the original and save these settings as another scenario" }, "Save as new") : null,
@@ -3398,6 +4197,7 @@ function route() {
   const hash = location.hash || "#/";
   if (hash.startsWith("#/c/")) return { view: "hub", char: decodeURIComponent(hash.slice(4)) };
   if (hash === "#/edit") return { view: "edit" };
+  if (hash === "#/timing") return { view: "timing" };
   if (hash.startsWith("#/lab/")) return { view: "lab", char: decodeURIComponent(hash.slice(6)) };
   return { view: "home" };
 }
@@ -3405,7 +4205,7 @@ function route() {
 function render() {
   const app = document.getElementById("app");
   app.classList.toggle("wide", lib.loaded && route().view !== "home");
-  const focus = route().view === "hub" || route().view === "lab" ? route().char : route().view === "edit" && ed ? ed.character : null;
+  const focus = route().view === "hub" || route().view === "lab" ? route().char : (route().view === "edit" || route().view === "timing") && ed ? ed.character : null;
   document.documentElement.style.setProperty("--you", focus ? accentOf(focus) : "var(--accent)");
   renderBar();
   if (!lib.loaded) { app.replaceChildren(connectView()); return; }
@@ -3423,22 +4223,26 @@ function render() {
   else if (r.view === "edit") {
     if (!ed) ed = newEditor();
     app.replaceChildren(editorView());
+  } else if (r.view === "timing") {
+    if (!ed) { location.replace("#/"); return; }
+    app.replaceChildren(editorView());
   } else app.replaceChildren(homeView());
   renderBar(); // the view may have filled in defaults the bar shows
   window.scrollTo(0, 0);
 }
 
 let lastHash = location.hash;
+const inScenario = (hash) => hash === "#/edit" || hash === "#/timing";
 window.addEventListener("hashchange", () => {
-  if (lastHash === "#/edit" && location.hash !== "#/edit" && ed && ed.dirty && !confirm("Discard unsaved changes?")) {
-    history.replaceState(null, "", "#/edit");
+  if (inScenario(lastHash) && !inScenario(location.hash) && ed && ed.dirty && !confirm("Discard unsaved changes?")) {
+    history.replaceState(null, "", lastHash);
     return;
   }
   lastHash = location.hash;
   render();
 });
 window.addEventListener("beforeunload", (ev) => {
-  if (location.hash === "#/edit" && ed && ed.dirty) { ev.preventDefault(); ev.returnValue = ""; }
+  if (inScenario(location.hash) && ed && ed.dirty) { ev.preventDefault(); ev.returnValue = ""; }
 });
 
 (async function init() {
