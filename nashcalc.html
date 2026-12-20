@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NashCalc</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #fafaf9; --surface: #ffffff; --surface-2: #f1f1ef; --border: #e7e7e4; --border-strong: #d4d4d0;
@@ -397,6 +397,8 @@ dialog.dlg::backdrop { background: rgb(0 0 0 / .35); }
   transition: opacity .2s ease, transform .2s ease; pointer-events: none; z-index: 20;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.has-action.show { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
+.toast-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
 /* layout A: character + tabs in the bar, scenario list on the left */
 .bar-mid { display: flex; align-items: center; gap: 26px; min-width: 0; }
@@ -416,6 +418,10 @@ main.wide { max-width: none; }
   border-right: 1px solid var(--border); padding: 16px 0 24px; min-height: calc(100vh - 57px);
 }
 .side-top { display: flex; gap: 6px; align-items: center; padding: 0 14px 4px; }
+.side-state { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 14px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+.side-state .ctx { display: flex; align-items: center; gap: 10px; }
+.side-state .label { width: 44px; }
+.side-state .seg > div { padding: 3px 10px; }
 .side-search { flex: 1; min-width: 0; font-size: 13px; padding: 6px 10px; }
 .side-group { padding: 14px 16px 4px; }
 .side-item {
@@ -685,15 +691,380 @@ dialog.dlg { border-radius: 10px; }
 .dlg-list { border-radius: 6px; }
 .dlg-item.is-active { background: var(--surface-2); color: var(--text); }
 .toast { border-radius: 6px; }
+
+/* ── 2026-12 redesign: warm, quiet, one sidebar ── */
+:root, :root[data-theme="light"] {
+  --bg: #ffffff; --side: #f7f6f3; --surface: #ffffff; --surface-2: #f1f0ec; --soft2: #e6e5e0; --sel: #e3e2de;
+  --border: #e7e6e2; --border-strong: #dcdbd6; --head: #f7f6f3;
+  --text: #1d1d1b; --muted: #75736d; --faint: #a8a6a0;
+  --accent: #1d1d1b; --on-accent: #ffffff;
+  --pos: #2e7a3f; --neg: #a3261b; --warn: #a0703f;
+  --atk: #8fb0e3; --dfn: #e2b86b; --opp: var(--dfn); --you: var(--atk);
+  --tri-me: #1f5fbf; --tri-opp: #b07a4f;
+  --heat-pos: rgb(63 160 92); --heat-neg: rgb(214 76 66); --heat-bg: #ffffff;
+  --shadow: 0 8px 24px rgb(0 0 0 / .14), 0 0 0 1px rgb(0 0 0 / .06);
+  --mono: "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #221f1d; --side: #2a2724; --surface: #221f1d; --surface-2: #2e2b28; --soft2: #383430; --sel: #3a3733;
+  --border: #393531; --border-strong: #44403b; --head: #2a2724;
+  --text: #e6e3df; --muted: #a19b93; --faint: #7a756e;
+  --accent: #e6e3df; --on-accent: #221f1d;
+  --pos: #7fc08f; --neg: #e3877c; --warn: #d9a46b;
+  --atk: #7f9fcf; --dfn: #d1a95e;
+  --tri-me: #7fa6e6; --tri-opp: #d39a6c;
+  --heat-pos: rgb(80 185 110); --heat-neg: rgb(232 96 84); --heat-bg: #221f1d;
+  --shadow: 0 8px 24px rgb(0 0 0 / .5), 0 0 0 1px rgb(255 255 255 / .06);
+  color-scheme: dark;
+}
+body { font: 13px/1.45 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; background: var(--bg); }
+.bar[hidden] { display: none; }
+.app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+.app.no-side { grid-template-columns: 1fr; }
+.app.no-side #side { display: none; }
+main#app, main#app.wide { max-width: none; margin: 0; padding: 24px 32px 96px; min-width: 0; }
+#side { position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--side); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.sb-brand { padding: 16px 18px 10px; font-weight: 600; letter-spacing: .02em; text-decoration: none; }
+.sb-search { display: flex; align-items: center; gap: 7px; margin: 0 16px 10px; padding: 7px 10px; border-radius: 6px; background: var(--surface-2); color: var(--muted); box-shadow: 0 0 0 1px transparent; transition: background .12s, box-shadow .12s; }
+.sb-search:focus-within { background: var(--surface); box-shadow: 0 0 0 1px var(--text); }
+.sb-search input { border: 0; outline: 0; background: transparent; width: 100%; font-size: 13px; }
+.sb-search input::placeholder { color: var(--muted); }
+.sb-tree { line-height: 1.55; }
+.t { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 10px; margin: 0 8px; border-radius: 6px; font-size: 13px; white-space: nowrap; cursor: pointer; user-select: none; }
+.t:hover { background: var(--surface-2); }
+.t.is-sel { background: var(--sel); font-weight: 500; }
+.t .t-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.t .n { margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--muted); }
+.t .n.pos { color: var(--pos); } .t .n.neg { color: var(--neg); }
+.t.is-sel .n { color: var(--text); }
+.t .t-more { display: none; margin-left: auto; padding: 0 2px 0 8px; color: var(--text); letter-spacing: 1px; }
+.t:hover .t-more, .t.menu-open .t-more { display: inline; }
+.t:hover .n.ev, .t.menu-open .n.ev { display: none; }
+.t svg { flex: none; color: var(--muted); }
+.t .sp { width: 12px; flex: none; }
+.t-bold { font-weight: 600; } .t-mid { font-weight: 500; }
+.sb-new { padding: 8px 18px; color: var(--muted); cursor: pointer; }
+.sb-new:hover { color: var(--text); }
+.sb-empty { padding: 8px 18px; color: var(--faint); }
+.sb-tools { margin-top: auto; padding: 10px 0 12px; color: var(--muted); }
+.sb-tools .sb-label { padding: 0 18px 6px; font-size: 11px; letter-spacing: .06em; }
+.sb-tools .t { color: var(--muted); }
+.sb-tools .t:hover, .sb-tools .t.is-sel { color: var(--text); }
+.beta { font-size: 10px; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 6px; color: var(--muted); font-weight: 400; line-height: 1.5; }
+.menu-pop { position: absolute; z-index: 40; min-width: 190px; padding: 6px 0; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; font-weight: 400; color: var(--text); }
+.menu-pop .mi { padding: 6px 14px; cursor: pointer; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.menu-pop .mi:hover { color: var(--text); }
+.menu-pop .mi.on { color: var(--text); font-weight: 600; }
+.menu-pop .mi.danger { color: var(--neg); }
+.menu-pop .mi.danger:hover { color: var(--neg); filter: brightness(.8); }
+.menu-pop .sep { height: 1px; background: var(--border); margin: 6px 0; }
+/* controls: A1 quiet, B2 main, C2 icon, D7/E1 menu, G1 number */
+.q { appearance: none; border: 0; background: none; padding: 5px 8px; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; transition: color .12s; }
+.q:hover { color: var(--text); }
+.q:disabled { opacity: .4; cursor: default; }
+.q:disabled:hover { color: var(--muted); }
+.b2 { appearance: none; border: 0; background: none; font-weight: 600; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; transition: background .12s; }
+.b2:hover { background: var(--surface-2); }
+.b2:active { background: var(--soft2); }
+.b2:disabled { opacity: .45; cursor: default; background: none; }
+.b2 kbd { font: inherit; font-size: 12px; font-weight: 400; color: var(--muted); }
+.ib { appearance: none; border: 0; background: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; padding: 0; transition: color .12s, transform .08s; }
+.ib:hover { color: var(--text); }
+.ib:active { transform: scale(.9); }
+.ib:disabled { opacity: .35; cursor: default; }
+.dd { position: relative; display: inline-flex; }
+.dd > button { appearance: none; border: 0; background: none; padding: 0; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
+.dd > button:hover, .dd.open > button { color: var(--text); }
+.dd .menu-pop { top: calc(100% + 6px); }
+.dd.right .menu-pop { right: 0; } .dd:not(.right) .menu-pop { left: 0; }
+.num { appearance: none; border: 0; outline: 0; background: transparent; width: 64px; text-align: right; padding: 4px 8px; border-radius: 5px; transition: background .12s, box-shadow .12s; }
+.num:hover { background: var(--surface-2); }
+.num:focus { background: var(--surface-2); box-shadow: 0 0 0 1px var(--text); }
+.sw { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.sw i { width: 30px; height: 18px; border-radius: 9px; background: var(--border-strong); position: relative; transition: background .15s; flex: none; }
+.sw i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+.sw.on i { background: var(--text); }
+.sw.on i::after { left: 14px; }
+:root[data-theme="dark"] .sw i::after { background: var(--bg); }
+/* scenario page */
+.sp { display: flex; flex-direction: column; gap: 26px; max-width: 1180px; }
+.sp-head { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+.sp-title { font-size: 24px; font-weight: 600; cursor: pointer; }
+.sp-title.is-empty { color: var(--faint); }
+.sp-title-sub { font-size: 24px; color: var(--muted); margin-left: 4px; }
+.sp-head .spacer { flex: 1; }
+.unsaved { color: var(--warn); font-size: 12px; margin-right: 4px; }
+.sec-head { display: flex; align-items: center; margin-bottom: 8px; min-height: 30px; }
+.sec-title { font-weight: 600; font-size: 15px; }
+.sec-head .spacer { flex: 1; }
+table.pm { border-collapse: collapse; width: 100%; table-layout: fixed; border-spacing: 0; min-width: 0; }
+.pm col.c-head { width: 220px; }
+.pm th, .pm td { border: 1px solid var(--border-strong); padding: 0; }
+.pm th { background: var(--head); font-weight: 500; text-align: left; vertical-align: middle; }
+.pm th.corner { font-weight: 400; color: var(--muted); font-size: 13px; letter-spacing: 0; text-transform: none; text-align: left; padding: 12px 16px; }
+.pm th.corner span { margin-left: 10px; }
+.pm .mv-wrap { min-height: 46px; align-items: center; justify-content: flex-start; padding: 0 16px; }
+.pm .mv-label, .pm .row-label .mv-label { text-align: left; color: var(--text); padding: 0; border: 0; font-weight: 500; }
+.pm .mv-label .mvn, .pm .row-label .mv-label .mvn { justify-content: flex-start; }
+.pm .mv-label.is-empty { color: var(--faint); font-style: normal; font-weight: 400; }
+.pm .mv { text-align: left; border: 0; border-radius: 0; background: var(--surface-2); padding: 0 16px; box-shadow: inset 0 0 0 1px var(--text); }
+.pm .row-label .mv { text-align: left; }
+.pm th .kb { filter: none !important; }
+.pm .rm { top: 50%; right: 6px; transform: translateY(-50%); background: transparent; color: var(--muted); width: 18px; height: 18px; }
+.pm .rm:hover { background: var(--surface-2); color: var(--neg); }
+.pm td.cell { position: relative; }
+.pm td.cell input { display: block; width: 100%; border: 0 !important; border-radius: 0; padding: 18px 16px; text-align: right; font-size: 15px; color: var(--text) !important; font-weight: 400 !important; background: transparent; transition: background .1s; cursor: text; }
+.pm td.cell input:hover { box-shadow: inset 0 0 0 999px rgb(127 127 127 / .05); }
+.pm td.cell input:focus { outline: none; box-shadow: inset 0 0 0 999px rgb(127 127 127 / .12); }
+.pm td.cell.combo input, .pm td.cell.linked input { cursor: pointer; }
+.pm td.cell.timed input { border: 0 !important; color: var(--muted) !important; cursor: pointer; }
+.pm td.cell::after { content: ""; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 10px 10px 0; border-color: transparent; pointer-events: none; }
+.pm td.cell.mine::after { border-right-color: var(--tri-me); }
+.pm td.cell.theirs::after { border-right-color: var(--tri-opp); }
+.pm td.cell.linked:not(.combo)::after { border-right-color: var(--muted); }
+.pm td.cell.wrong-drink input { text-decoration: underline dotted var(--neg); }
+.pm .timed-row th, .pm th.timed-head { color: var(--muted); }
+.results-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+.rb { display: grid; grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) 56px; gap: 10px 12px; align-items: center; }
+.rb-title { grid-column: 1 / 4; font-weight: 600; }
+.rb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-track { display: block; height: 8px; border-radius: 4px; background: var(--surface-2); }
+.rb-fill { display: block; height: 100%; border-radius: 4px; transition: width .25s ease; }
+.rb-fill.atk { background: var(--atk); } .rb-fill.dfn { background: var(--dfn); }
+.rb-pct { text-align: right; }
+.rb-sub { grid-column: 2 / 4; margin-top: -6px; font-size: 12px; color: var(--muted); }
+.rb .is-zero { opacity: .4; }
+.ev-line { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--border); margin-top: 16px; padding-top: 10px; }
+.ev-line .lbl { color: var(--muted); }
+.ev-line .val { font-weight: 600; }
+.ev-line .was { color: var(--muted); margin-right: 14px; }
+.sp-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.sp-note .link { color: var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; margin-left: 6px; }
+/* dialogs and generic bits in the new look */
+dialog.dlg { border: 0; box-shadow: var(--shadow); border-radius: 10px; padding: 24px 28px; }
+dialog.dlg::backdrop { background: rgb(29 29 27 / .18); }
+:root[data-theme="dark"] dialog.dlg::backdrop { background: rgb(0 0 0 / .5); }
+.dlg h2 { font-size: 18px; font-weight: 600; }
+.fields { display: flex; flex-wrap: wrap; gap: 18px 30px; align-items: flex-end; margin-bottom: 18px; }
+.fld { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.fld > input:not(.num), .fld > select { font-size: 14px; color: var(--text); border: 0; border-radius: 6px; padding: 6px 9px; background: var(--surface-2); min-width: 0; }
+.fld > input:focus, .fld > select:focus { outline: none; box-shadow: 0 0 0 1px var(--text); }
+.page { max-width: 820px; display: flex; flex-direction: column; gap: 30px; }
+.page-title { font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.page-title .spacer { flex: 1; }
+.set-sec-label { font-size: 11px; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+.set-row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); min-height: 46px; }
+.set-row .k { width: 220px; flex: none; }
+.set-row .v { flex: 1; color: var(--muted); }
+.empty-main { color: var(--muted); padding: 40px 0; }
+.lp { max-width: 760px; }
+.sb-top { display: flex; align-items: center; padding-right: 10px; }
+.sb-top .sb-brand { flex: 1; }
+.sb-collapse, .sb-open { appearance: none; border: 0; background: none; color: var(--faint); padding: 4px; border-radius: 6px; cursor: pointer; display: inline-flex; }
+.sb-collapse:hover, .sb-open:hover { color: var(--text); background: var(--surface-2); }
+.sb-open { display: none; position: fixed; left: 8px; top: 16px; z-index: 30; }
+body.side-hidden .sb-open { display: inline-flex; }
+body.side-hidden .app { grid-template-columns: minmax(0, 1fr); }
+body.side-hidden #side { display: none; }
+body.side-hidden main#app { padding-left: 48px; }
+.hm { max-width: 1080px; display: flex; flex-direction: column; gap: 26px; padding-top: 40px; }
+.hm-search { position: relative; max-width: 720px; display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 10px; background: var(--surface-2); color: var(--muted); box-shadow: 0 0 0 1px transparent; transition: background .12s, box-shadow .12s; }
+.hm-search:focus-within { background: var(--surface); box-shadow: 0 0 0 1px var(--text); }
+.hm-search input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 15px; color: var(--text); }
+.hm-search input::placeholder { color: var(--muted); }
+.hm-search kbd { font: inherit; font-size: 11px; border: 1px solid var(--border-strong); border-radius: 4px; padding: 1px 6px; color: var(--muted); }
+.hm-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 0; max-height: 60vh; overflow: auto; }
+.hm-results[hidden] { display: none; }
+.hm-results .mi { gap: 10px; cursor: pointer; }
+.hm-results .mi:hover { background: var(--surface-2); }
+.hm-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1000px) { .hm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hm-tile { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 10px; color: var(--text); text-decoration: none; min-height: 210px; transition: background .12s; }
+.hm-tile:hover { background: var(--surface-2); }
+.hm-pic { height: 84px; display: flex; align-items: center; }
+.hm-title { font-size: 15px; font-weight: 600; }
+.hm-text { color: var(--muted); line-height: 1.5; flex: 1; }
+.hm-meta { display: flex; align-items: center; color: var(--muted); font-size: 12px; }
+.hm-meta .spacer { flex: 1; }
+.hm-lines { border-top: 1px solid var(--border); }
+.hm-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 26px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.hm-line-label { font-size: 11px; letter-spacing: .06em; color: var(--muted); width: 90px; }
+.hm-line a { color: var(--text); text-decoration: none; }
+.hm-line a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hm-n { color: var(--muted); margin-left: 6px; font-size: 12px; }
+.cp { max-width: 960px; gap: 22px; }
+.tl { max-width: 760px; gap: 22px; }
+.tl .page-title .beta { font-size: 11px; font-weight: 400; }
+.tl-intro p { margin: 0 0 6px; line-height: 1.55; max-width: 620px; }
+.tl-intro .muted { color: var(--muted); }
+.tl-gap { margin-top: 22px; }
+.lp-ev { color: var(--muted); }
+.lab-crumb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.lab-crumb a { color: var(--muted); text-decoration: none; }
+.lab-crumb a:hover { color: var(--text); }
+.cp-sub { font-size: 13px; font-weight: 400; color: var(--muted); }
+.cp-seg { display: flex; gap: 4px; margin: 0 0 8px -8px; }
+.cp-seg .q { color: var(--muted); }
+.cp-seg .q.on { color: var(--text); font-weight: 500; }
+.cp-chart { margin-top: 4px; }
+.cp-dot { cursor: pointer; }
+.cp-dot:hover text:first-of-type { text-decoration: underline; }
+.cp-note { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.cp-table { width: 100%; border-collapse: collapse; }
+.cp-table th { font-weight: 400; color: var(--muted); font-size: 12px; text-align: left; padding: 6px 0; border-bottom: 1px solid var(--text); cursor: pointer; user-select: none; white-space: nowrap; }
+.cp-table th span { display: inline-flex; align-items: center; gap: 3px; }
+.cp-table th:hover, .cp-table th.on { color: var(--text); }
+.cp-table th.on { font-weight: 500; }
+.cp-table td { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.cp-table .right { text-align: right; }
+.cp-table td.muted { color: var(--muted); }
+.cp-table td.pos { color: var(--pos); }
+.cp-table td.neg { color: var(--neg); }
+.cp-table tr:not(:first-child) { cursor: pointer; }
+.cp-table tr:not(:first-child):hover td { background: var(--surface-2); }
+.cp-table tr.is-cur td { font-weight: 500; }
+.lp-row { display: flex; align-items: baseline; gap: 12px; padding: 9px 8px; margin: 0 -8px; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; cursor: pointer; border-radius: 4px; }
+.lp-row:hover { background: var(--surface-2); }
+.lp-sub { color: var(--muted); font-size: 12px; }
+.lp-name { font-weight: 500; }
+.lp-foot { color: var(--faint); font-size: 12px; }
+.spacer { flex: 1; }
+.muted { color: var(--muted); }
+.sp-title-in { font: inherit; font-size: 24px; font-weight: 600; color: var(--text); border: 0; outline: 0; background: transparent; padding: 2px 6px; margin-left: -6px; border-radius: 6px; field-sizing: content; min-width: 160px; max-width: 60%; transition: background .12s; }
+.sp-title-in:hover { background: var(--surface-2); }
+.sp-title-in:focus { background: var(--surface-2); box-shadow: 0 0 0 1px var(--text); }
+.sp-title-in::placeholder { color: var(--faint); }
+.sp-title-in.needs-value { box-shadow: 0 0 0 1px var(--neg); }
+.save-grp { display: inline-flex; align-items: center; }
+/* fixed widths so Undo / Redo never move when the save state changes */
+.save-grp .b2 { min-width: 106px; justify-content: flex-start; }
+.unsaved { min-width: 84px; text-align: right; }
+.save-grp .ib { width: 22px; }
+.pm-wrap { overflow-x: auto; }
+.menu-label { padding: 8px 14px 4px; font-size: 11px; letter-spacing: .06em; color: var(--muted); }
+.menu-label.plain { letter-spacing: 0; font-size: 12px; padding: 4px 14px 6px; }
+.mi-row { display: flex; width: 100%; gap: 16px; }
+.mi-sub { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
+.mi-edit { display: flex; gap: 6px; align-items: center; padding: 2px 10px 6px; }
+.mi-edit .num { background: var(--surface-2); }
+.menu-pop { max-height: 70vh; overflow: auto; }
+.cell-menu { width: 320px; }
+.mi-search { padding: 2px 8px 4px; }
+.mi-search .sb-search { margin: 0; }
+.mi-combo { gap: 8px; }
+.mi-check { width: 14px; flex: none; display: inline-flex; color: var(--text); }
+.mi-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--text); }
+.mi.on .mi-name { font-weight: 600; }
+.mi-dmg { margin-left: auto; padding-left: 12px; color: var(--muted); }
+.cell-menu .mi:hover { background: var(--surface-2); }
+.menu-pop .mi .mi-sub { margin-left: 0; }
+.mi-combo .mi-sub + .mi-dmg, .mi-combo .mi-name + .mi-dmg { margin-left: auto; }
+.q.on { color: var(--text); font-weight: 600; }
+.seg-text { display: inline-flex; gap: 4px; }
+.title-dd { appearance: none; border: 0; background: none; font: inherit; color: var(--text); padding: 0 2px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border-radius: 6px; }
+.title-dd .ic { color: var(--muted); }
+.title-dd:hover { background: var(--surface-2); }
+.page-title .dd > button { color: var(--text); font-size: 24px; }
+/* combo library */
+.cl { max-width: 560px; }
+.small-search { display: flex; align-items: center; gap: 8px; width: 220px; margin: 0 0 22px; padding: 5px 9px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+.small-search:focus-within { background: var(--surface); box-shadow: 0 0 0 1px var(--text); }
+.small-search input { border: 0; outline: 0; background: transparent; font-size: 13px; width: 100%; }
+.cl-group { margin-bottom: 28px; }
+.cl-head { font-size: 12px; color: var(--muted); letter-spacing: .06em; margin-bottom: 4px; }
+.cl-row { display: flex; align-items: center; gap: 8px; padding: 8px 6px; margin: 0 -6px; border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 4px; }
+.cl-row:hover { background: var(--surface-2); }
+.cl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-note { color: var(--muted); display: inline-flex; }
+.cl-dl { font-size: 11px; color: var(--muted); }
+.cd { display: flex; flex-direction: column; gap: 16px; }
+.cd input, .cd textarea { font: inherit; color: var(--text); }
+.cd-top { display: flex; align-items: baseline; gap: 10px; }
+.cd-name { flex: 1; font-size: 20px !important; font-weight: 600; border: 0; outline: 0; background: transparent; padding: 2px 6px; margin-left: -6px; border-radius: 6px; }
+.cd-name:hover, .cd-name:focus { background: var(--surface-2); }
+.cd-dmg { font-size: 20px !important; width: 90px; }
+.cd-route { font-size: 16px !important; line-height: 1.8; border: 0; outline: 0; resize: none; background: transparent; padding: 2px 6px; margin-left: -6px; border-radius: 6px; overflow: hidden; }
+.cd-route:hover, .cd-route:focus, .cd-route:focus-within { background: var(--surface-2); }
+.cd .route-builder { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; border: 0; padding: 4px 6px; min-height: 38px; cursor: text; }
+.cd .route-chip { position: relative; display: inline-flex; align-items: center; border: 0; background: none; padding: 0; font-size: 16px; white-space: nowrap; }
+.cd .route-chip .chip-x { display: none; position: absolute; top: -8px; right: -10px; width: 16px; height: 16px; border-radius: 50%; border: 0; padding: 0; font-size: 11px; line-height: 16px; background: var(--surface); color: var(--muted); box-shadow: var(--shadow); cursor: pointer; }
+.cd .route-chip:hover .chip-x { display: block; }
+.cd .route-chip .chip-x:hover { color: var(--neg); background: var(--surface); }
+.cd .route-sep { color: var(--faint); font-size: 16px; }
+.cd .route-input { flex: 1; min-width: 140px; font-size: 16px; padding: 2px 0; color: var(--text); }
+.cd .route-input::placeholder { color: var(--faint); }
+.route-input::-webkit-calendar-picker-indicator { display: none !important; }
+.cd-facts { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.cd-facts .k { color: var(--muted); margin-right: 2px; }
+.cd-plain { border: 0; outline: 0; background: transparent; padding: 4px 6px; border-radius: 5px; width: 140px; }
+.cd-plain:hover, .cd-plain:focus { background: var(--surface-2); }
+.cd-notebox { display: flex; gap: 8px; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 14px; color: var(--muted); }
+.cd-notebox .ic { margin-top: 5px; }
+.cd-note { flex: 1; border: 0; outline: 0; resize: none; background: transparent; padding: 2px 6px; border-radius: 5px; overflow: hidden; line-height: 1.5; }
+.cd-note:hover, .cd-note:focus { background: var(--surface-2); }
+.cd-note::placeholder, .cd-route::placeholder, .cd-name::placeholder { color: var(--faint); }
+.cd-used { font-size: 12px; color: var(--muted); }
+.dlg-actions { display: flex; align-items: center; gap: 6px; margin-top: 18px; }
+/* matchups */
+.mu { max-width: 720px; }
+.mu-filters { display: flex; gap: 16px; align-items: center; color: var(--muted); margin: -8px 0 22px; }
+.mu-overall { display: flex; align-items: baseline; padding: 0 0 14px; margin-bottom: 22px; border-bottom: 1px solid var(--text); }
+.mu-overall-v { font-weight: 600; font-size: 22px; }
+.mu-overall-v.pos { color: var(--pos); } .mu-overall-v.neg { color: var(--neg); }
+.mu-band { display: flex; border-radius: 8px; margin-bottom: 6px; background: var(--tier); }
+.mu-band-label { width: 128px; flex: none; padding: 10px 14px; font-size: 12px; font-weight: 500; color: var(--tier-ink); }
+.mu-band-rows { flex: 1; min-width: 0; }
+.mu-r + .mu-r { border-top: 1px solid rgb(0 0 0 / .05); }
+:root[data-theme="dark"] .mu-r + .mu-r { border-top-color: rgb(255 255 255 / .05); }
+.mu-line { display: flex; align-items: center; gap: 0; padding: 8px 12px 8px 4px; cursor: pointer; }
+.mu-line .ic { color: var(--muted); margin-right: 10px; }
+.mu-r.is-open .mu-name { font-weight: 600; }
+.mu-low { color: var(--muted); margin-left: 6px; }
+.mu-bar { position: relative; display: inline-block; width: 160px; height: 10px; margin-right: 18px; }
+.mu-bar .mid { position: absolute; left: 80px; top: -3px; bottom: -3px; width: 1px; background: var(--border-strong); }
+.mu-bar .fill { position: absolute; top: 2px; height: 6px; border-radius: 3px; }
+.mu-bar .fill.atk { background: var(--atk); } .mu-bar .fill.dfn { background: var(--dfn); }
+.mu-v { width: 56px; text-align: right; }
+.mu-months { display: flex; align-items: center; gap: 28px; padding: 2px 12px 14px 26px; }
+.mu-ms { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+.mu-ms > span { display: inline-flex; flex-direction: column; align-items: flex-end; min-width: 48px; }
+.mu-ms small { font-size: 11px; color: var(--muted); }
+.mu-band-0 { --tier: #eef5ef; --tier-ink: #3f7a4c; } .mu-band-1 { --tier: #f4f8f2; --tier-ink: #6a8a5a; } .mu-band-2 { --tier: #f6f5f2; --tier-ink: #8a877f; }
+.mu-band-3 { --tier: #faf3ec; --tier-ink: #a0703f; } .mu-band-4 { --tier: #f9eeeb; --tier-ink: #a0493a; }
+:root[data-theme="dark"] .mu-band-0 { --tier: #25302a; --tier-ink: #86c294; } :root[data-theme="dark"] .mu-band-1 { --tier: #2a2f27; --tier-ink: #a7be93; }
+:root[data-theme="dark"] .mu-band-2 { --tier: #2a2724; --tier-ink: #a19b93; } :root[data-theme="dark"] .mu-band-3 { --tier: #322a22; --tier-ink: #d9a46b; }
+:root[data-theme="dark"] .mu-band-4 { --tier: #332524; --tier-ink: #e3877c; }
+/* timing lab */
+.lab-body { max-width: 980px; display: flex; flex-direction: column; gap: 22px; }
+.lab-try { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 15px; }
+.lab-try .num { font-size: 15px; background: var(--surface-2); }
+.lab-dd { font-weight: 500; color: var(--text) !important; font-size: 15px !important; }
+.lab-dd.is-empty { color: var(--muted) !important; }
+.lab-map { display: inline-flex !important; font-size: 12px !important; font-weight: 400; margin-top: 2px; }
+.lab-map.is-missing { color: var(--neg) !important; }
+.lab-t th { padding: 10px 16px !important; }
+.lab-t th.corner { padding: 12px 16px !important; }
+.lab-rowh { font-weight: 500; }
+.lab-rowh.is-used { font-weight: 600; }
+.lab-c { text-align: right; font-size: 15px; padding: 14px 16px !important; cursor: pointer; }
+.lab-c.is-empty { color: var(--faint); cursor: default; }
+.lab-p { text-align: right; padding: 14px 16px !important; color: var(--faint); }
+.lab-p.is-used { color: var(--text); font-weight: 600; }
+.lab-foot { display: flex; align-items: center; gap: 18px; border-top: 1px solid var(--border); padding-top: 14px; }
+.lab-ev { font-size: 18px; font-weight: 600; }
+.lab-ev.pos { color: var(--pos); } .lab-ev.neg { color: var(--neg); }
+.toast { background: var(--text) !important; color: var(--bg) !important; }
+.toast .toast-btn { color: inherit; text-decoration: underline; }
 </style>
 </head>
 <body>
-<header class="bar">
+<header class="bar" hidden>
   <a class="brand" href="#/">Nash<b>Calc</b></a>
   <div class="bar-mid" id="barMid"></div>
   <div class="bar-right" id="barRight"></div>
 </header>
-<main id="app"></main>
+<div class="app"><aside id="side"></aside><main id="app"></main></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -735,12 +1106,15 @@ function lsGet(key, fallback) {
 function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
 
 let toastTimer = null;
-function toast(msg) {
+// `action` = { label, fn }: a button in the toast (e.g. Undo), shown a little longer.
+function toast(msg, action) {
   const t = document.getElementById("toast");
-  t.textContent = msg;
+  t.replaceChildren(msg);
+  if (action) t.append(h("button", { class: "toast-btn", onclick: () => { t.classList.remove("show"); clearTimeout(toastTimer); action.fn(); } }, action.label));
+  t.classList.toggle("has-action", !!action);
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  toastTimer = setTimeout(() => t.classList.remove("show"), action ? 8000 : 2200);
 }
 
 // ── SF6 data & scenario naming ─────────────────────────────────────────────
@@ -901,7 +1275,9 @@ function parseTimings(text) {
   return [...out].sort((x, y) => x - y);
 }
 
+const PLAIN_MOVES = true; // numpad notation as plain text
 function moveEl(name) {
+  if (PLAIN_MOVES) return h("span", { class: "mvn" }, String(name ?? ""));
   const tm = timingOf(name);
   if (tm) { const el = moveEl(tm.base); el.append(h("span", { class: "timing-tag" }, `${tm.f}f`)); return el; }
   const text = String(name ?? "");
@@ -1383,6 +1759,23 @@ async function saveCombos(character) {
 async function deleteScenario(entry) {
   await (await getDir(entry.dirs, false)).removeEntry(entry.file);
 }
+// Delete a scenario file, then offer to put it back (the file's contents are kept in memory).
+async function deleteScenarioWithUndo(entry, after) {
+  const { dirs, file, data } = entry;
+  const copy = JSON.parse(JSON.stringify(data));
+  await deleteScenario(entry);
+  const trashId = trashAdd(entry);
+  await loadLibrary();
+  after();
+  toast("Scenario deleted", { label: "Undo", fn: async () => {
+    try {
+      await writeScenario(dirs, file, copy);
+      lsSet(TRASH_KEY, trashList().filter((t) => t.id !== trashId));
+      await loadLibrary(); render(); toast("Scenario restored");
+    }
+    catch (e) { toast(`Could not restore: ${e.message}`); }
+  } });
+}
 function download(file, data) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 4)], { type: "application/json" }));
   h("a", { href: url, download: file }).click();
@@ -1414,9 +1807,13 @@ function bars(title, list, kind, showZero, sub) {
     ]));
 }
 
-function heat(v, max) {
-  const t = Math.min(1, Math.abs(v) / (max || 1));
-  return `color-mix(in srgb, ${v >= 0 ? "var(--pos)" : "var(--neg)"} ${Math.round(t * 42)}%, transparent)`;
+// Value tint for matrix cells: pastel green/red, stronger with the size of the value (3500 ≈ a big punish).
+// On the dark background the same tint reads much weaker, so dark mode mixes in more.
+let heatScale = 1;
+function heat(v, _max, k = 0.17) {
+  const t = Math.min(0.9, Math.min(1.5, Math.abs(v) / 3500) * k * heatScale);
+  if (t < 0.004) return "transparent";
+  return `color-mix(in srgb, ${v >= 0 ? "var(--heat-pos)" : "var(--heat-neg)"} ${(t * 100).toFixed(1)}%, var(--heat-bg))`;
 }
 
 function matrixView(full, links, onLink) {
@@ -1460,7 +1857,20 @@ function popover(trigger, content, align = "right") {
 const menuItems = (items) => (close) => items.filter(Boolean).map(([label, fn, cls]) =>
   h("div", { class: "pop-item" + (cls ? ` ${cls}` : ""), onclick: () => { close(); fn(); } }, label));
 
+// Your resources right now (Drink, Drive): they apply to every scenario in the list.
+function resourceSwitches(char, cls) {
+  const st = lsGet(hubKey(char), {});
+  const set = (patch) => { lsSet(hubKey(char), { ...lsGet(hubKey(char), {}), ...patch }); render(); };
+  const seg = (label, options, current, pick) => h("div", { class: "ctx" }, h("span", { class: "label" }, label),
+    h("div", { class: "seg" }, options.map(([v, text]) => h("div", { class: v === current ? "is-active" : "", onclick: () => pick(v) }, text))));
+  const max = DRINK_CHARS[char];
+  return h("div", { class: cls },
+    max === undefined ? null : seg("Drink", [...Array(max + 1).keys()].map((d) => [d, String(d)]), st.dl ?? 0, (v) => set({ dl: v })),
+    seg("Drive", [[true, "On"], [false, "Off"]], !!st.drive, (v) => set({ drive: v })));
+}
+
 function renderBar() {
+  return; // the top bar is gone: the sidebar holds navigation
   const right = document.getElementById("barRight");
   const mid = document.getElementById("barMid");
   right.replaceChildren();
@@ -1486,16 +1896,8 @@ function renderBar() {
         if (location.hash === target) render(); else location.hash = target;
       },
     }, s))));
-    // Your resources right now: they apply to every scenario in the list.
-    if ((r.view === "hub" && (side === "Offense" || side === "Defense")) || r.view === "lab") {
-      const set = (patch) => { lsSet(hubKey(char), { ...lsGet(hubKey(char), {}), ...patch }); render(); };
-      const seg = (label, options, current, pick) => h("div", { class: "ctx" }, h("span", { class: "label" }, label),
-        h("div", { class: "seg" }, options.map(([v, text]) => h("div", { class: v === current ? "is-active" : "", onclick: () => pick(v) }, text))));
-      const max = DRINK_CHARS[char];
-      right.append(h("div", { class: "bar-state" },
-        max === undefined ? null : seg("Drink", [...Array(max + 1).keys()].map((d) => [d, String(d)]), st.dl ?? 0, (v) => set({ dl: v })),
-        seg("Drive", [[true, "On"], [false, "Off"]], !!st.drive, (v) => set({ drive: v }))));
-    }
+    // The timing lab has no sidebar, so its Drink / Drive switches stay up here.
+    if (r.view === "lab") right.append(resourceSwitches(char, "bar-state"));
   }
   const gear = h("button", { class: "icon-btn", title: "Settings" }, "⚙");
   right.append(popover(gear, () => {
@@ -1589,6 +1991,8 @@ const sitKey = (m) => `${m.side}|${m.frames ?? ""}|${m.situation}`;
 function goToScenario(path) {
   const e = lib.byPath.get(path);
   if (!e) { toast("Linked scenario not found"); return; }
+  location.hash = scenarioHash(path);
+  return;
   const m = e.meta;
   lsSet(hubKey(m.character), {
     ...lsGet(hubKey(m.character), {}), side: m.side, sit: sitKey(m), drive: m.myDrive, frames: "all", ...(m.drink === null ? {} : { dl: m.drink }),
@@ -1650,6 +2054,7 @@ function scenarioSidebar(character, side, activeKey, onPick, activeEntry) {
   fill();
   const plus = h("button", { class: "icon-btn", title: "New scenario" }, "+");
   return h("aside", { class: "sidebar" },
+    resourceSwitches(character, "side-state"),
     h("div", { class: "side-top" }, search, popover(plus, menuItems([
       ["New scenario", () => openEditor(newEditor({ character, side, myDrive: !!st.drive, drink: st.dl }))],
       side === "Offense" ? ["Timing lab (beta)", () => { location.hash = `#/lab/${encodeURIComponent(character)}`; }] : null,
@@ -1661,6 +2066,7 @@ function scenarioSidebar(character, side, activeKey, onPick, activeEntry) {
 function hubView(character) {
   const items = lib.entries.filter((e) => e.meta.character === character);
   const st = lsGet(hubKey(character), {});
+  st.full = false; // every scenario opens on the simplified mix
   const root = h("div", { class: "hub" });
   lsSet("nashcalc:lastChar", character);
 
@@ -1694,10 +2100,10 @@ function hubView(character) {
     }
     lsSet(hubKey(character), st);
     root.replaceChildren(h("div", { class: "shell" },
-      scenarioSidebar(character, st.side, st.sit, (k) => { st.sit = k; draw(); }, chosen), main));
+      scenarioSidebar(character, st.side, st.sit, (k) => { st.sit = k; st.full = false; draw(); }, chosen), main));
   }
 
-  // One situation: its own switches (opponent, assumptions, vs characters) and the solution.
+  // One situation: its own switches (opponent, vs characters) and the solution.
   function drawMain(main, sitItems) {
     const ctx = [];
     const tags = [];
@@ -1715,16 +2121,9 @@ function hubView(character) {
       const opp = opponents.includes(st.opp) ? st.opp : opponents[0];
       if (opponents.length > 1) ctx.push(segOf("Opponent", opponents.map((o) => [o, o]), opp, (v) => { st.opp = v; draw(); }));
       const forOpp = pool.filter((e) => opponentLabel(e.meta) === opp);
-      const allFlags = [...new Set(forOpp.flatMap((e) => e.meta.flags))].sort();
-      if (allFlags.length) {
-        ctx.push(h("div", { class: "ctx" }, allFlags.map((f) => h("label", { class: "check" },
-          h("input", { type: "checkbox", checked: st.flags.includes(f),
-            onchange: (ev) => { st.flags = ev.target.checked ? [...st.flags, f] : st.flags.filter((x) => x !== f); draw(); } }), f))));
-      }
-      const wanted = allFlags.filter((f) => st.flags.includes(f)).join("|");
-      const flagged = forOpp.filter((e) => e.meta.flags.join("|") === wanted);
-      if (!flagged.length) missing = "with these assumptions";
-      else {
+      // assumptions are no longer used: scenarios without any come first
+      const flagged = forOpp.slice().sort((x, y) => x.meta.flags.length - y.meta.flags.length);
+      {
         // the same scenario made for different "vs" characters ("" = any character)
         const vsKeyOf = (e) => e.meta.vsChars.slice().sort().join(", ");
         const groups = [...new Set(flagged.map(vsKeyOf))].sort((x, y) => (x !== "") - (y !== "") || x.localeCompare(y));
@@ -1751,7 +2150,7 @@ function hubView(character) {
         !lib.readOnly ? ["Add a move to many…", () => openAddMoveDialog(character, st.side)] : null,
         entry && !lib.readOnly ? ["Delete", async () => {
           if (!confirm("Delete this scenario?")) return;
-          try { await deleteScenario(entry); await loadLibrary(); render(); toast("Deleted"); }
+          try { await deleteScenarioWithUndo(entry, render); }
           catch (e) { toast(`Could not delete: ${e.message}`); }
         }, "danger"] : null,
       ]))));
@@ -1891,9 +2290,19 @@ function comboForm({ character, combo, onSaved, onCancel, onDeleted }) {
   }
   async function remove() {
     if (!confirm("Delete this combo? Scenarios using it keep its last damage.")) return;
-    lib.combos[character] = (lib.combos[character] || []).filter((x) => x.id !== e.id);
+    const before = (lib.combos[character] || []).slice();
+    lib.combos[character] = before.filter((x) => x.id !== e.id);
     await saveCombos(character);
     onDeleted();
+    toast("Combo deleted", { label: "Undo", fn: async () => {
+      const gone = before.find((x) => x.id === e.id);
+      const now = lib.combos[character] || [];
+      if (gone && !now.some((x) => x.id === gone.id)) now.splice(Math.min(before.indexOf(gone), now.length), 0, gone);
+      lib.combos[character] = now;
+      await saveCombos(character);
+      render();
+      toast("Combo restored");
+    } });
   }
 
   const groupList = h("datalist", { id: `${listId}-g` }, comboGroups(character).map((g) => h("option", { value: g })));
@@ -2596,10 +3005,20 @@ function openMoveEditor(owner, move, onSaved) {
   };
   const remove = async () => {
     if (!confirm(`Delete ${m.name} from ${owner}'s moves? Labs that use it lose it.`)) return;
-    lib.moves[owner] = movesOf(owner).filter((x) => x.id !== m.id);
+    const before = movesOf(owner).slice();
+    const at = before.findIndex((x) => x.id === m.id);
+    lib.moves[owner] = before.filter((x) => x.id !== m.id);
     await saveMoves(owner);
     dlg.close();
     onSaved(null);
+    if (at >= 0) toast(`${m.name} deleted`, { label: "Undo", fn: async () => {
+      const now = movesOf(owner).slice();
+      if (!now.some((x) => x.id === before[at].id)) now.splice(Math.min(at, now.length), 0, before[at]);
+      lib.moves[owner] = now;
+      await saveMoves(owner);
+      render();
+      toast(`${before[at].name} restored`);
+    } });
   };
   name.addEventListener("input", () => { m.name = name.value; drawStrip(); });
   const dlg = h("dialog", { class: "dlg dlg-wide me-dlg" },
@@ -3049,7 +3468,7 @@ function newEditor(preset = {}) {
     aDrive: side === "Offense" ? myDrive : true, dDrive: side === "Defense" ? myDrive : true,
     atk: ["Block", "Throw"], dfn: ["Block", "Throw"],
     cells: [[{ v: 0 }, { v: 0 }], [{ v: 0 }, { v: 0 }]], timed: [], timedPairs: {},
-    dirty: false, full: true, showAlts: false,
+    dirty: false, full: false, showAlts: false,
   };
 }
 
@@ -3081,7 +3500,7 @@ function editorFromEntry(entry) {
       if (p.combo) { cell.combo = p.combo; cell.sign = p.sign === -1 ? -1 : 1; }
       return cell;
     })),
-    dirty: false, full: true, showAlts: false,
+    dirty: false, full: false, showAlts: false,
   };
 }
 
@@ -3278,10 +3697,67 @@ function openCopyPicker(character, side) {
   search.focus();
 }
 
+// ── editor undo / redo: snapshots of everything that ends up in the scenario file ──
+const HIST_FIELDS = ["character", "side", "situation", "opponent", "frames", "drink", "flags", "position", "vsChars",
+  "aDrive", "dDrive", "atk", "dfn", "cells", "timed", "timedPairs"];
+const histSnap = (st) => JSON.stringify(Object.fromEntries(HIST_FIELDS.filter((k) => st[k] !== undefined).map((k) => [k, st[k]])));
+let histTimer = null;
+let histUi = () => {};
+function histInit(st) { if (!st.hist) st.hist = { stack: [histSnap(st)], i: 0 }; }
+// Typing is grouped: a change is recorded once edits pause for a moment.
+function histTouch() { clearTimeout(histTimer); histTimer = setTimeout(histCommit, 500); histUi(); }
+function histCommit() {
+  clearTimeout(histTimer);
+  histTimer = null;
+  if (!ed || !ed.hist) return;
+  const H = ed.hist;
+  const snap = histSnap(ed);
+  if (snap !== H.stack[H.i]) {
+    H.stack.splice(H.i + 1);
+    H.stack.push(snap);
+    if (H.stack.length > 200) H.stack.shift();
+    H.i = H.stack.length - 1;
+  }
+  histUi();
+}
+const canUndo = () => !!ed && !!ed.hist && (ed.hist.i > 0 || histTimer !== null);
+const canRedo = () => !!ed && !!ed.hist && histTimer === null && ed.hist.i < ed.hist.stack.length - 1;
+function histGo(step) {
+  if (!ed || !ed.hist) return;
+  histCommit();
+  const H = ed.hist;
+  const k = H.i + step;
+  if (k < 0 || k >= H.stack.length) return;
+  H.i = k;
+  const vals = JSON.parse(H.stack[k]);
+  for (const f of HIST_FIELDS) { if (f in vals) ed[f] = vals[f]; else delete ed[f]; }
+  ed.dirty = true; // an existing scenario works out for itself whether it still differs from the file
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+}
+
+// Saved file contents of an editor state, to tell whether there is anything to save.
+const snapshotOf = (st) => JSON.stringify([st.character, st.side, scenarioData(st, [])]);
+const moveKey0 = (m) => normalizeMove(m || "").trim().toLowerCase();
+// Moves added to or removed from the attacker/defender lists compared with the saved scenario.
+function moveChanges(orig) {
+  const o = editorFromEntry(orig);
+  const out = [];
+  for (const [label, was, now] of [["Attacker", o.atk, ed.atk], ["Defender", o.dfn, ed.dfn]]) {
+    const a = was.map(moveKey0), b = now.map(moveKey0);
+    now.forEach((m, n) => { if (!a.includes(b[n])) out.push(`+ ${normalizeMove(m).trim() || "empty move"} (${label.toLowerCase()})`); });
+    was.forEach((m, n) => { if (!b.includes(a[n])) out.push(`− ${normalizeMove(m).trim() || "empty move"} (${label.toLowerCase()})`); });
+  }
+  return out;
+}
+
 function openEditor(state) {
-  if ((location.hash === "#/edit" || location.hash === "#/timing") && ed && ed.dirty && ed !== state && !confirm("Discard unsaved changes?")) return;
+  if (scenarioOfHash(location.hash) && ed && ed.dirty && ed !== state && !confirm("Discard unsaved changes?")) return;
   ed = state;
-  if (location.hash === "#/edit") render(); else location.hash = "#/edit";
+  const want = state.orig ? scenarioHash(state.orig) : "#/edit";
+  lastHash = want; // the question above was the only one
+  if (location.hash === want) render(); else location.hash = want;
 }
 
 function cellBase(cell, st = ed) {
@@ -3299,93 +3775,91 @@ function editorView() {
   let matrixHost, resultsHost;
 
   // Existing scenarios: "Save" is only active while the editor differs from what is in the file.
-  const snapshotOf = (st) => JSON.stringify([st.character, st.side, scenarioData(st, [])]);
   if (ed.orig && ed.snapshot === undefined) ed.snapshot = snapshotOf(ed);
-  const saveBtn = h("button", { class: "btn primary", onclick: () => save(false) });
+  histInit(ed);
+  const undoBtn = h("button", { class: "ib", title: "Undo (Ctrl+Z)", onclick: () => histGo(-1) }, icon(IC.undo));
+  const redoBtn = h("button", { class: "ib", title: "Redo (Ctrl+Y)", onclick: () => histGo(1) }, icon(IC.redo));
+  const unsavedEl = h("span", { class: "unsaved" });
+  histUi = () => { undoBtn.disabled = !canUndo(); redoBtn.disabled = !canRedo(); };
+  histUi();
+  const saveBtn = h("button", { class: "b2", onclick: () => save(false), title: "Save (Ctrl+S)" });
+  saveFn = () => save(false);
   const refreshDirty = () => {
     if (ed.orig && !lib.readOnly) ed.dirty = snapshotOf(ed) !== ed.snapshot;
     const clean = !!ed.orig && !ed.dirty && !lib.readOnly;
     saveBtn.disabled = clean;
-    saveBtn.textContent = lib.readOnly ? "Download" : clean ? "Saved" : "Save";
+    saveBtn.replaceChildren(lib.readOnly ? "Download" : clean ? "Saved" : "Save", lib.readOnly || clean ? "" : h("kbd", null, "Ctrl+S"));
+    unsavedEl.textContent = ed.orig && ed.dirty ? "Unsaved" : !ed.orig ? "Not saved yet" : "";
   };
-  const markDirty = () => { ed.dirty = true; refreshDirty(); };
+  const markDirty = () => { ed.dirty = true; refreshDirty(); histTouch(); };
 
   function header() {
-    const frames = h("input", {
-      class: "ed-frames", value: fmtFrames(ed.frames), placeholder: "±0", title: "Frame advantage, e.g. +3 or -2",
-      oninput: (ev) => { ed.frames = parseFrames(ev.target.value); markDirty(); },
-      onchange: (ev) => { ev.target.value = fmtFrames(ed.frames); },
-    });
-    const situation = h("input", {
-      class: "ed-name", value: ed.situation, placeholder: "New scenario", list: "sit-sugg",
-      oninput: (ev) => { ed.situation = ev.target.value; ev.target.classList.remove("needs-value"); markDirty(); refreshSuggestions(); },
-      onchange: (ev) => {
-        if (ed.frames !== null) return;
+    const titleOf = () => [fmtFrames(ed.frames), ed.situation].filter(Boolean).join(" ");
+    const title = h("input", {
+      class: "sp-title-in", value: titleOf(), placeholder: "New scenario", spellcheck: false, list: "sit-sugg",
+      title: "Frame advantage and name, e.g. +3 Meaty",
+      oninput: (ev) => {
         const split = splitFrames(ev.target.value);
-        if (split.frames === null) return;
         ed.frames = split.frames;
-        ed.situation = split.situation;
-        ev.target.value = ed.situation;
-        frames.value = fmtFrames(ed.frames);
+        ed.situation = split.frames === null ? ev.target.value.trim() : split.situation;
+        ev.target.classList.remove("needs-value");
+        markDirty(); refreshSuggestions();
       },
+      onchange: (ev) => { ev.target.value = titleOf(); },
+      onkeydown: (ev) => { if (ev.key === "Enter") ev.target.blur(); },
     });
-    const back = ed.orig ? `#/c/${encodeURIComponent(ed.character)}` : "#/";
-    const charSel = h("select", { class: "select", onchange: (ev) => {
+    const more = h("button", { class: "ib", title: "More save options" }, icon(IC.caret, 12));
+    return h("div", { class: "sp-head" }, title,
+      h("span", { class: "spacer" }),
+      h("button", { class: "q", style: { "margin-right": "10px" }, onclick: () => openScenarioSettings(), title: "Character, side, Drive, Drink…" }, icon(IC.sliders, 14), "Settings"),
+      unsavedEl, undoBtn, redoBtn, h("span", { style: { width: "12px" } }),
+      h("span", { class: "save-grp" }, saveBtn, menuButton(more, () => [
+        !lib.readOnly && ed.orig ? ["Save as new", () => save(true)] : null,
+        ["Download file", () => download(target().file, scenarioData(ed, target().dirs))],
+        ed.orig && !lib.readOnly ? "-" : null,
+        ed.orig && !lib.readOnly ? ["Delete", remove, "danger"] : null,
+      ], "right")));
+  }
+
+  // Everything about the scenario that isn't the matrix.
+  function openScenarioSettings() {
+    const charSel = h("select", { onchange: (ev) => {
       ed.character = ev.target.value;
       const max = DRINK_CHARS[ed.character];
       ed.drink = max === undefined ? null : Math.min(ed.drink ?? 0, max);
-      markDirty();
-      render();
-    } },
-      [...new Set([...ROSTER, ...characters()])].sort((a, b) => a.localeCompare(b)).map((c) => h("option", { value: c }, c)));
+      markDirty(); drawBody();
+    } }, [...new Set([...ROSTER, ...characters()])].sort((a, b) => a.localeCompare(b)).map((c) => h("option", { value: c }, c)));
     charSel.value = ed.character;
-    const seg = (options, get, set) => h("div", { class: "seg" }, options.map((o) =>
-      h("div", { class: get() === o ? "is-active" : "", onclick: (ev) => {
-        set(o); markDirty();
-        [...ev.currentTarget.parentNode.children].forEach((x) => x.classList.toggle("is-active", x === ev.currentTarget));
-      } }, o)));
-    const check = (label, get, set) => h("label", { class: "check" },
-      h("input", { type: "checkbox", checked: get(), onchange: (ev) => { set(ev.target.checked); markDirty(); } }), label);
-    const drinkMax = DRINK_CHARS[ed.character];
-    const drink = drinkMax === undefined ? null : h("div", { class: "inline" }, h("span", { class: "label" }, "Drink"),
-      seg([...Array(drinkMax + 1).keys()].map(String), () => String(ed.drink ?? 0), (v) => { ed.drink = Number(v); buildMatrix(); }));
-    return [
-      h("div", { class: "ed-head" }, h("a", { class: "back", href: back }, "‹ Back"), frames, situation),
-      h("div", { class: "ed-ctx" }, charSel,
-        vsButton(),
-        seg(["Offense", "Defense"], () => ed.side, (v) => { ed.side = v; refreshSuggestions(); }),
-        seg(POSITIONS, () => ed.position, (v) => { ed.position = v; }),
-        check("Attacker Drive", () => ed.aDrive, (v) => { ed.aDrive = v; }),
-        check("Defender Drive", () => ed.dDrive, (v) => { ed.dDrive = v; }),
-        drink),
-      h("div", { class: "ed-ctx" }, h("span", { class: "label" }, "Assumptions"), flagsEditor()),
-    ];
-  }
-
-  function flagsEditor() {
-    const box = h("div", { class: "flag-box" });
-    const draw = (focus) => {
-      const input = h("input", {
-        class: "flag-input", placeholder: ed.flags.length ? "+ add" : "e.g. DK beats DR — Enter to add", list: "flag-sugg",
-        onchange: (ev) => {
-          const f = ev.target.value.replace(/[[\]]/g, "").trim();
-          if (f && !ed.flags.includes(f)) { ed.flags = [...ed.flags, f]; markDirty(); }
-          draw(true);
-        },
-      });
-      box.replaceChildren(...ed.flags.map((f) => h("span", { class: "chip" }, f,
-        h("button", { class: "chip-x", title: "Remove", onclick: () => { ed.flags = ed.flags.filter((x) => x !== f); markDirty(); draw(); } }, "×"))),
-      input);
-      if (focus) input.focus();
+    const sel = (options, get, set) => {
+      const el = h("select", { onchange: (ev) => { set(ev.target.value); markDirty(); drawBody(); } }, options.map(([v, t]) => h("option", { value: v }, t)));
+      el.value = String(get());
+      return el;
     };
-    draw();
-    return box;
+    const body = h("div");
+    function drawBody() {
+      const max = DRINK_CHARS[ed.character];
+      body.replaceChildren(h("div", { class: "fields" },
+        h("label", { class: "fld" }, "Character", charSel),
+        h("label", { class: "fld" }, "Side", sel([["Offense", "Offense"], ["Defense", "Defense"]], () => ed.side, (v) => { ed.side = v; refreshSuggestions(); })),
+        h("label", { class: "fld" }, "Position", sel(POSITIONS.map((x) => [x, x]), () => ed.position, (v) => { ed.position = v; })),
+        max === undefined ? null : h("label", { class: "fld" }, "Drink", sel([...Array(max + 1).keys()].map((d) => [String(d), `DL${d}`]), () => ed.drink ?? 0, (v) => { ed.drink = Number(v); }))),
+        h("div", { class: "fields" },
+          switchEl("Attacker Drive", ed.aDrive, (v) => { ed.aDrive = v; markDirty(); }),
+          switchEl("Defender Drive", ed.dDrive, (v) => { ed.dDrive = v; markDirty(); })),
+        h("div", { class: "fields" }, h("div", { class: "fld" }, "Works against", vsButton())));
+    }
+    drawBody();
+    const dlg = h("dialog", { class: "dlg", style: { width: "560px" } },
+      h("h2", null, "Scenario settings"), body,
+      h("div", { class: "dlg-actions" }, h("span", { class: "spacer" }), h("button", { class: "b2", onclick: () => dlg.close() }, "Done")));
+    dlg.addEventListener("close", () => { dlg.remove(); buildMatrix(); });
+    document.body.append(dlg);
+    dlg.showModal();
   }
 
   const dlAtk = h("datalist", { id: "moves-atk" });
   const dlDfn = h("datalist", { id: "moves-dfn" });
   const dlSit = h("datalist", { id: "sit-sugg" });
-  const dlFlag = h("datalist", { id: "flag-sugg" });
   function refreshSuggestions() {
     const own = knownMoves([ed.character], "own");
     const other = knownMoves(ed.vsChars, "other");
@@ -3395,11 +3869,10 @@ function editorView() {
     const mine = lib.entries.filter((e) => e.meta.character === ed.character);
     const here = mine.filter((e) => e.meta.situation === ed.situation.trim());
     fill(dlSit, mine.filter((e) => e.meta.side === ed.side).map((e) => e.meta.situation).sort());
-    fill(dlFlag, (here.length ? here : mine).flatMap((e) => e.meta.flags).sort());
   }
 
   function vsButton() {
-    const btn = h("button", { class: "btn vs-btn", title: "Characters this scenario applies to", onclick: openVsDialog });
+    const btn = h("button", { class: "q vs-btn", style: { padding: "4px 0", color: "var(--text)" }, title: "Characters this scenario applies to", onclick: openVsDialog });
     const label = () => {
       btn.textContent = ed.vsChars.length ? `vs ${charsLabel(ed.vsChars)}` : "vs any character";
       btn.title = ed.vsChars.length > 2 ? `vs ${ed.vsChars.join(", ")}` : "Characters this scenario applies to";
@@ -3436,13 +3909,7 @@ function editorView() {
     const timedCell = (T, g, otherName, i, j) => {
       const missing = timedValue(T, otherName, g.ds[0]) === undefined;
       return h("td", { class: "cell timed" + (missing ? " missing" : ""), "data-i": i, "data-j": j },
-        h("input", { readOnly: true, value: missing ? "?" : String(Math.round(g.v[T.side === "atk" ? j : i])), title: `${g.label} — from frame data, click to open`,
-          onclick: () => {
-            ed.openTimed = T.id;
-            ed.timedView = { T: T.id, v: "fixed" };
-            ed.timedUi = { name: otherName, x: g.ds[0] };
-            openTimingPage();
-          } }));
+        h("input", { readOnly: true, value: missing ? "?" : String(Math.round(g.v[T.side === "atk" ? j : i])), title: `${g.label} — from frame data` }));
     };
     const moveInput = (list, i, role) => {
       const label = h("span", { class: "mv-label" + (list[i].trim() ? "" : " is-empty") }, list[i].trim() ? moveEl(list[i]) : "Move");
@@ -3465,19 +3932,15 @@ function editorView() {
       return [label, input];
     };
     const removeBtn = (fn, disabled) => disabled ? null : h("button", { class: "rm", title: "Remove", onclick: fn }, "×");
-    const table = h("table", { class: "edm", style: { "--cols": String(ed.dfn.length + F.timedDfn.length) } },
-      h("colgroup", null, h("col", { class: "c-head" }), ed.dfn.map(() => h("col")), F.timedDfn.map(() => h("col")), h("col", { class: "c-add" })),
-      h("tr", null, h("th", { class: "corner" }, "Atk ＼ Def"),
+    const table = h("table", { class: "pm" },
+      h("colgroup", null, h("col", { class: "c-head" }), ed.dfn.map(() => h("col")), F.timedDfn.map(() => h("col"))),
+      h("tr", null, h("th", { class: "corner" }, "Attacker ↓", h("span", null, "Defender →")),
         ed.dfn.map((_, j) => h("th", { "data-col": j },
           h("div", { class: "mv-wrap" }, moveInput(ed.dfn, j, "dfn"), removeBtn(() => {
             ed.dfn.splice(j, 1); ed.cells.forEach((r) => r.splice(j, 1)); markDirty(); buildMatrix();
           }, ed.dfn.length <= 1)))),
-        F.timedDfn.map(({ T, g }, k) => h("th", { "data-col": nD + k, class: "timed-head", title: "From frame data — click to open its timing",
-          onclick: () => { ed.openTimed = T.id; openTimingPage(); } }, h("div", { class: "mv-wrap" }, h("span", { class: "mv-label" }, moveEl(g.label))))),
-        h("th", null, h("button", { class: "add", title: "Add defender move", onclick: () => {
-          ed.dfn.push(""); ed.cells.forEach((r) => r.push({ v: 0 })); markDirty(); buildMatrix();
-          matrixHost.querySelector(`th[data-col="${ed.dfn.length - 1}"] .mv`).focus();
-        } }, "+"))),
+        F.timedDfn.map(({ T, g }, k) => h("th", { "data-col": nD + k, class: "timed-head", title: "From frame data" },
+          h("div", { class: "mv-wrap" }, h("span", { class: "mv-label" }, moveEl(g.label)))))),
       ed.atk.map((_, i) => h("tr", null,
         h("th", { class: "row-label", "data-row": i },
           h("div", { class: "mv-wrap" }, moveInput(ed.atk, i, "atk"), removeBtn(() => {
@@ -3497,39 +3960,169 @@ function editorView() {
             value: special ? String(Math.round(cellValue(cell))) : cell.v ? String(cell.v) : "",
             readOnly: special, title: special ? `${tip} — click to change, Delete to clear` : null,
             oninput: (ev) => { cell.v = num(ev.target.value); markDirty(); updateResults(); },
-            onclick: special ? () => openCellDialog(i, j) : null,
-            oncontextmenu: (ev) => { ev.preventDefault(); openCellDialog(i, j); },
+            onclick: special ? (ev) => cellMenu(ev, i, j) : null,
+            oncontextmenu: (ev) => { ev.preventDefault(); cellMenu(ev, i, j); },
             onkeydown: special ? (ev) => {
               if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); ed.cells[i][j] = { v: 0 }; markDirty(); buildMatrix(); }
-              else if (ev.key === "Enter") { ev.preventDefault(); openCellDialog(i, j); }
+              else if (ev.key === "Enter") { ev.preventDefault(); cellMenu(null, i, j); }
             } : null,
           });
-          return h("td", { class: "cell" + (cell.link ? " linked" : "") + (cell.combo ? " combo" : "") + (wrongDrink ? " wrong-drink" : ""),
-            "data-i": i, "data-j": j }, input);
+          const owner = combo ? (combo.character === ed.character ? " mine" : " theirs") : "";
+          return h("td", { class: "cell" + (cell.link ? " linked" : "") + (cell.combo ? " combo" : "") + owner + (wrongDrink ? " wrong-drink" : ""),
+            "data-i": i, "data-j": j, title: tip || null }, input);
         }),
         F.timedDfn.map(({ T, g }, k) => timedCell(T, g, fixedNames(ed, "atk")[i], i, nD + k)))),
       F.timedAtk.map(({ T, g }, k) => h("tr", { class: "timed-row" },
-        h("th", { class: "row-label", "data-row": nA + k, title: "From frame data — click to open its timing", onclick: () => { ed.openTimed = T.id; openTimingPage(); } },
+        h("th", { class: "row-label", "data-row": nA + k, title: "From frame data" },
           h("div", { class: "mv-wrap" }, h("span", { class: "mv-label" }, moveEl(g.label)))),
         fixedNames(ed, "dfn").map((name, j) => timedCell(T, g, name, nA + k, j)),
         F.timedDfn.map(({ T: Td, g: gd }, k2) => {
           const missing = crossValue(ed, T, g.ds[0], Td, gd.ds[0]) === undefined;
           return h("td", { class: "cell timed" + (missing ? " missing" : ""), "data-i": nA + k, "data-j": nD + k2 },
-            h("input", { readOnly: true, value: missing ? "?" : String(Math.round(F.M[nA + k][nD + k2])), title: `${g.label} vs ${gd.label} — from frame data, click to open`,
-              onclick: () => {
-                ed.openTimed = T.id;
-                ed.timedView = { T: T.id, v: Td.id };
-                if (!ed.crossUi) ed.crossUi = {};
-                ed.crossUi[crossKey(T, Td)] = { xa: g.ds[0], xd: gd.ds[0] };
-                openTimingPage();
-              } }));
+            h("input", { readOnly: true, value: missing ? "?" : String(Math.round(F.M[nA + k][nD + k2])), title: `${g.label} vs ${gd.label} — from frame data` }));
         }))),
-      h("tr", null, h("th", null, h("button", { class: "add", title: "Add attacker move", onclick: () => {
-        ed.atk.push(""); ed.cells.push(ed.dfn.map(() => ({ v: 0 }))); markDirty(); buildMatrix();
-        matrixHost.querySelector(`th[data-row="${ed.atk.length - 1}"] .mv`).focus();
-      } }, "+"))));
-    matrixHost.replaceChildren(table, h("div", { class: "hint" }, "Right-click a cell to use a combo or link a follow-up scenario."));
+    );
+    matrixHost.replaceChildren(sectionHead("Payoff matrix",
+      h("span", { style: { display: "inline-flex", gap: "2px" } },
+        h("button", { class: "q", onclick: addRow }, "+ Row"),
+        h("button", { class: "q", onclick: addCol }, "+ Column"),
+        h("button", { class: "q", onclick: makeBinary, title: "±1000 or more → ±1, everything else → 0" }, "Binary"))),
+      h("div", { class: "pm-wrap" }, table));
     updateResults();
+  }
+
+  function addRow() {
+    ed.atk.push(""); ed.cells.push(ed.dfn.map(() => ({ v: 0 }))); markDirty(); buildMatrix();
+    matrixHost.querySelector(`th[data-row="${ed.atk.length - 1}"] .mv`).focus();
+  }
+  function addCol() {
+    ed.dfn.push(""); ed.cells.forEach((r) => r.push({ v: 0 })); markDirty(); buildMatrix();
+    matrixHost.querySelector(`th[data-col="${ed.dfn.length - 1}"] .mv`).focus();
+  }
+  // Right-click on a cell: only what fits that cell.
+  // Right-click (or click on a linked cell): a small menu at the cell. Search on top, the combos that start with
+  // this cell's moves below it (yours, then theirs), a new combo from the cell's value, follow-up and unlink.
+  function cellMenu(ev, i, j) {
+    const cell = ed.cells[i][j];
+    const attackerIsMe = ed.side === "Offense";
+    const myMove = normalizeMove(attackerIsMe ? ed.atk[i] : ed.dfn[j]);
+    const oppMove = normalizeMove(attackerIsMe ? ed.dfn[j] : ed.atk[i]);
+    const scenarioDrink = DRINK_CHARS[ed.character] !== undefined ? ed.drink : null;
+    const others = (ed.vsChars.length ? ed.vsChars : Object.keys(lib.combos)).filter((c) => c !== ed.character);
+    const pool = [
+      ...(lib.combos[ed.character] || []).map((x) => ({ ...x, mine: true })),
+      ...others.flatMap((c) => (lib.combos[c] || []).map((x) => ({ ...x, mine: false }))),
+    ].filter((x) => !x.mine || scenarioDrink === null || x.drink === null || x.drink === undefined || x.drink === scenarioDrink);
+    const signOf = (x) => (x.mine === attackerIsMe ? 1 : -1);
+    const key = (m) => normalizeMove(m || "").toLowerCase().replace(/\s+/g, "");
+    const fits = (x) => {
+      const want = key(x.mine ? myMove : oppMove), got = key(routeMoves(x.route)[0] || "");
+      return !!want && !!got && (want === got || want.startsWith(got) || got.startsWith(want));
+    };
+    const current = cell.combo ? resolveCombo(cell.combo, ed.character, ed.drink) : null;
+    const nameOf = (x) => x.name || x.route.replace(/\s*>\s*/g, " › ");
+    const apply = (x) => {
+      closeMenu();
+      ed.cells[i][j] = { v: signOf(x) * (Number(x.dmg) || 0), combo: x.id, sign: signOf(x), ...(cell.link ? { link: cell.link } : {}) };
+      markDirty(); buildMatrix();
+    };
+    const value = Math.round(cellBase(cell));
+    const theirName = ed.vsChars.length === 1 ? ed.vsChars[0] : "";
+
+    const input = h("input", { placeholder: "Search combos", "aria-label": "Search combos" });
+    const list = h("div");
+    let first = null;
+    const row = (x) => {
+      const on = current && x.id === current.id;
+      return h("div", { class: "mi mi-combo" + (on ? " on" : ""), title: x.route.replace(/\s*>\s*/g, " › "), onclick: () => apply(x) },
+        h("span", { class: "mi-check" }, on ? icon('<path d="M3.5 8.5l3 3 6-7"/>', 13) : null),
+        h("span", { class: "mi-name" }, nameOf(x)),
+        x.mine ? null : h("span", { class: "mi-sub" }, x.character),
+        h("span", { class: "mi-dmg" }, fmtEV(signOf(x) * (Number(x.dmg) || 0))));
+    };
+    function fill() {
+      const q = input.value.trim().toLowerCase();
+      const match = (x) => (q ? `${x.name || ""} ${x.route} ${x.group || ""} ${x.character}`.toLowerCase().includes(q) : fits(x) || (current && x.id === current.id));
+      const yours = pool.filter((x) => x.mine && match(x)), theirs = pool.filter((x) => !x.mine && match(x));
+      first = yours[0] || theirs[0] || null;
+      const kids = [];
+      if (yours.length) kids.push(h("div", { class: "menu-label" }, "YOURS"), ...yours.slice(0, 8).map(row));
+      if (theirs.length) kids.push(h("div", { class: "menu-label" }, theirName ? `THEIRS · ${theirName.toUpperCase()}` : "THEIRS"), ...theirs.slice(0, 8).map(row));
+      if (!kids.length) kids.push(h("div", { class: "menu-label plain" }, q ? "No combo matches." : `No combos start with ${[myMove, oppMove].filter(Boolean).join(" or ") || "these moves"} — type to search all.`));
+      list.replaceChildren(...kids);
+    }
+    input.addEventListener("input", fill);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && first) { e.preventDefault(); apply(first); } });
+    fill();
+
+    // a new combo from the cell's value: yours if the value is good for your side, otherwise theirs
+    const mineByValue = attackerIsMe ? value > 0 : value < 0;
+    const newCombo = (owner) => {
+      closeMenu();
+      const draft = newComboDraft(String(Math.abs(value)));
+      draft.route = (owner === ed.character ? myMove : oppMove) || "";
+      if (owner === ed.character) draft.drink = scenarioDrink;
+      openComboDialog(owner, draft, 0, (clean) => { if (clean) { buildMatrix(); apply({ ...clean, mine: owner === ed.character }); } });
+    };
+    const extra = [];
+    if (!cell.combo && value !== 0 && !lib.readOnly) {
+      const label = `New combo from ${fmtEV(value)}`;
+      if (mineByValue) extra.push([`+ ${label}`, () => newCombo(ed.character)]);
+      else if (theirName) extra.push([`+ ${label}`, () => newCombo(theirName)]);
+      else extra.push([`+ ${label} for…`, () => {
+        const r = ev.clientX !== undefined ? [ev.clientX, ev.clientY] : [innerWidth / 2, 200];
+        setTimeout(() => openMenuAt(r[0], r[1], [h("div", { class: "menu-label plain" }, "Whose combo is it?"),
+          ...ROSTER.filter((c) => c !== ed.character).map((c) => [c, () => newCombo(c)])]));
+      }]);
+    }
+    const tail = [];
+    if (cell.combo) tail.push([`Unlink, keep ${fmtEV(value)}`, () => {
+      ed.cells[i][j] = { v: value, ...(cell.link ? { link: cell.link } : {}) }; markDirty(); buildMatrix();
+    }], ["Open in combo library", () => { if (current) lsSet("nashcalc:lastChar", current.character); location.hash = "#/combos"; }]);
+    if (cell.link) tail.push(["Open follow-up", () => goToScenario(cell.link)], ["Remove follow-up", () => { delete cell.link; markDirty(); buildMatrix(); }]);
+    else tail.push(["Link a follow-up…", () => followUpMenu(ev, i, j)]);
+
+    const el = menuEl([
+      h("div", { class: "menu-label plain" }, `${ed.atk[i] || `Move ${i + 1}`} × ${ed.dfn[j] || `Move ${j + 1}`}`),
+      h("div", { class: "mi-search" }, h("label", { class: "sb-search" }, icon(IC.search, 13), input)),
+      list, ...(extra.length ? ["-", ...extra] : []), "-", ...tail]);
+    el.classList.add("cell-menu");
+    placeMenu(el, ev, i, j);
+    setTimeout(() => input.focus());
+  }
+  // Follow-up scenario: same kind of small menu, a search and the scenarios.
+  function followUpMenu(ev, i, j) {
+    const input = h("input", { placeholder: "Search scenarios", "aria-label": "Search scenarios" });
+    const list = h("div");
+    let first = null;
+    const pick = (e) => { closeMenu(); ed.cells[i][j].link = e.path; markDirty(); buildMatrix(); };
+    const fill = () => {
+      const q = input.value.trim().toLowerCase();
+      const items = lib.entries.filter((e) => e.path !== ed.orig && entryLabel(e).toLowerCase().includes(q))
+        .sort((a, b) => (a.meta.character !== ed.character) - (b.meta.character !== ed.character) || entryLabel(a).localeCompare(entryLabel(b), undefined, { numeric: true }));
+      first = items[0] || null;
+      list.replaceChildren(...items.slice(0, 10).map((e) => h("div", { class: "mi", onclick: () => pick(e) },
+        h("span", { class: "mi-name" }, sitLabel(e.meta)), h("span", { class: "mi-sub" }, `${e.meta.character} · ${variantLabel(e.meta)}`))),
+        items.length ? "" : h("div", { class: "menu-label plain" }, "No scenario matches."));
+    };
+    input.addEventListener("input", fill);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && first) { e.preventDefault(); pick(first); } });
+    fill();
+    const el = menuEl([h("div", { class: "menu-label plain" }, "Follow-up scenario (adds its expected value)"),
+      h("div", { class: "mi-search" }, h("label", { class: "sb-search" }, icon(IC.search, 13), input)), list]);
+    el.classList.add("cell-menu");
+    setTimeout(() => { placeMenu(el, ev, i, j); input.focus(); });
+  }
+  function placeMenu(el, ev, i, j) {
+    el.style.position = "fixed";
+    showMenu(el, document.body);
+    const td = matrixHost.querySelector(`td.cell[data-i="${i}"][data-j="${j}"]`);
+    const cr = td ? td.getBoundingClientRect() : null;
+    const x = ev && ev.type === "contextmenu" ? ev.clientX : cr ? cr.left : 200;
+    const y = ev && ev.type === "contextmenu" ? ev.clientY : cr ? cr.bottom + 4 : 200;
+    const r = el.getBoundingClientRect();
+    el.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
+    el.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
   }
 
   // Simplified: the matrix only shows the timed rows/columns the simplified mix uses (typed moves always stay).
@@ -3568,13 +4161,13 @@ function editorView() {
     matrixHost.querySelectorAll("td.cell").forEach((td) => {
       const i = Number(td.dataset.i);
       const j = Number(td.dataset.j);
-      td.querySelector("input").style.background = heat(M[i][j], max);
+      td.style.background = heat(M[i][j], max);
       td.classList.toggle("used", !!sol && sol.p[i] > 0.005 && sol.q[j] > 0.005);
     });
     matrixHost.querySelectorAll("th[data-row]").forEach((th) => th.classList.toggle("used", !!sol && sol.p[Number(th.dataset.row)] > 0.005));
     matrixHost.querySelectorAll("th[data-col]").forEach((th) => th.classList.toggle("used", !!sol && sol.q[Number(th.dataset.col)] > 0.005));
 
-    if (!sol) { showUsedTimed(null); resultsHost.replaceChildren(h("div", { class: "empty" }, "Could not solve this matrix.")); return; }
+    if (!sol) { showUsedTimed(null); resultsHost.replaceChildren(sectionHead("Results"), h("div", { class: "sp-note" }, "Could not solve this matrix.")); return; }
     let ev = sol.v;
     let atkList, dfnList, atkSub, dfnSub;
     if (ed.full) {
@@ -3586,49 +4179,105 @@ function editorView() {
       const sd = simplify(M, "defender", threshold);
       atkList = pairs(sa.idx.map((i) => atkNames[i]), sa.probs);
       dfnList = pairs(sd.idx.map((j) => dfnNames[j]), sd.probs);
-      atkSub = `guarantees ${fmtEV(sa.v)}`;
-      dfnSub = `concedes ${fmtEV(sd.v)}`;
+      atkSub = null;
+      dfnSub = null;
       showUsedTimed({ atk: usedSet(sa), dfn: usedSet(sd) });
     }
     const altA = optimalSet(M, sol.v, "attacker");
     const altD = optimalSet(M, sol.v, "defender");
     const kids = [
-      h("div", { class: "card-top" },
-        h("div", { class: "ev " + (ev >= 0 ? "is-pos" : "is-neg") },
-          h("span", { class: "ev-label" }, "EV"), h("span", { class: "ev-value" }, fmtEV(ev))),
-        h("div", { class: "info" }),
-        simplifyToggle(!!ed.full, (full) => { ed.full = full; updateResults(); })),
-      h("div", { class: "cols" },
-        bars("Attacker", atkList, ed.side === "Offense" ? "you" : "opp", ed.full, atkSub),
-        bars("Defender", dfnList, ed.side === "Offense" ? "opp" : "you", ed.full, dfnSub)),
+      sectionHead("Results", mixMenu(!!ed.full, (full) => { ed.full = full; updateResults(); })),
+      h("div", { class: "results-cols" },
+        rbars("Attacker", atkList, "atk", ed.full, atkSub),
+        rbars("Defender", dfnList, "dfn", ed.full, dfnSub)),
+      h("div", { class: "ev-line" }, h("span", { class: "lbl" }, "Expected value (attacker)"), h("span", { class: "val" }, fmtEV(ev))),
     ];
     if (altA.length > 1 || altD.length > 1) {
-      kids.push(h("div", { class: "note" }, "Several equally good mixes exist.",
+      kids.push(h("div", { class: "sp-note" }, "Several equally good mixes exist.",
         h("span", { class: "link", onclick: () => { ed.showAlts = !ed.showAlts; updateResults(); } }, ed.showAlts ? "Hide" : "Show")));
       if (ed.showAlts) {
-        const block = (label, moves, list) => list.length > 1 ? [h("div", { class: "label", style: { "margin-top": "10px" } }, label),
+        const block = (label, moves, list) => list.length > 1 ? [h("div", { style: { "margin-top": "10px", "font-weight": "600" } }, label),
           list.map((x, n) => h("div", null, `#${n + 1}  `, pairs(moves, x).map(([m, p]) => `${m} ${pct(p)}`).join(" · ")))] : null;
-        kids.push(h("div", { class: "alts" }, block("Attacker", atkNames, altA), block("Defender", dfnNames, altD)));
+        kids.push(h("div", { class: "sp-note" }, block("Attacker", atkNames, altA), block("Defender", dfnNames, altD)));
       }
     }
     resultsHost.replaceChildren(...kids);
   }
 
-  async function save(asNew) {
-    if (!ed.situation.trim()) {
-      const title = root.querySelector(".ed-name");
-      toast(title ? "Give the scenario a name first (the title at the top)" : "Give the scenario a name first: ‹ Back to scenario, then the title at the top");
-      if (title) { title.focus(); title.scrollIntoView({ behavior: "smooth", block: "center" }); title.classList.add("needs-value"); }
-      return;
-    }
+  // Where the editor's scenario is saved: folder and file name follow from its settings.
+  function target() {
     const name = composeName(ed);
     const dirs = ed.character === "Unsorted" ? [] : [folderFromChar(ed.character), ed.side.toLowerCase()];
     const vsPart = ed.vsChars.length <= 2 ? ed.vsChars.join("-")
       : `${ed.vsChars.slice(0, 2).join("-")}+${ed.vsChars.length - 2}-${accentOf(ed.vsChars.join("|")).match(/\d+/)[0]}`;
     const fileBase = name + (ed.vsChars.length ? ` vs-${vsPart}` : "");
     const file = `${defaultFilename(fileBase, ed.position, ed.aDrive, ed.dDrive)}.json`;
-    const path = [...dirs, file].join("/");
-    if (asNew && path === ed.orig) { toast("Change something first, e.g. the drink level or an assumption"); return; }
+    return { dirs, file, path: [...dirs, file].join("/") };
+  }
+  // A name for a copy that does not clash with a saved scenario: "Meaty (2)", "Meaty (3)", …
+  function freeName() {
+    const keep = ed.situation;
+    const base = keep.trim().replace(/\s*\(\d+\)$/, "");
+    let n = 2;
+    for (; n < 100; n++) { ed.situation = `${base} (${n})`; if (!lib.byPath.has(target().path)) break; }
+    ed.situation = keep;
+    return `${base} (${n})`;
+  }
+  // Ask before saving over the original: overwrite it, or keep it and save a copy under another name.
+  // Resolves { overwrite: true }, { situation } or null (cancelled).
+  const origName = () => { const o = lib.byPath.get(ed.orig); return o ? sitLabel(o.meta) : ed.situation.trim(); };
+  function askSave(changes, canOverwrite) {
+    return new Promise((resolve) => {
+      let result = null;
+      const nameIn = h("input", { class: "inp", value: freeName(), style: { width: "100%" } });
+      const dlg = h("dialog", { class: "dlg" },
+        h("h2", null, canOverwrite ? "Overwrite the saved scenario?" : "Save as a new scenario"),
+        changes.length ? h("div", null, h("p", null, "You changed the moves:"),
+          h("div", { style: { margin: "0 0 14px", "font-family": "var(--mono)", "font-size": "13px" } }, changes.slice(0, 8).map((c) => h("div", null, c)),
+            changes.length > 8 ? h("div", { class: "faint" }, `and ${changes.length - 8} more`) : null)) : null,
+        canOverwrite && !changes.length ? h("p", null, `This replaces the saved version of “${origName()}”.`) : null,
+        h("p", null, canOverwrite ? "To keep the original, save this as a new scenario named:" : "Another scenario already has these settings. Save this one as:"),
+        h("div", { class: "dlg-row" }, nameIn),
+        h("div", { class: "dlg-actions" },
+          h("button", { class: "btn", onclick: () => dlg.close() }, "Cancel"),
+          h("span", { class: "spacer" }),
+          canOverwrite ? h("button", { class: "btn danger", onclick: () => { result = { overwrite: true }; dlg.close(); } }, "Overwrite") : null,
+          h("button", { class: "btn primary", onclick: () => {
+            if (!nameIn.value.trim()) { nameIn.focus(); return; }
+            result = { situation: nameIn.value.trim() }; dlg.close();
+          } }, "Save as new")));
+      nameIn.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); dlg.querySelector(".btn.primary").click(); } });
+      dlg.addEventListener("close", () => { dlg.remove(); resolve(result); });
+      document.body.append(dlg);
+      dlg.showModal();
+      nameIn.select();
+    });
+  }
+
+  async function save(asNew) {
+    if (!ed.situation.trim()) {
+      const title = root.querySelector(".sp-title-in");
+      toast("Give the scenario a name first (the title at the top)");
+      if (title) { title.focus(); title.scrollIntoView({ behavior: "smooth", block: "center" }); title.classList.add("needs-value"); }
+      return;
+    }
+    histCommit();
+    const origEntry = !lib.readOnly && ed.orig ? lib.byPath.get(ed.orig) : null;
+    // Saving replaces the saved version: always ask first (and list added/removed moves).
+    if (!asNew && origEntry) {
+      const pick = await askSave(moveChanges(origEntry), true);
+      if (!pick) return;
+      if (pick.situation) { ed.situation = pick.situation; asNew = true; }
+    }
+    let { dirs, file, path } = target();
+    // "Save as new" with the same settings as a saved scenario: pick another name instead of overwriting.
+    if (asNew && !lib.readOnly && (path === ed.orig || lib.byPath.has(path))) {
+      const pick = await askSave([], false);
+      if (!pick) return;
+      ed.situation = pick.situation;
+      ({ dirs, file, path } = target());
+      if (path === ed.orig || lib.byPath.has(path)) { toast("That name is taken too, pick another"); return; }
+    }
     const orig = asNew ? null : ed.orig;
     const data = scenarioData(ed, dirs);
     if (lib.readOnly) { download(file, data); ed.dirty = false; return; }
@@ -3641,19 +4290,18 @@ function editorView() {
       ed.snapshot = snapshotOf(ed);
       await loadLibrary();
       toast(asNew ? "Saved as new scenario" : "Saved");
-      render();
+      ed.snapshot = snapshotOf(ed);
+      const want = scenarioHash(path);
+      if (location.hash !== want) { lastHash = want; location.hash = want; } else render();
     } catch (e) { toast(`Save failed: ${e.message}`); }
   }
 
   async function remove() {
     const entry = lib.byPath.get(ed.orig);
-    if (!entry || !confirm("Delete this scenario file?")) return;
+    if (!entry) return;
     try {
-      await deleteScenario(entry);
       ed.dirty = false;
-      await loadLibrary();
-      toast("Deleted");
-      location.hash = `#/c/${encodeURIComponent(ed.character)}`;
+      await deleteScenarioWithUndo(entry, () => { ed = null; location.hash = "#/"; });
     } catch (e) { toast(`Delete failed: ${e.message}`); }
   }
 
@@ -4150,8 +4798,8 @@ function editorView() {
     if (el) el.replaceWith(includedLine());
   }
 
-  matrixHost = h("div", { class: "card ed-matrix-card" });
-  resultsHost = h("div", { class: "card results" });
+  matrixHost = h("div");
+  resultsHost = h("div");
   refreshSuggestions();
 
   // ── the timing page: deep dive into delay options, then they're part of the scenario ──
@@ -4168,7 +4816,7 @@ function editorView() {
     const included = ed.timed.length ? includedLine() : null;
     root.append(
       h("div", { class: "sc-head timing-head" }, h("a", { class: "back", href: "#/edit" }, "‹ Back to scenario"),
-        h("h2", { class: "sc-title" }, "Timing · ", title), h("span", { class: "spacer" }), saveBtn),
+        h("h2", { class: "sc-title" }, "Timing · ", title), h("span", { class: "spacer" }), undoBtn, redoBtn, saveBtn),
       h("div", { class: "lab-moverow timing-options" }, h("span", { class: "label" }, "Delay options"), options),
       included,
       ed.timed.length ? timedHost : h("div", { class: "empty" }, "Pick a move that gets a delay: “+ Timed option” → your move or theirs."));
@@ -4177,72 +4825,1079 @@ function editorView() {
     return root;
   }
 
-  root.append(dlAtk, dlDfn, dlSit, dlFlag, ...header(), h("div", { class: "ed-body" }, matrixHost, resultsHost),
-    h("div", { class: "ed-actions" },
-      h("button", { class: "btn", onclick: makeBinary, title: "±1000 or more → ±1, everything else → 0" }, "Make binary"),
-      h("button", { class: "btn", title: "Deep dive into a delay option on its own page", onclick: openTimingPage },
-        ed.timed && ed.timed.length ? `Timing (${ed.timed.length})…` : "Timing…"),
-      h("span", { class: "spacer" }),
-      ed.orig && !lib.readOnly ? h("button", { class: "btn danger", onclick: remove }, "Delete") : null,
-      ed.orig && !lib.readOnly ? h("button", { class: "btn", onclick: () => save(true), title: "Keep the original and save these settings as another scenario" }, "Save as new") : null,
-      saveBtn));
+  root.className = "sp";
+  root.append(dlAtk, dlDfn, dlSit, header(), matrixHost, resultsHost);
   buildMatrix();
   refreshDirty();
   return root;
 }
 
+// ── redesign: shared bits ──────────────────────────────────────────────────
+
+const IC = {
+  folder: '<path d="M1.5 4.5v8h13v-6.5h-6.5l-1.5-1.5h-5z"/>',
+  folderOpen: '<path d="M1.5 12.5v-8h5l1.5 1.5h5.5v1.5"/><path d="M1.5 12.5l2-5h11.5l-2 5z"/>',
+  file: '<path d="M4 1.5h5.5l3 3v10h-8.5z"/><path d="M9.5 1.5v3h3"/>',
+  chevD: '<path d="M4.5 6.5l3.5 3.5 3.5-3.5"/>',
+  chevR: '<path d="M6.5 4.5l3.5 3.5-3.5 3.5"/>',
+  chevL: '<path d="M9.5 4.5l-3.5 3.5 3.5 3.5"/>',
+  arrowR: '<path d="M3 8h10M9 4l4 4-4 4"/>',
+  undo: '<path d="M5.5 3.5l-3 3 3 3"/><path d="M2.5 6.5h7a4 4 0 010 8h-3"/>',
+  redo: '<path d="M10.5 3.5l3 3-3 3"/><path d="M13.5 6.5h-7a4 4 0 000 8h3"/>',
+  clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5v3.5l2.5 1.5"/>',
+  bolt: '<path d="M9 1.5l-5 7.5h4l-1 5.5 5-7.5h-4z"/>',
+  grid: '<path d="M2 2h12v12h-12z"/><path d="M2 6h12M2 10h12M6 2v12M10 2v12"/>',
+  gear: '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>',
+  caret: '<path d="M4.5 6.5l3.5 3.5 3.5-3.5"/>',
+  sliders: '<path d="M2 4h7M12 4h2M2 12h3M8 12h6"/><circle cx="10.5" cy="4" r="1.5"/><circle cx="6.5" cy="12" r="1.5"/>',
+  search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3.5 3.5"/>',
+  note: '<path d="M3 3.5h10v7h-6l-3 2.5v-2.5h-1z"/>',
+};
+function icon(path, size = 15) {
+  const span = h("span", { class: "ic", style: { display: "inline-flex", flex: "none" } });
+  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  return span;
+}
+const BETA_TAG = () => h("span", { class: "beta" }, "beta");
+
+// One popover menu open at a time. items: [label, fn, cls] | "-" (separator) | a DOM node.
+let openMenu = null;
+function closeMenu() {
+  if (!openMenu) return;
+  openMenu.el.remove();
+  openMenu.onClose?.();
+  document.removeEventListener("mousedown", openMenu.outside, true);
+  document.removeEventListener("keydown", openMenu.key, true);
+  openMenu = null;
+}
+function menuEl(items) {
+  return h("div", { class: "menu-pop", onmousedown: (ev) => ev.stopPropagation() }, items.filter(Boolean).map((it) => {
+    if (it === "-") return h("div", { class: "sep" });
+    if (it instanceof Node) return it;
+    const [label, fn, cls] = it;
+    return h("div", { class: "mi" + (cls ? ` ${cls}` : ""), onclick: () => { closeMenu(); fn(); } }, label);
+  }));
+}
+function showMenu(el, host, onClose) {
+  closeMenu();
+  host.append(el);
+  const outside = (ev) => { if (!el.contains(ev.target)) { ev.stopPropagation(); closeMenu(); } };
+  const key = (ev) => { if (ev.key === "Escape") closeMenu(); };
+  openMenu = { el, outside, key, onClose };
+  setTimeout(() => { document.addEventListener("mousedown", outside, true); document.addEventListener("keydown", key, true); });
+}
+function openMenuAt(x, y, items) {
+  const el = menuEl(items);
+  el.style.position = "fixed";
+  showMenu(el, document.body);
+  const r = el.getBoundingClientRect();
+  el.style.left = `${Math.min(x, innerWidth - r.width - 8)}px`;
+  el.style.top = `${Math.min(y, innerHeight - r.height - 8)}px`;
+}
+// A trigger button that opens `items()` (built on each open) under itself.
+function menuButton(btn, items, align = "left") {
+  const wrap = h("span", { class: "dd" + (align === "right" ? " right" : "") });
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (openMenu && wrap.contains(openMenu.el)) { closeMenu(); return; }
+    wrap.classList.add("open");
+    showMenu(menuEl(items()), wrap, () => wrap.classList.remove("open"));
+  });
+  wrap.append(btn);
+  return wrap;
+}
+// E1 / D7: grey text with a caret; the menu lists the choices, the current one bold.
+function pickMenu(current, options, pick, align = "left") {
+  const label = options.find(([v]) => v === current)?.[1] ?? current;
+  return menuButton(h("button", null, label, icon(IC.caret, 11)),
+    () => options.map(([v, t]) => [t, () => pick(v), v === current ? "on" : ""]), align);
+}
+const mixMenu = (full, set) => pickMenu(full, [[false, "Simplified"], [true, "Full"]], set, "right");
+function switchEl(label, on, set) {
+  const el = h("span", { class: "sw" + (on ? " on" : ""), role: "switch", tabindex: 0, "aria-checked": String(on) }, h("i"), label);
+  const flip = () => { on = !on; el.classList.toggle("on", on); el.setAttribute("aria-checked", String(on)); set(on); };
+  el.addEventListener("click", flip);
+  el.addEventListener("keydown", (ev) => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); flip(); } });
+  return el;
+}
+const sectionHead = (title, ...right) => h("div", { class: "sec-head" }, h("span", { class: "sec-title" }, title), h("span", { class: "spacer" }), right);
+function rbars(title, list, kind, showZero) {
+  const rows = showZero ? list : list.filter(([, p]) => p > 0.005);
+  return h("div", { class: "rb" }, h("span", { class: "rb-title" }, title),
+    rows.map(([move, p]) => {
+      const zero = p <= 0.005;
+      return [h("span", { class: "rb-name" + (zero ? " is-zero" : ""), title: move }, move),
+        h("span", { class: "rb-track" + (zero ? " is-zero" : "") }, h("span", { class: `rb-fill ${kind}`, style: { width: `${zero ? 0 : Math.max(p * 100, 1.5)}%` } })),
+        h("span", { class: "rb-pct" + (zero ? " is-zero" : "") }, zero ? "–" : `${(p * 100).toFixed(1)}%`)];
+    }));
+}
+function plainDialog(title, body, actions, width = 560) {
+  const dlg = h("dialog", { class: "dlg", style: { width: `${width}px` } }, title ? h("h2", null, title) : null, body,
+    h("div", { class: "dlg-actions" }, actions(() => dlg.close())));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
+}
+
+// ── theme ──
+function applyTheme() {
+  const pref = lsGet("nashcalc:theme", "light");
+  const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  heatScale = dark ? 1.8 : 1;
+}
+applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { applyTheme(); if (lib.loaded) render(); });
+
+// ── recently deleted (kept 30 days in this browser) ──
+const TRASH_KEY = "nashcalc:trash";
+const TRASH_DAYS = 30;
+function trashList() {
+  const cut = Date.now() - TRASH_DAYS * 864e5;
+  return lsGet(TRASH_KEY, []).filter((t) => t.at > cut);
+}
+function trashAdd(entry) {
+  const list = trashList();
+  list.unshift({ id: newId("d"), at: Date.now(), dirs: entry.dirs, file: entry.file, data: entry.data,
+    label: `${entry.meta.character} · ${sitLabel(entry.meta)}${variantLabel(entry.meta) ? ` · ${variantLabel(entry.meta)}` : ""}` });
+  try { lsSet(TRASH_KEY, list.slice(0, 200)); } catch (e) { /* storage full: the Undo toast still works */ }
+  return list[0].id;
+}
+async function trashRestore(id) {
+  const list = trashList();
+  const t = list.find((x) => x.id === id);
+  if (!t) return;
+  const path = [...t.dirs, t.file].join("/");
+  if (lib.byPath.has(path) && !confirm("A scenario with the same settings exists now. Replace it with the deleted one?")) return;
+  await writeScenario(t.dirs, t.file, t.data);
+  lsSet(TRASH_KEY, list.filter((x) => x.id !== id));
+  await loadLibrary();
+  toast("Scenario restored");
+  render();
+}
+
+// ── sidebar: folder tree of scenarios, tools at the bottom ──
+
+const scenarioHash = (path) => `#/s/${encodeURIComponent(path)}`;
+// What tells files of one situation apart: Drink, Drive, opponent, vs characters, position.
+function variantLabel(m) {
+  return [m.drink === null || m.drink === undefined ? "" : `DL${m.drink}`, `Drive ${m.myDrive ? "on" : "off"}`,
+    m.opponent && m.opponent !== "Any" ? m.opponent : "", m.oppDrive ? "" : "opp. burnout",
+    m.vsChars.length ? `vs ${charsLabel(m.vsChars)}` : "", m.position !== POSITIONS[0] ? m.position : "", ...m.flags].filter(Boolean).join(" · ");
+}
+const currentChar = () => lsGet("nashcalc:lastChar", "") || (ed && ed.character) || characters()[0] || "Jamie";
+let treeQuery = "";
+const treeOpen = () => new Set(lsGet("nashcalc:tree", []));
+function treeToggle(key, open) {
+  const s = treeOpen();
+  if (open ?? !s.has(key)) s.add(key); else s.delete(key);
+  lsSet("nashcalc:tree", [...s]);
+}
+
+// The sidebar can be hidden; a small arrow at the top left brings it back.
+function setSideHidden(v) {
+  lsSet("nashcalc:sideHidden", v);
+  document.body.classList.toggle("side-hidden", v);
+  let btn = document.querySelector(".sb-open");
+  if (!btn) {
+    btn = h("button", { class: "sb-open", title: "Show sidebar (Ctrl+\\)", "aria-label": "Show sidebar", onclick: () => setSideHidden(false) }, icon(IC.chevR, 14));
+    document.body.append(btn);
+  }
+}
+document.addEventListener("keydown", (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "\\") { ev.preventDefault(); setSideHidden(!document.body.classList.contains("side-hidden")); }
+});
+function renderSide() {
+  if (!document.querySelector(".sb-open")) setSideHidden(lsGet("nashcalc:sideHidden", false));
+  const side = document.getElementById("side");
+  const appEl = side.parentElement;
+  appEl.classList.toggle("no-side", !lib.loaded);
+  if (!lib.loaded) { side.replaceChildren(); return; }
+  const r = route();
+  const activePath = (r.view === "scenario" || r.view === "lab") && ed ? ed.orig : null;
+  // the open scenario's folders are always open
+  if (activePath) {
+    const e = lib.byPath.get(activePath);
+    if (e) { treeToggle(e.meta.character, true); treeToggle(`${e.meta.character}|${e.meta.side}`, true); treeToggle(`${e.meta.character}|${e.meta.side}|${sitKey(e.meta)}`, true); }
+  }
+  const search = h("input", { placeholder: "Search scenarios", value: treeQuery, "aria-label": "Search scenarios" });
+  const tree = h("div", { class: "sb-tree" });
+  const row = (depth, kids, opts = {}) => h("div", {
+    class: "t" + (opts.sel ? " is-sel" : "") + (opts.cls ? ` ${opts.cls}` : ""),
+    style: { "padding-left": `${8 + depth * 16}px` }, onclick: opts.onclick, title: opts.title || null,
+  }, kids);
+  const folderRow = (depth, key, label, count, cls, forceOpen) => {
+    const open = forceOpen || treeOpen().has(key);
+    return [row(depth, [icon(open ? IC.chevD : IC.chevR, 12), icon(open ? IC.folderOpen : IC.folder), h("span", { class: "t-name" }, label),
+      count === undefined ? null : h("span", { class: "n" }, String(count))], { cls, onclick: () => { treeToggle(key); fill(); } }), open];
+  };
+  const leaf = (depth, e, label) => {
+    const a = analysisOf(e);
+    const ev = a ? a.full.ev : null;
+    const more = h("span", { class: "t-more", title: "More", onclick: (ev2) => {
+      ev2.stopPropagation();
+      el.classList.add("menu-open");
+      const m = menuEl([
+        ["Duplicate", () => openEditor(copyOf(e))],
+        ["Move to…", () => openMoveTo(e)],
+        e.meta.side === "Offense" || true ? [h("span", { style: { display: "inline-flex", gap: "6px", "align-items": "center" } }, "Timing lab ", BETA_TAG()), () => openLab(e)] : null,
+        "-",
+        lib.readOnly ? null : ["Delete", async () => {
+          try { await deleteScenarioWithUndo(e, () => { if (ed && ed.orig === e.path) { ed = null; location.hash = "#/"; } else render(); }); }
+          catch (err) { toast(`Could not delete: ${err.message}`); }
+        }, "danger"],
+      ]);
+      // floats over the page (the sidebar would cut it off)
+      const r = more.getBoundingClientRect();
+      m.style.position = "fixed";
+      showMenu(m, document.body, () => el.classList.remove("menu-open"));
+      const mr = m.getBoundingClientRect();
+      m.style.left = `${r.right + 6}px`;
+      m.style.top = `${Math.min(r.top - 6, innerHeight - mr.height - 8)}px`;
+    } }, "⋯");
+    const el = row(depth, [h("span", { class: "sp" }), icon(IC.file), h("span", { class: "t-name" }, label),
+      h("span", { class: "n ev" }, ev === null ? "–" : fmtEV(ev)), more],
+      { sel: e.path === activePath, title: `${sitLabel(e.meta)} · ${variantLabel(e.meta)}`, onclick: () => { location.hash = scenarioHash(e.path); } });
+    return el;
+  };
+  function fill() {
+    treeQuery = search.value;
+    const q = search.value.trim().toLowerCase();
+    const match = (e) => !q || `${e.meta.character} ${sitLabel(e.meta)} ${variantLabel(e.meta)}`.toLowerCase().includes(q);
+    const kids = [];
+    const chars = [...new Set([...characters(), ...(ed && ed.orig === null ? [] : [])])];
+    for (const c of chars) {
+      const mine = lib.entries.filter((e) => e.meta.character === c && match(e));
+      if (q && !mine.length) continue;
+      const [cRow, cOpen] = folderRow(0, c, c, undefined, "t-bold", !!q);
+      kids.push(cRow);
+      if (!cOpen) continue;
+      for (const sideName of ["Offense", "Defense"]) {
+        const list = mine.filter((e) => e.meta.side === sideName);
+        if (!list.length && q) continue;
+        const [sRow, sOpen] = folderRow(1, `${c}|${sideName}`, sideName, list.length, "t-mid", !!q);
+        kids.push(sRow);
+        if (!sOpen) continue;
+        const bySit = new Map();
+        for (const e of list) { const k = sitKey(e.meta); if (!bySit.has(k)) bySit.set(k, []); bySit.get(k).push(e); }
+        const keys = [...bySit.keys()].sort((x, y) => sitOrder(bySit.get(x)[0].meta, bySit.get(y)[0].meta));
+        for (const k of keys) {
+          const group = bySit.get(k).sort((x, y) => variantLabel(x.meta).localeCompare(variantLabel(y.meta), undefined, { numeric: true }));
+          const name = sitLabel(group[0].meta) || "Untitled";
+          if (group.length === 1) { kids.push(leaf(2, group[0], name)); continue; }
+          const [gRow, gOpen] = folderRow(2, `${c}|${sideName}|${k}`, name, group.length, "", !!q);
+          kids.push(gRow);
+          if (gOpen) for (const e of group) kids.push(leaf(3, e, variantLabel(e.meta) || "Default"));
+        }
+      }
+    }
+    if (!kids.length) kids.push(h("div", { class: "sb-empty" }, q ? "No match." : "No scenarios yet."));
+    tree.replaceChildren(...kids);
+  }
+  search.addEventListener("input", fill);
+  fill();
+  const tool = (key, ic, label, extra, onclick) => h("div", { class: "t" + (r.view === key || (key === "lab" && r.view === "timing") ? " is-sel" : ""), onclick }, icon(ic, 14), label, extra);
+  side.replaceChildren(
+    h("div", { class: "sb-top" }, h("a", { class: "sb-brand", href: "#/" }, "NashCalc"),
+      h("button", { class: "sb-collapse", title: "Hide sidebar (Ctrl+\\)", "aria-label": "Hide sidebar", onclick: () => setSideHidden(true) }, icon(IC.chevL, 14))),
+    h("label", { class: "sb-search" }, icon(IC.search, 13), search),
+    tree,
+    lib.readOnly ? null : h("div", { class: "sb-new", onclick: () => openEditor(newEditor({ character: currentChar(), side: "Offense" })) }, "+ New scenario"),
+    h("div", { class: "sb-tools" }, h("div", { class: "sb-label" }, "TOOLS"),
+      tool("combos", IC.bolt, "Combo library", null, () => { location.hash = "#/combos"; }),
+      tool("matchups", IC.grid, "Matchups", null, () => { location.hash = "#/matchups"; }),
+      tool("lab", IC.clock, "Timing lab ", BETA_TAG(), () => { location.hash = "#/timing"; }),
+      tool("settings", IC.gear, "Settings", null, () => { location.hash = "#/settings"; })));
+}
+
+function openLab(entry) {
+  if (!ed || ed.orig !== entry.path) {
+    if (ed && ed.dirty && !confirm("Discard unsaved changes?")) return;
+    ed = editorFromEntry(entry);
+  }
+  lastHash = "#/lab";
+  location.hash = "#/lab";
+}
+
+// Move a scenario file to another character / side.
+function openMoveTo(entry) {
+  const charSel = h("select", null, [...new Set([...ROSTER, ...characters()])].sort((a, b) => a.localeCompare(b)).map((c) => h("option", { value: c }, c)));
+  charSel.value = entry.meta.character;
+  const sideSel = h("select", null, h("option", { value: "Offense" }, "Offense"), h("option", { value: "Defense" }, "Defense"));
+  sideSel.value = entry.meta.side;
+  plainDialog(`Move “${sitLabel(entry.meta)}”`, h("div", { class: "fields" },
+    h("label", { class: "fld" }, "Character", charSel), h("label", { class: "fld" }, "Side", sideSel)),
+  (close) => [h("span", { class: "spacer" }), h("button", { class: "q", onclick: close }, "Cancel"),
+    h("button", { class: "b2", onclick: async () => {
+      const c = charSel.value, sd = sideSel.value;
+      if (c === entry.meta.character && sd === entry.meta.side) { close(); return; }
+      const dirs = [folderFromChar(c), sd.toLowerCase()];
+      const path = [...dirs, entry.file].join("/");
+      if (lib.byPath.has(path) && !confirm("A scenario with the same file name is already there. Replace it?")) return;
+      try {
+        const st = editorFromEntry(entry);
+        st.character = c; st.side = sd;
+        const max = DRINK_CHARS[c];
+        st.drink = max === undefined ? null : Math.min(st.drink ?? 0, max);
+        await writeScenario(dirs, entry.file, scenarioData(st, dirs));
+        await deleteScenario(entry);
+        await loadLibrary();
+        close();
+        toast(`Moved to ${c} · ${sd}`);
+        if (ed && ed.orig === entry.path) { ed = null; location.hash = scenarioHash(path); } else render();
+      } catch (e) { toast(`Could not move: ${e.message}`); }
+    } }, "Move")]);
+}
+
+// ── pages ──────────────────────────────────────────────────────────────────
+
+// Page title with the character as a quiet dropdown: "Jamie ▾ combos".
+function charTitle(character, suffix, go) {
+  const chars = [...new Set([...characters(), character, ...ROSTER])];
+  const list = [...characters(), ...ROSTER.filter((c) => !characters().includes(c))];
+  return h("div", { class: "page-title" },
+    menuButton(h("button", { class: "title-dd" }, character, icon(IC.caret, 14)),
+      () => [...new Set(list)].filter((c) => chars.includes(c)).map((c) => [c, () => go(c), c === character ? "on" : ""])),
+    h("span", null, suffix));
+}
+const pickChar = (c) => { lsSet("nashcalc:lastChar", c); render(); };
+
+// Combo library L7: one narrow column, grouped, numpad notation; a combo opens in a dialog.
+function combosPage() {
+  const character = currentChar();
+  const root = h("div", { class: "page combo-page" });
+  let q = "";
+  const search = h("label", { class: "small-search" }, icon(IC.search, 13), h("input", { placeholder: "Search combos", oninput: (ev) => { q = ev.target.value.toLowerCase(); fillList(); } }));
+  const list = h("div");
+  const usedIn = (c) => lib.entries.filter((e) => (e.data.payoffs || []).some((p) => p && typeof p === "object" && p.combo === c.id)).length;
+  function fillList() {
+    const all = (lib.combos[character] || []).filter((c) => !q || `${c.name || ""} ${c.route} ${c.group || ""} ${c.note || ""}`.toLowerCase().includes(q));
+    const groups = [...new Set(all.map((c) => c.group || ""))].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
+    const kids = [];
+    for (const g of groups) {
+      const items = all.filter((c) => (c.group || "") === g).sort((a, b) => (Number(b.dmg) || 0) - (Number(a.dmg) || 0));
+      kids.push(h("div", { class: "cl-group" }, h("div", { class: "cl-head" }, (g || (groups.length > 1 ? "Other" : "Combos")).toUpperCase()),
+        items.map((c) => h("div", { class: "cl-row", onclick: () => openComboDialog(character, { ...c }, usedIn(c), fillList) },
+          h("span", { class: "cl-name" }, c.name || c.route.replace(/\s*>\s*/g, " › ")),
+          c.drink === null || c.drink === undefined ? null : h("span", { class: "cl-dl" }, `DL${c.drink}`),
+          c.note ? h("span", { class: "cl-note", title: "Has a note" }, icon(IC.note, 13)) : null,
+          h("span", { class: "spacer" }), h("span", null, String(c.dmg))))));
+    }
+    if (!kids.length) kids.push(h("div", { class: "empty-main" }, q ? "No combo matches." : `No combos for ${character} yet.`));
+    if (!lib.readOnly) kids.push(h("button", { class: "q", style: { padding: "4px 0" }, onclick: () => openComboDialog(character, newComboDraft(), 0, fillList) }, "+ Combo"));
+    list.replaceChildren(...kids);
+  }
+  fillList();
+  root.append(charTitle(character, "combos", pickChar), h("div", { class: "cl" }, search, list));
+  return root;
+}
+
+// Type moves one after another: a numpad move (2mk, 236hk, j.hp, dr) is added as soon as its button is typed;
+// other names with Enter; Backspace in the empty field takes the last move back.
+function routeBuilder(character, moves) {
+  const listId = `rb-${Math.random().toString(36).slice(2, 8)}`;
+  const el = h("div", { class: "route-builder cd-route", onclick: (ev) => { if (ev.target === el) focus(); } });
+  const focus = () => el.querySelector(".route-input")?.focus();
+  const addPending = () => {
+    const input = el.querySelector(".route-input");
+    const v = input ? normalizeMove(input.value.replace(/[>›]/g, "").trim()) : "";
+    if (v) moves.push(v);
+    return !!v;
+  };
+  const draw = (doFocus) => {
+    const input = h("input", {
+      class: "route-input", list: listId, placeholder: moves.length ? "next move" : "type moves, e.g. 2mp 2hp 236hk",
+      oninput: (ev) => {
+        const v = ev.target.value.trim();
+        // one or more finished numpad moves (also typed fast or pasted, e.g. "2lp5lp" or "2mp 2hp 236hk")
+        const TOK = /(j\.)?[1-9]{0,4}(lp|mp|hp|lk|mk|hk|pp|kk)|dr/gi;
+        if (v && v.replace(TOK, "").replace(/[\s>›,]+/g, "") === "") {
+          for (const m of v.match(TOK)) moves.push(normalizeMove(m));
+          draw(true);
+        } else if (/[>›,]$/.test(ev.target.value) && addPending()) draw(true);
+      },
+      onkeydown: (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); if (addPending()) draw(true); }
+        else if (ev.key === "Backspace" && !ev.target.value && moves.length) { moves.pop(); draw(true); }
+      },
+    });
+    const kids = [h("datalist", { id: listId }, knownMoves([character], "own").map((m) => h("option", { value: m })))];
+    moves.forEach((m, k) => {
+      if (k) kids.push(h("span", { class: "route-sep" }, "›"));
+      kids.push(h("span", { class: "route-chip" }, m,
+        h("button", { class: "chip-x", title: "Remove", onclick: (ev) => { ev.stopPropagation(); moves.splice(k, 1); draw(); } }, "×")));
+    });
+    if (moves.length) kids.push(h("span", { class: "route-sep" }, "›"));
+    kids.push(input);
+    el.replaceChildren(...kids);
+    if (doFocus) input.focus();
+  };
+  draw();
+  return { el, moves, addPending, focus };
+}
+
+function openComboDialog(character, e, used, after) {
+  const isNew = !e.id;
+  const name = h("input", { class: "cd-name", value: e.name || "", placeholder: "Name" });
+  const dmg = h("input", { class: "num cd-dmg", inputMode: "numeric", value: String(e.dmg ?? ""), placeholder: "0" });
+  const rb = routeBuilder(character, routeMoves(e.route));
+  const route = rb.el;
+  const numIn = (v) => h("input", { class: "num", inputMode: "numeric", value: String(v || 0), style: { width: "44px" } });
+  const drive = numIn(e.drive), sup = numIn(e.sup);
+  const group = h("input", { class: "cd-plain", value: e.group || "", placeholder: "Group", list: "cd-groups" });
+  let hit = e.hit || "normal";
+  const hitDd = h("span");
+  const drawHit = () => hitDd.replaceChildren(pickMenu(hit, HIT_TYPES, (v) => { hit = v; drawHit(); }));
+  drawHit();
+  let drink = e.drink ?? null;
+  const drinkDd = h("span");
+  const drawDrink = () => drinkDd.replaceChildren(pickMenu(drink, [[null, "Any Drink"], ...[...Array((DRINK_CHARS[character] ?? -1) + 1).keys()].map((d) => [d, `DL${d}`])], (v) => { drink = v; drawDrink(); }));
+  if (DRINK_CHARS[character] !== undefined) drawDrink();
+  const note = h("textarea", { class: "cd-note", rows: 2, placeholder: "Add a note…", value: e.note || "" });
+  const autosize = (ta) => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight}px`; };
+  note.addEventListener("input", () => autosize(note));
+  async function done(close) {
+    rb.addPending();
+    const r = rb.moves.slice();
+    if (!r.length) { toast("Add the route first"); rb.focus(); return; }
+    const clean = {
+      id: e.id || newId("c"), character, route: r.join(" > "), name: name.value.trim(), dmg: num(dmg.value),
+      drive: Math.max(0, Number(drive.value) || 0), sup: Math.max(0, Number(sup.value) || 0), drink, hit, group: group.value.trim(),
+      note: note.value.trim(), family: drink === null ? null : e.family || newId("f"),
+    };
+    if (!clean.note) delete clean.note;
+    const listC = lib.combos[character] || (lib.combos[character] = []);
+    const k = listC.findIndex((x) => x.id === clean.id);
+    if (k >= 0) listC[k] = clean; else listC.push(clean);
+    await saveCombos(character);
+    close();
+    after(clean);
+  }
+  async function remove(close) {
+    const before = (lib.combos[character] || []).slice();
+    lib.combos[character] = before.filter((x) => x.id !== e.id);
+    await saveCombos(character);
+    close();
+    after();
+    toast("Combo deleted", { label: "Undo", fn: async () => { lib.combos[character] = before; await saveCombos(character); render(); } });
+  }
+  const dlg = plainDialog(null, h("div", { class: "cd" },
+    h("datalist", { id: "cd-groups" }, comboGroups(character).map((g) => h("option", { value: g }))),
+    h("div", { class: "cd-top" }, name, dmg),
+    route,
+    h("div", { class: "cd-facts" },
+      h("span", null, h("span", { class: "k" }, "Drive"), drive), h("span", null, h("span", { class: "k" }, "Super"), sup),
+      hitDd, drinkDd, group),
+    h("div", { class: "cd-notebox" }, icon(IC.note, 13), note)),
+  (close) => [
+    h("span", { class: "cd-used" }, isNew ? "" : `Used in ${used} scenario${used === 1 ? "" : "s"}`),
+    h("span", { class: "spacer" }),
+    !isNew && !lib.readOnly ? h("button", { class: "q", onclick: () => remove(close) }, "Delete") : null,
+    h("button", { class: "q", onclick: close }, "Cancel"),
+    h("button", { class: "b2", onclick: () => done(close) }, "Done")], 640);
+  setTimeout(() => { autosize(note); if (isNew) rb.focus(); });
+  return dlg;
+}
+
+// Matchups M3: tier bands, diverging bars around 50 %, a row opens its months.
+const MU_RANGES = [["1", "Latest month"], ["3", "Last 3 months"], ["6", "Last 6 months"], ["12", "Last 12 months"], ["all", "All months"]];
+function matchupsPage() {
+  const character = currentChar();
+  const key = `nashcalc:matchups:${character}`;
+  const st = { league: "", range: "6", ...lsGet(key, {}) };
+  const root = h("div", { class: "page" });
+  let opened = null;
+  function draw() {
+    const all = Object.values(lib.matchups.months || {});
+    const leagues = LEAGUES.filter((l) => all.some((m) => m.league === l));
+    if (!leagues.includes(st.league)) st.league = leagues[0] || "Master";
+    lsSet(key, st);
+    const months = all.filter((m) => m.league === st.league && m.chars[character]).sort((a, b) => a.month.localeCompare(b.month));
+    const used = st.range === "all" ? months : months.slice(-Number(st.range));
+    const rangeText = !used.length ? "" : used.length > 1 ? `${fmtMonth(used[0].month)} – ${fmtMonth(used.at(-1).month)}` : fmtMonth(used[0].month);
+    const filters = h("div", { class: "mu-filters" },
+      pickMenu(st.league, (leagues.length ? leagues : ["Master"]).map((l) => [l, l]), (v) => { st.league = v; draw(); }),
+      pickMenu(st.range, MU_RANGES, (v) => { st.range = v; draw(); }),
+      h("span", { class: "spacer" }), h("span", null, rangeText),
+      lib.readOnly ? null : h("button", { class: "q", style: { "margin-left": "4px" }, onclick: () => openMatchupImport(draw) }, "+ Import month"));
+    const body = [filters];
+    if (!used.length) {
+      body.push(h("div", { class: "empty-main" }, all.length ? `No ${character} data in ${st.league} yet.` : "No matchup data yet. Import a month from Buckler to start."));
+    } else {
+      const opps = [...new Set(used.flatMap((m) => Object.keys(m.chars[character].vs)))];
+      const rows = opps.map((o) => {
+        const series = used.map((m) => { const c = m.chars[character].vs[o]; return { m: m.month, v: c ? c.v : null, low: c ? c.low : false }; });
+        let sum = 0, wsum = 0;
+        for (const c of series) if (c.v !== null) { const w = c.low ? 0.5 : 1; sum += c.v * w; wsum += w; }
+        return { opp: o, avg: wsum ? sum / wsum : null, series, low: series.filter((c) => c.v !== null).every((c) => c.low) };
+      }).filter((r) => r.avg !== null).sort((a, b) => b.avg - a.avg);
+      const totals = used.map((m) => m.chars[character].total).filter((v) => v !== null);
+      const overall = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : null;
+      body.push(h("div", { class: "mu-overall" }, h("span", { class: "sec-title" }, "Overall"), h("span", { class: "spacer" }),
+        overall === null ? null : h("span", { class: "mu-overall-v " + (overall >= 50 ? "pos" : "neg") }, pct1(overall))));
+      const divBar = (v) => {
+        const half = 80, span = Math.min(half, (Math.abs(v - 50) / 6) * half);
+        return h("span", { class: "mu-bar" }, h("i", { class: "mid" }),
+          h("i", { class: "fill " + (v >= 50 ? "atk" : "dfn"), style: { left: `${v >= 50 ? half : half - span}px`, width: `${span}px` } }));
+      };
+      MU_TIERS.forEach(([min, label], k) => {
+        const items = rows.filter((r) => r.avg >= min && (k === 0 || r.avg < MU_TIERS[k - 1][0]));
+        if (!items.length) return;
+        body.push(h("div", { class: `mu-band mu-band-${k}` }, h("div", { class: "mu-band-label" }, label),
+          h("div", { class: "mu-band-rows" }, items.map((r) => {
+            const open = opened === r.opp;
+            return h("div", { class: "mu-r" + (open ? " is-open" : "") },
+              h("div", { class: "mu-line", onclick: () => { opened = open ? null : r.opp; draw(); } },
+                icon(open ? IC.chevD : IC.chevR, 12), h("span", { class: "mu-name" }, r.opp),
+                r.low ? h("span", { class: "mu-low", title: "Little data" }, "*") : null,
+                h("span", { class: "spacer" }), divBar(r.avg), h("span", { class: "mu-v" }, pct1(r.avg))),
+              open ? h("div", { class: "mu-months" }, muSpark(r.series),
+                h("span", { class: "mu-ms" }, r.series.map((c) => h("span", null, h("small", null, fmtMonth(c.m).split(" ")[0]), c.v === null ? "–" : c.v.toFixed(1))))) : null);
+          }))));
+      });
+    }
+    root.replaceChildren(charTitle(character, "matchups", pickChar), h("div", { class: "mu" }, body));
+  }
+  draw();
+  return root;
+}
+function muSpark(series) {
+  const span = h("span");
+  const pts = series.map((c, i) => [i, c.v]).filter(([, v]) => v !== null);
+  if (pts.length < 2) return span;
+  const w = 180, ht = 36, pad = 4, lo = 44, hi = 57;
+  const x = (i) => pad + (i * (w - 2 * pad)) / (series.length - 1);
+  const y = (v) => ht - 4 - ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (ht - 8);
+  span.innerHTML = `<svg width="${w}" height="${ht}" viewBox="0 0 ${w} ${ht}" aria-hidden="true"><line x1="0" x2="${w}" y1="${y(50).toFixed(1)}" y2="${y(50).toFixed(1)}" stroke="var(--border-strong)" stroke-dasharray="3 3"/>`
+    + `<polyline points="${pts.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--atk)" stroke-width="1.6"/>`
+    + pts.map(([i, v]) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="var(--bg)" stroke="var(--atk)" stroke-width="1.4"/>`).join("") + "</svg>";
+  return span;
+}
+
+// Settings: one page, short sections.
+function settingsPage() {
+  const sec = (title, rows) => h("div", null, h("div", { class: "set-sec-label" }, title),
+    rows.map(([k, v, c]) => h("div", { class: "set-row" }, h("span", { class: "k" }, k), h("span", { class: "v" }, v), c)));
+  const thr = h("input", { class: "num", inputMode: "decimal", value: String(threshold), style: { width: "48px" } });
+  thr.addEventListener("change", () => {
+    threshold = Math.max(0, Math.min(100, Number(String(thr.value).replace(",", ".")) || 0));
+    thr.value = String(threshold);
+    lsSet("nashcalc:thr", threshold);
+    analysisCache.clear();
+    renderSide();
+  });
+  const themeNow = lsGet("nashcalc:theme", "light");
+  const theme = h("span", { class: "seg-text" }, [["light", "Light"], ["dark", "Dark"], ["system", "System"]].map(([v, t]) =>
+    h("button", { class: "q" + (v === themeNow ? " on" : ""), onclick: () => { lsSet("nashcalc:theme", v); applyTheme(); render(); } }, t)));
+  const months = Object.values(lib.matchups.months || {}).sort((a, b) => a.month.localeCompare(b.month));
+  const muText = months.length ? `${fmtMonth(months[0].month)} – ${fmtMonth(months.at(-1).month)} · ${[...new Set(months.map((m) => m.league))].join(", ")}` : "Nothing imported yet";
+  const fdChars = ROSTER.filter((c) => frameData(c).length).length;
+  const trash = trashList();
+  return h("div", { class: "page" }, h("div", { class: "page-title" }, "Settings"),
+    sec("SOLVER", [["Simplification", "max. EV loss vs. the full equilibrium", h("span", null, thr, " %")]]),
+    sec("APPEARANCE", [["Theme", "", theme]]),
+    sec("FILES", [
+      ["Scenarios folder", lib.readOnly ? `${lib.name} (read-only)` : lib.name, h("button", { class: "q", onclick: pickFolder }, "Change")],
+      ["Recently deleted", trash.length ? `${trash.length} scenario${trash.length === 1 ? "" : "s"} · kept for ${TRASH_DAYS} days` : "Nothing deleted", h("button", { class: "q", onclick: () => { location.hash = "#/deleted"; } }, "Open")]]),
+    sec("DATA", [
+      ["Frame data", `${fdChars} characters · built-in sample plus your moves files`, h("button", { class: "q", onclick: () => toast("Importing frame data isn't connected yet") }, "Update")],
+      ["Matchups", muText, lib.readOnly ? null : h("button", { class: "q", onclick: () => openMatchupImport(render) }, "Import month")]]));
+}
+
+function deletedPage() {
+  const list = trashList();
+  const ago = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
+  return h("div", { class: "page" }, h("div", { class: "page-title" }, "Recently deleted"),
+    h("div", null, list.length ? list.map((t) => h("div", { class: "set-row" }, h("span", { class: "v", style: { color: "var(--text)" } }, t.label),
+      h("span", { class: "v", style: { flex: "none" } }, ago(t.at)),
+      lib.readOnly ? null : h("button", { class: "q", onclick: () => trashRestore(t.id).catch((e) => toast(`Could not restore: ${e.message}`)) }, "Restore")))
+      : h("div", { class: "empty-main" }, "Nothing deleted in the last 30 days.")));
+}
+
+// ── frame data ─────────────────────────────────────────────────────────────
+// Imported frame data is assumed to exist for every character; until the import is wired up, a small built-in
+// sample stands in, and moves from a character's moves.json come first.
+const fdMove = (name, type, x = {}) => ({ id: `fd:${name}`, name, type, s: 5, a: 3, r: 10, f: 0, inv0: 0, inv1: 0, ti0: 0, ti1: 0, out: 0, ...x });
+const FD_COMMON = [
+  fdMove("Throw", "throw", { s: 5, a: 3, r: 23 }),
+  fdMove("Back throw", "throw", { s: 5, a: 3, r: 23 }),
+  fdMove("Block", "block"),
+  fdMove("Shimmy", "walk", { out: 0 }),
+  fdMove("Backdash", "backdash", { f: 23, ti0: 1, ti1: 15, out: 8 }),
+  fdMove("5LP", "strike", { s: 4, a: 3, r: 7 }),
+  fdMove("2LK", "strike", { s: 5, a: 3, r: 10 }),
+  fdMove("5MP", "strike", { s: 5, a: 3, r: 13 }),
+  fdMove("2MK", "strike", { s: 8, a: 3, r: 17 }),
+  fdMove("Drive Rush 5MP", "strike", { s: 16, a: 3, r: 13 }),
+  fdMove("Drive Impact", "strike", { s: 26, a: 2, r: 35 }),
+  fdMove("Drive Reversal", "strike", { s: 20, a: 3, r: 26, inv0: 1, inv1: 22 }),
+];
+const FD_REVERSALS = {
+  Ryu: [["Shoryuken L", 4, 5], ["Shoryuken H", 6, 8], ["OD Shoryuken", 5, 9], ["SA1 Shinku Hadoken", 10, 10]],
+  Ken: [["Shoryuken L", 5, 5], ["OD Shoryuken", 5, 9], ["SA3 Shinryuken", 7, 10]],
+  Jamie: [["OD Bakkai", 7, 9], ["SA2 Getsuga Saiho", 8, 10]],
+  Luke: [["Rising Uppercut L", 5, 7], ["OD Rising Uppercut", 5, 9]],
+  Alex: [["OD Slash Elbow", 9, 10], ["SA1 Hyper Bomb", 1, 1]],
+};
+function frameData(c) {
+  const own = (lib.moves[c] || []).map((m) => ({ ...m }));
+  const rev = (FD_REVERSALS[c] || [["OD reversal", 5, 9], ["SA3", 7, 10]]).map(([n, s, inv]) => fdMove(n, "strike", { s, a: 8, r: 30, inv0: 1, inv1: inv }));
+  const seen = new Set(own.map((m) => norm(m.name)));
+  return [...own, ...[...FD_COMMON, ...rev].filter((m) => !seen.has(norm(m.name)))];
+}
+const fdGroup = (m) => (m.type === "throw" ? "Throws" : m.type !== "strike" ? "Movement" : /^(dr |drive )/i.test(m.name) ? "Drive"
+  : m.inv1 > 0 || /\b(od|sa\d)\b|\d{3}/i.test(m.name) ? "Specials" : "Normals");
+// Which of the opponent's real moves a column name stands for.
+function fdMatch(list, name) {
+  const n = norm(normalizeMove(name));
+  const exact = list.find((m) => norm(normalizeMove(m.name)) === n);
+  if (exact) return exact;
+  if (/^block/.test(n)) return list.find((m) => m.type === "block");
+  if (/^(tech|throwtech|throw)/.test(n)) return list.find((m) => m.type === "throw");
+  if (/backdash|^bd$/.test(n)) return list.find((m) => m.type === "backdash");
+  if (/(dp|shoryu|reversal|srk|invinc|uppercut)/.test(n)) {
+    const inv = list.filter((m) => m.type === "strike" && m.inv1 > 0);
+    return inv.find((m) => /^od\b/i.test(m.name)) || inv[0];
+  }
+  return null;
+}
+const fdText = (m) => (m.type === "strike" || m.type === "throw" ? `${m.s}f${m.inv1 > 0 ? ` · invincible ${m.inv0}–${m.inv1}` : ""}`
+  : m.type === "backdash" ? `${m.f}f` : m.type === "block" ? "blocks" : "walks back");
+
+// ── timing lab: one scenario, one of your moves tried late, against a picked opponent ──
+function labPage() {
+  const root = h("div", { class: "sp lab" });
+  const mine = ed.side === "Offense" ? "atk" : "dfn";
+  const other = mine === "atk" ? "dfn" : "atk";
+  if (!ed.lab) ed.lab = {};
+  const L = ed.lab;
+  if (L.opp === undefined) L.opp = ed.vsChars[0] || lsGet("nashcalc:labOpp", "") || "";
+  if (!L.map) L.map = {};
+  if (!L.pay) L.pay = {};
+  if (L.maxD === undefined) L.maxD = 6;
+  const myList = frameData(ed.character);
+  if (!L.move || !myList.some((m) => m.name === L.move)) L.move = (myList.find((m) => m.type === "throw") || myList[0]).name;
+  const title = [fmtFrames(ed.frames), ed.situation.trim() || "New scenario"].filter(Boolean).join(" ");
+  const back = () => { location.hash = ed.orig ? scenarioHash(ed.orig) : "#/edit"; };
+
+  function draw() {
+    const myMove = myList.find((m) => m.name === L.move);
+    const oppList = L.opp ? frameData(L.opp) : [];
+    const names = fixedNames(ed, other);
+    const ofName = (n) => (L.map[n] ? oppList.find((m) => m.id === L.map[n]) : fdMatch(oppList, n)) || null;
+    const T = { side: mine, move: { ...myMove }, adv: Math.max(0, Math.abs(ed.frames ?? 3)), maxD: L.maxD, against: {}, pay: {}, edits: {} };
+    for (const n of names) { const m = ofName(n); T.against[n] = m ? { move: { ...m } } : { fixed: true }; }
+    const F = fullMatrix(ed, cellValue);
+    // the scenario's values for one opposing option (attacker's view), and the tried move's own line if it is already in the matrix
+    const lineOf = (k) => (mine === "atk" ? F.M.map((r) => r[k]) : F.M[k] || []);
+    const ownIdx = (mine === "atk" ? ed.atk : ed.dfn).findIndex((x) => norm(normalizeMove(x)) === norm(myMove.name));
+    const baseCode = {};
+    const value = (n, k, code) => {
+      const key = `${n}|${code}`;
+      if (L.pay[key] !== undefined) return L.pay[key];
+      if (ownIdx >= 0 && baseCode[n] === code) return mine === "atk" ? F.M[ownIdx][k] : F.M[k][ownIdx];
+      const line = lineOf(k);
+      if (!line.length || /blocked$/.test(code) || code === "tech" || code === "nothing" || code === "trade") return 0;
+      return code.startsWith("a:") ? Math.max(...line) : Math.min(...line);
+    };
+    const ready = !!L.opp && names.every((n) => T.against[n].move);
+    const grid = []; // grid[x][k] = { v, code }
+    if (ready) {
+      names.forEach((n) => { baseCode[n] = timedResult(T, n, 0).o; });
+      for (let x = 0; x <= L.maxD; x++) grid.push(names.map((n, k) => { const code = timedResult(T, n, x).o; return { code, v: value(n, k, code) }; }));
+    }
+    // solve the scenario with every delay added
+    let played = [], evWith = null, evWithout = null;
+    const solved0 = solveGame(F.M);
+    evWithout = solved0 ? solved0.v : null;
+    if (ready) {
+      const M2 = F.M.map((r) => r.slice());
+      const extra = mine === "atk" ? F.dfn.length - names.length : F.atk.length - names.length;
+      for (const row of grid) {
+        const vec = [...row.map((c) => c.v), ...Array(Math.max(0, extra)).fill(0)];
+        if (mine === "atk") M2.push(vec); else M2.forEach((r, i) => r.push(vec[i] ?? 0));
+      }
+      const sol = solveGame(M2);
+      if (sol) {
+        evWith = sol.v;
+        const probs = mine === "atk" ? sol.p.slice(F.M.length) : sol.q.slice(F.M[0].length);
+        played = probs;
+      }
+    }
+
+    const moveDd = menuButton(h("button", { class: "lab-dd" }, L.move, icon(IC.caret, 12)), () => {
+      const groups = ["Throws", "Normals", "Drive", "Specials", "Movement"];
+      return groups.flatMap((g) => {
+        const items = myList.filter((m) => fdGroup(m) === g);
+        if (!items.length) return [];
+        return [h("div", { class: "menu-label" }, g.toUpperCase()),
+          ...items.map((m) => [h("span", { class: "mi-row" }, m.name, h("span", { class: "mi-sub" }, m.type === "strike" || m.type === "throw" ? `${m.s}f` : "")),
+            () => { L.move = m.name; draw(); }, m.name === L.move ? "on" : ""])];
+      });
+    });
+    const maxIn = h("input", { class: "num", inputMode: "numeric", value: String(L.maxD), style: { width: "36px", "text-align": "center" },
+      onchange: (ev) => { L.maxD = Math.max(1, Math.min(20, Number(ev.target.value) || 6)); draw(); } });
+    const oppDd = menuButton(h("button", { class: "lab-dd" + (L.opp ? "" : " is-empty") }, L.opp || "Pick a character", icon(IC.caret, 12)),
+      () => ROSTER.filter((c) => c !== ed.character || true).map((c) => [c, () => { L.opp = c; lsSet("nashcalc:labOpp", c); draw(); }, c === L.opp ? "on" : ""]), "right");
+    const trying = h("div", { class: "lab-try" }, h("b", null, "Try"), moveDd, h("span", { class: "muted" }, "up to"), maxIn,
+      h("span", { class: "muted" }, "frames late"), h("span", { class: "spacer" }), h("span", { class: "muted" }, "against"), oppDd);
+
+    const colHead = (n) => {
+      const m = L.opp ? ofName(n) : null;
+      const sub = L.opp ? menuButton(h("button", { class: "lab-map" + (m ? "" : " is-missing") }, m ? m.name : "pick their move", icon(IC.caret, 10)),
+        () => [h("div", { class: "menu-label plain" }, `${L.opp}’s answer for “${n}”`),
+          ...oppList.map((x) => [h("span", { class: "mi-row" }, x.name, h("span", { class: "mi-sub" }, fdText(x))), () => { L.map[n] = x.id; draw(); }, m && x.id === m.id ? "on" : ""])]) : null;
+      return h("th", null, h("div", null, n), sub);
+    };
+    const maxP = Math.max(0, ...played);
+    const table = h("table", { class: "pm lab-t" },
+      h("colgroup", null, h("col", { class: "c-head" }), names.map(() => h("col")), h("col", { style: { width: "90px" } })),
+      h("tr", null, h("th", { class: "corner" }, "Delay ↓", h("span", null, mine === "atk" ? "Defender →" : "Attacker →")), names.map(colHead),
+        h("th", { class: "corner", style: { "text-align": "right" } }, "played")),
+      [...Array(L.maxD + 1).keys()].map((x) => {
+        const p = played[x] || 0;
+        return h("tr", null, h("th", { class: "lab-rowh" + (p > 0.005 ? " is-used" : "") }, `${L.move} · ${x}f`),
+          names.map((n, k) => {
+            if (!ready) return h("td", { class: "lab-c is-empty" }, "–");
+            const c = grid[x][k];
+            const [am, dm] = mine === "atk" ? [myMove, T.against[n].move] : [T.against[n].move, myMove];
+            const label = outcomeLabel({ edits: {} }, c.code, am, dm, mine === "atk");
+            return h("td", { class: "lab-c", style: { background: heat(c.v, 0, 0.42) }, title: `${label} — click to change its value`,
+              onclick: (ev) => editOutcome(ev, n, c.code, label, c.v) }, String(Math.round(c.v)));
+          }),
+          h("td", { class: "lab-p" + (p > 0.005 ? " is-used" : "") }, p > 0.005 ? `${(p * 100).toFixed(0)}%` : "·"));
+      }));
+    const best = played.indexOf(maxP);
+    let foot;
+    if (!L.opp) foot = h("div", { class: "lab-foot muted" }, "Pick who you are up against to run it. Their frame data decides every cell.");
+    else if (!ready) foot = h("div", { class: "lab-foot muted" }, `Pick which of ${L.opp}’s moves stands for every column.`);
+    else if (maxP <= 0.005) foot = h("div", { class: "lab-foot" }, h("span", { class: "muted" }, "Expected value (attacker)"), h("span", { class: "spacer" }),
+      h("span", { class: "muted" }, `No delay of ${L.move} adds value · stays ${evWithout === null ? "–" : fmtEV(evWithout)}`));
+    else foot = h("div", { class: "lab-foot" }, h("span", { class: "muted" }, "Expected value (attacker)"), h("span", { class: "spacer" }),
+      h("span", { class: "muted" }, `without it ${evWithout === null ? "–" : fmtEV(evWithout)}`),
+      h("b", { class: "lab-ev " + (evWith >= evWithout ? "pos" : "neg") }, fmtEV(evWith)), h("span", { style: { width: "10px" } }),
+      h("button", { class: "b2", onclick: () => addRow(best) }, `Add ${L.move} · ${best}f`));
+
+    function addRow(x) {
+      const label = withTiming(L.move, x);
+      const vals = grid[x].map((c) => ({ v: Math.round(c.v) }));
+      histCommit();
+      if (mine === "atk") { ed.atk.push(label); ed.cells.push(vals); }
+      else { ed.dfn.push(label); ed.cells.forEach((r, i) => r.push(vals[i])); }
+      ed.dirty = true;
+      histCommit();
+      back();
+      setTimeout(() => toast(`Added ${label} from the timing lab`, { label: "Undo", fn: () => histGo(-1) }), 50);
+    }
+    function editOutcome(ev, n, code, label, v) {
+      const inp = h("input", { class: "num", inputMode: "decimal", value: String(Math.round(v)), style: { width: "80px" } });
+      const apply = () => { L.pay[`${n}|${code}`] = num(inp.value); closeMenu(); draw(); };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
+      openMenuAt(ev.clientX, ev.clientY, [h("div", { class: "menu-label plain", style: { "max-width": "260px", "white-space": "normal" } }, label),
+        h("div", { class: "mi-edit" }, inp, h("button", { class: "b2", onclick: apply }, "Set")),
+        h("div", { class: "menu-label plain" }, "Applies to every delay that ends like this."),
+        L.pay[`${n}|${code}`] !== undefined ? ["Back to the guess from the scenario", () => { delete L.pay[`${n}|${code}`]; draw(); }] : null]);
+      setTimeout(() => inp.select());
+    }
+
+    root.replaceChildren(
+      h("div", { class: "lab-crumb" }, h("a", { href: "#/timing" }, "Timing lab"), BETA_TAG(), h("span", null, "›"), h("span", null, `${ed.character} · ${(ed.orig && lib.byPath.get(ed.orig) ? variantLabel(lib.byPath.get(ed.orig).meta) : "") || ed.side}`)),
+      h("div", { class: "sp-head" }, h("span", { class: "sp-title" }, title),
+        h("span", { class: "spacer" }), h("button", { class: "q", onclick: back }, "Back to scenario")),
+      h("div", { class: "lab-body" }, h("div", null, trying, h("div", { class: "pm-wrap" }, table)), foot));
+  }
+  draw();
+  return root;
+}
+
 // ── routing ────────────────────────────────────────────────────────────────
 
+let saveFn = null;
 function route() {
   const hash = location.hash || "#/";
-  if (hash.startsWith("#/c/")) return { view: "hub", char: decodeURIComponent(hash.slice(4)) };
-  if (hash === "#/edit") return { view: "edit" };
+  if (hash.startsWith("#/s/")) return { view: "scenario", path: decodeURIComponent(hash.slice(4)) };
+  if (hash === "#/edit") return { view: "scenario", path: null };
+  if (hash === "#/lab") return { view: "lab" };
   if (hash === "#/timing") return { view: "timing" };
-  if (hash.startsWith("#/lab/")) return { view: "lab", char: decodeURIComponent(hash.slice(6)) };
+  if (hash === "#/combos") return { view: "combos" };
+  if (hash === "#/matchups") return { view: "matchups" };
+  if (hash === "#/settings") return { view: "settings" };
+  if (hash === "#/deleted") return { view: "deleted" };
+  if (hash.startsWith("#/c/")) return { view: "char", char: decodeURIComponent(hash.slice(4)) };
   return { view: "home" };
+}
+
+// Home: a search across everything, a tile for each workflow, then characters and recent scenarios as plain lines.
+const charHash = (c) => `#/c/${encodeURIComponent(c)}`;
+const TILE_PICS = {
+  matrix: () => {
+    const c = [["p", "", "n"], ["", "p", ""], ["n", "", "p"]];
+    const fill = (k) => k === "p" ? "color-mix(in srgb, var(--heat-pos) 22%, var(--heat-bg))" : k === "n" ? "color-mix(in srgb, var(--heat-neg) 20%, var(--heat-bg))" : "var(--surface)";
+    return `<svg width="118" height="82" viewBox="0 0 118 82">${c.map((r, i) => r.map((k, j) => `<rect x="${8 + j * 34}" y="${8 + i * 22}" width="32" height="20" rx="2" style="fill:${fill(k)};stroke:var(--border)"/>`).join("")).join("")}<polygon points="40,8 40,14 34,8" style="fill:var(--tri-me)"/></svg>`;
+  },
+  combo: () => {
+    const rows = [["5HP › Bakkai", "3 200"], ["2MP › Drive Rush", "2 650"], ["Throw › Oki", "1 200"]];
+    return `<svg width="150" height="82" viewBox="0 0 150 82" style="font-family:inherit">${rows.map(([n, d], k) => {
+      const y = 14 + k * 24;
+      return `<text x="8" y="${y + 8}" font-size="10.5" style="fill:var(--text)">${n}</text><text x="142" y="${y + 8}" text-anchor="end" font-size="10.5" style="fill:var(--muted)">${d}</text>` +
+        (k < 2 ? `<line x1="8" x2="142" y1="${y + 16}" y2="${y + 16}" style="stroke:var(--border)"/>` : "");
+    }).join("")}</svg>`;
+  },
+  matchups: () => {
+    const bands = [0, 1, 2, 3, 4].map((k) => `<rect x="8" y="${6 + k * 14}" width="120" height="13" class="mu-band-${k}" style="fill:var(--tier, var(--surface-2))"/>`).join("");
+    return `<svg width="136" height="82" viewBox="0 0 136 82">${bands}<polyline points="14,40 34,30 54,34 74,22 94,26 114,18" fill="none" style="stroke:var(--text)" stroke-width="1.4"/></svg>`;
+  },
+  lab: () => {
+    const t = [[22, 14, -18], [14, -8, -18], [-8, -18, -26]];
+    const fill = (v) => `color-mix(in srgb, var(--heat-${v > 0 ? "pos" : "neg"}) ${Math.abs(v)}%, var(--heat-bg))`;
+    return `<svg width="124" height="82" viewBox="0 0 124 82" style="font-family:inherit">${t.map((r, i) => r.map((v, j) => `<rect x="${30 + j * 28}" y="${8 + i * 22}" width="26" height="20" rx="2" style="fill:${fill(v)}"/>`).join("") + `<text x="22" y="${22 + i * 22}" text-anchor="end" font-size="10" style="fill:var(--muted)">+${i}f</text>`).join("")}</svg>`;
+  },
+};
+function homeMain() {
+  const evOf0 = (e) => { const a = analysisOf(e); return a ? a.full.ev : null; };
+  // search: scenarios, combos and characters in one list under the field
+  const input = h("input", { placeholder: "Search scenarios, combos, characters…", "aria-label": "Search" });
+  const results = h("div", { class: "hm-results", hidden: true });
+  let first = null;
+  const fillResults = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { results.hidden = true; first = null; return; }
+    const sc = lib.entries.filter((e) => `${sitLabel(e.meta)} ${e.meta.character} ${e.meta.side} ${variantLabel(e.meta)}`.toLowerCase().includes(q)).slice(0, 6);
+    const cb = Object.entries(lib.combos).flatMap(([c, list]) => (list || []).map((x) => ({ ...x, character: c })))
+      .filter((x) => `${x.name || ""} ${x.route} ${x.group || ""} ${x.character}`.toLowerCase().includes(q)).slice(0, 4);
+    const ch = [...new Set([...characters(), ...ROSTER])].filter((c) => c.toLowerCase().includes(q)).slice(0, 3);
+    const acts = [];
+    const item = (main, sub, right, go) => { acts.push(go); return h("div", { class: "mi", onclick: go }, h("span", { class: "mi-name" }, main), sub ? h("span", { class: "mi-sub" }, sub) : null, right ? h("span", { class: "mi-dmg" }, right) : null); };
+    const kids = [];
+    if (sc.length) kids.push(h("div", { class: "menu-label" }, "SCENARIOS"), ...sc.map((e) => { const v = evOf0(e); return item(sitLabel(e.meta) || "Untitled", `${e.meta.character} · ${variantLabel(e.meta)}`, v === null ? "" : fmtEV(v), () => { location.hash = scenarioHash(e.path); }); }));
+    if (cb.length) kids.push(h("div", { class: "menu-label" }, "COMBOS"), ...cb.map((x) => item(x.name || x.route.replace(/\s*>\s*/g, " › "), x.character, x.dmg ? String(x.dmg) : "", () => { lsSet("nashcalc:lastChar", x.character); location.hash = "#/combos"; })));
+    if (ch.length) kids.push(h("div", { class: "menu-label" }, "CHARACTERS"), ...ch.map((c) => item(c, "", "", () => { location.hash = charHash(c); })));
+    if (!kids.length) kids.push(h("div", { class: "menu-label plain" }, "Nothing matches."));
+    first = acts[0] || null;
+    results.replaceChildren(...kids);
+    results.hidden = false;
+  };
+  input.addEventListener("input", fillResults);
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && first) { ev.preventDefault(); first(); }
+    if (ev.key === "Escape") { input.value = ""; fillResults(); input.blur(); }
+  });
+  input.addEventListener("blur", () => setTimeout(() => { results.hidden = true; }, 150));
+  input.addEventListener("focus", fillResults);
+
+  const nCombos = Object.values(lib.combos).reduce((a, l) => a + (l || []).length, 0);
+  const nMonths = Object.keys(lib.matchups.months || {}).length;
+  const lastPath = lsGet("nashcalc:lastScenario", "");
+  const tile = (pic, title, text, meta, go) => {
+    const p = h("div", { class: "hm-pic" }); p.innerHTML = TILE_PICS[pic]();
+    return h("a", { class: "hm-tile", href: "#", onclick: (ev) => { ev.preventDefault(); go(); } }, p,
+      h("div", { class: "hm-title" }, title), h("div", { class: "hm-text" }, text),
+      h("div", { class: "hm-meta" }, h("span", null, meta), h("span", { class: "spacer" }), icon(IC.arrowR, 14)));
+  };
+  const tiles = h("div", { class: "hm-tiles" },
+    tile("matrix", "Solve a mixup", "Build a payoff matrix for a situation and get the best mix.", "New scenario",
+      () => openEditor(newEditor({ character: currentChar(), side: "Offense" }))),
+    tile("combo", "Combo library", "Routes, damage and Drive cost for every character.", `${nCombos} combo${nCombos === 1 ? "" : "s"}`, () => { location.hash = "#/combos"; }),
+    tile("matchups", "Matchups", "Win rates by rank from imported Buckler data.", nMonths ? `${nMonths} month${nMonths === 1 ? "" : "s"} imported` : "No data yet", () => { location.hash = "#/matchups"; }),
+    tile("lab", "Timing lab", "What happens if a move comes out late.", "beta", () => { location.hash = "#/timing"; }));
+  const chars = characters();
+  const recent = lsGet("nashcalc:recent", []).map((p) => lib.byPath.get(p)).filter(Boolean).slice(0, 5);
+  const line = (label, items) => h("div", { class: "hm-line" }, h("span", { class: "hm-line-label" }, label), ...items);
+  return h("div", { class: "hm" },
+    h("label", { class: "hm-search" }, icon(IC.search, 16), input, results),
+    tiles,
+    h("div", { class: "hm-lines" },
+      chars.length ? line("CHARACTERS", chars.map((c) => h("a", { href: charHash(c) }, c, h("span", { class: "hm-n" }, String(lib.entries.filter((e) => e.meta.character === c).length))))) : null,
+      recent.length ? line("RECENT", recent.map((e) => h("a", { href: scenarioHash(e.path), title: `${e.meta.character} · ${variantLabel(e.meta)}` }, sitLabel(e.meta) || "Untitled"))) : null));
+}
+
+// Timing lab start page: what the lab does, then pick the scenario to try it on.
+function timingPage() {
+  const root = h("div", { class: "page tl" });
+  const evOf = (e) => { const a = analysisOf(e); return a ? a.full.ev : null; };
+  const input = h("input", { placeholder: "Search scenarios", "aria-label": "Search scenarios" });
+  const list = h("div");
+  const recent = lsGet("nashcalc:recent", []).map((p) => lib.byPath.get(p)).filter(Boolean);
+  const row = (e, withChar = true) => {
+    const v = evOf(e);
+    return h("a", { class: "lp-row", href: "#", onclick: (ev) => { ev.preventDefault(); openLab(e); } },
+      h("span", null, sitLabel(e.meta) || "Untitled"), h("span", { class: "lp-sub" }, [withChar ? e.meta.character : "", e.meta.side, variantLabel(e.meta)].filter(Boolean).join(" · ")),
+      h("span", { class: "spacer" }), h("span", { class: "lp-ev" }, v === null ? "–" : fmtEV(v)));
+  };
+  function fill() {
+    const q = input.value.trim().toLowerCase();
+    const match = (e) => !q || `${sitLabel(e.meta)} ${e.meta.character} ${e.meta.side} ${variantLabel(e.meta)}`.toLowerCase().includes(q);
+    const kids = [];
+    const rec = recent.filter(match).slice(0, 4);
+    if (rec.length && !q) kids.push(h("div", { class: "set-sec-label" }, "RECENT"), ...rec.map((e) => row(e)));
+    for (const c of characters()) {
+      const mine = lib.entries.filter((e) => e.meta.character === c && match(e))
+        .sort((a, b) => (a.meta.side !== "Offense") - (b.meta.side !== "Offense") || sitOrder(a.meta, b.meta) || variantLabel(a.meta).localeCompare(variantLabel(b.meta), undefined, { numeric: true }));
+      if (mine.length) kids.push(h("div", { class: "set-sec-label tl-gap" }, c.toUpperCase()), ...mine.map((e) => row(e, false)));
+    }
+    if (!kids.length) kids.push(h("div", { class: "empty-main" }, q ? "No scenario matches." : "No scenarios yet."));
+    list.replaceChildren(...kids);
+  }
+  input.addEventListener("input", fill);
+  fill();
+  root.append(
+    h("div", { class: "page-title" }, "Timing lab", BETA_TAG()),
+    h("div", { class: "tl-intro" },
+      h("p", null, "Try one of your moves a few frames late in a scenario, against each of the opponent’s options. Every cell shows what that delay is worth, so you can see how much a late input costs."),
+      h("p", { class: "muted" }, "Pick a scenario to start. Nothing changes in the scenario unless you add the move to it.")),
+    h("div", null, h("label", { class: "small-search" }, icon(IC.search, 13), input), list));
+  return root;
+}
+
+// Character page: every situation by frame advantage, and a table of all scenarios you can sort.
+function charPage() {
+  const character = currentChar();
+  const st = { side: "All", sort: "ev", desc: true, ...lsGet("nashcalc:charView", {}) };
+  const root = h("div", { class: "page cp" });
+  const evOf = (e) => { const a = analysisOf(e); return a ? a.full.ev : null; };
+  const all = lib.entries.filter((e) => e.meta.character === character);
+  function draw() {
+    lsSet("nashcalc:charView", st);
+    const list = all.filter((e) => st.side === "All" || e.meta.side === st.side);
+    const nCombos = (lib.combos[character] || []).length;
+    const head = h("div", { class: "page-title" }, charTitle(character, "", (c) => { location.hash = charHash(c); }).firstChild,
+      h("span", { class: "cp-sub" }, `${all.length} scenario${all.length === 1 ? "" : "s"} · ${nCombos} combo${nCombos === 1 ? "" : "s"}`),
+      h("span", { class: "spacer" }),
+      lib.readOnly ? null : h("button", { class: "q", onclick: () => openEditor(newEditor({ character, side: st.side === "Defense" ? "Defense" : "Offense" })) }, "+ New scenario"));
+    const seg = h("div", { class: "cp-seg" }, ["All", "Offense", "Defense"].map((k) =>
+      h("button", { class: "q" + (st.side === k ? " on" : ""), onclick: () => { st.side = k; draw(); } }, k)));
+    if (!all.length) { root.replaceChildren(head, h("div", { class: "empty-main" }, `No ${character} scenarios yet.`)); return; }
+
+    // chart: one dot per situation (its first version), frames across, expected value up
+    const groups = new Map();
+    for (const e of list) { const k = `${e.meta.side}|${sitKey(e.meta)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+    const dots = [], noFrames = [];
+    for (const g of groups.values()) {
+      // the dot sits on the middle version; a thin line spans all versions
+      const vs = g.filter((x) => evOf(x) !== null).sort((a, b) => evOf(a) - evOf(b));
+      if (!vs.length) continue;
+      const e = vs[Math.floor((vs.length - 1) / 2)], v = evOf(e);
+      if (e.meta.frames === null || e.meta.frames === undefined) noFrames.push([e, v]); else dots.push([e, v, vs]);
+    }
+    const W = 880, H = 300, P = 40;
+    const fMax = Math.max(6, ...dots.map(([e]) => Math.abs(e.meta.frames)));
+    const evs = dots.flatMap(([, , g]) => g.map(evOf));
+    const vHi = Math.max(300, ...evs) * 1.15, vLo = Math.min(-300, ...evs) * 1.15;
+    const fx = (f) => P + ((f + fMax) / (2 * fMax)) * (W - 2 * P), fy = (v) => 24 + ((vHi - v) / (vHi - vLo)) * (H - 56);
+    let svgs = `<svg viewBox="0 0 ${W} ${H + 34}" width="100%" style="max-width:${W}px;font-family:inherit;font-size:12px;overflow:visible">`;
+    const step = fMax > 10 ? 4 : 2;
+    for (let f = -fMax - (-fMax % step); f <= fMax; f += step)
+      svgs += `<line x1="${fx(f)}" x2="${fx(f)}" y1="18" y2="${H - 8}" style="stroke:var(--border)"/><text x="${fx(f)}" y="${H + 12}" text-anchor="middle" style="fill:var(--muted)">${f > 0 ? "+" : ""}${String(f).replace("-", "−")}</text>`;
+    svgs += `<line x1="${P}" x2="${W - P}" y1="${fy(0)}" y2="${fy(0)}" style="stroke:var(--border-strong)"/>`;
+    svgs += `<text x="${P}" y="10" style="fill:var(--muted)">expected value</text><text x="${P}" y="${H + 30}" style="fill:var(--muted)">frame advantage</text>`;
+    dots.forEach(([e, v, g], k) => {
+      const x = fx(e.meta.frames), y = fy(v), left = x > W - 160;
+      const tx = left ? x - 11 : x + 11, anc = left ? "end" : "start";
+      const tip = `${sitLabel(e.meta)} · ${g.map((x2) => `${variantLabel(x2.meta) || "Default"} ${fmtEV(evOf(x2) ?? 0)}`).join(" · ")}`;
+      const lo = evOf(g[0]), hi = evOf(g[g.length - 1]);
+      const range = g.length > 1 ? `<line x1="${x}" x2="${x}" y1="${fy(hi)}" y2="${fy(lo)}" stroke-width="2" stroke-linecap="round" style="stroke:var(${v >= 0 ? "--atk" : "--dfn"});opacity:.45"/>` : "";
+      const valText = g.length > 1 ? `${fmtEV(lo)} to ${fmtEV(hi)}` : fmtEV(v);
+      svgs += `<g class="cp-dot" data-k="${k}"><title>${tip.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</title>${range}<circle cx="${x}" cy="${y}" r="12" fill="transparent"/>` +
+        `<circle cx="${x}" cy="${y}" r="6" style="fill:var(${v >= 0 ? "--atk" : "--dfn"})"/>` +
+        `<text x="${tx}" y="${y + 4}" text-anchor="${anc}" style="fill:var(--text)">${(e.meta.situation || "Untitled").replace(/&/g, "&amp;").replace(/</g, "&lt;")}${g.length > 1 ? ` <tspan style="fill:var(--muted)">· ${g.length}</tspan>` : ""}</text>` +
+        `<text x="${tx}" y="${y + 19}" text-anchor="${anc}" font-size="11" style="fill:var(--muted)">${valText}</text></g>`;
+    });
+    svgs += "</svg>";
+    const chart = h("div", { class: "cp-chart" }); chart.innerHTML = svgs;
+    chart.querySelectorAll(".cp-dot").forEach((el) => el.addEventListener("click", () => { location.hash = scenarioHash(dots[Number(el.dataset.k)][0].path); }));
+    const note = noFrames.length ? h("div", { class: "cp-note" }, `Without frames: ${noFrames.map(([e, v]) => `${e.meta.situation || "Untitled"} ${fmtEV(v)}`).join(" · ")}`) : null;
+
+    // table
+    const cols = [["sit", "Situation", "left"], ["ver", "Version", "left"], ["side", "Side", "left"], ["frames", "Frames", "right"], ["ev", "Expected value", "right"]];
+    const val = { sit: (e) => (e.meta.situation || "").toLowerCase(), ver: (e) => variantLabel(e.meta), side: (e) => e.meta.side,
+      frames: (e) => e.meta.frames ?? -999, ev: (e) => evOf(e) ?? -1e9 };
+    const rows = list.slice().sort((a, b) => {
+      const x = val[st.sort](a), y = val[st.sort](b);
+      const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+      return st.desc ? -c : c;
+    });
+    const table = h("table", { class: "cp-table" },
+      h("tr", null, cols.map(([k, label, a]) => h("th", { class: (st.sort === k ? "on " : "") + a, onclick: () => {
+        if (st.sort === k) st.desc = !st.desc; else { st.sort = k; st.desc = k === "ev" || k === "frames"; }
+        draw();
+      } }, h("span", null, label, st.sort === k ? icon(st.desc ? '<path d="M8 4v8M4.5 8.5L8 12l3.5-3.5"/>' : '<path d="M8 12V4M4.5 7.5L8 4l3.5 3.5"/>', 11) : null)))),
+      rows.map((e) => {
+        const v = evOf(e);
+        return h("tr", { class: ed && ed.orig === e.path ? "is-cur" : "", onclick: () => { location.hash = scenarioHash(e.path); } },
+          h("td", null, e.meta.situation || "Untitled"), h("td", { class: "muted" }, variantLabel(e.meta) || "Default"),
+          h("td", { class: "muted" }, e.meta.side), h("td", { class: "right muted" }, e.meta.frames === null || e.meta.frames === undefined ? "" : fmtFrames(e.meta.frames)),
+          h("td", { class: "right " + (v > 0 ? "pos" : v < 0 ? "neg" : "") }, v === null ? "–" : fmtEV(v)));
+      }));
+    root.replaceChildren(head, h("div", null, seg, dots.length ? chart : null, note), table);
+  }
+  draw();
+  return root;
 }
 
 function render() {
   const app = document.getElementById("app");
-  app.classList.toggle("wide", lib.loaded && route().view !== "home");
-  const focus = route().view === "hub" || route().view === "lab" ? route().char : (route().view === "edit" || route().view === "timing") && ed ? ed.character : null;
-  document.documentElement.style.setProperty("--you", focus ? accentOf(focus) : "var(--accent)");
-  renderBar();
-  if (!lib.loaded) { app.replaceChildren(connectView()); return; }
+  closeMenu();
+  saveFn = null;
+  if (!lib.loaded) { renderSide(); app.replaceChildren(connectView()); return; }
   const r = route();
+  if (r.view === "char") lsSet("nashcalc:lastChar", r.char);
   if (r.view === "home") {
-    const chars = characters();
-    if (chars.length) {
-      const last = lsGet("nashcalc:lastChar", "");
-      location.replace(`#/c/${encodeURIComponent(chars.includes(last) ? last : chars[0])}`);
-      return;
-    }
+    renderSide();
+    app.replaceChildren(homeMain());
+    return;
   }
-  if (r.view === "hub") app.replaceChildren(hubView(r.char));
-  else if (r.view === "lab") app.replaceChildren(labView(r.char));
-  else if (r.view === "edit") {
-    if (!ed) ed = newEditor();
+  if (r.view === "scenario") {
+    if (r.path) {
+      const entry = lib.byPath.get(r.path);
+      if (!entry) { lsSet("nashcalc:lastScenario", ""); location.replace("#/"); return; }
+      if (!ed || ed.orig !== r.path) ed = editorFromEntry(entry);
+      lsSet("nashcalc:lastScenario", r.path);
+      lsSet("nashcalc:recent", [r.path, ...lsGet("nashcalc:recent", []).filter((p) => p !== r.path)].slice(0, 6));
+    } else if (!ed || ed.orig) ed = newEditor({ character: currentChar() });
+    lsSet("nashcalc:lastChar", ed.character);
+    renderSide();
     app.replaceChildren(editorView());
-  } else if (r.view === "timing") {
-    if (!ed) { location.replace("#/"); return; }
-    app.replaceChildren(editorView());
-  } else app.replaceChildren(homeView());
-  renderBar(); // the view may have filled in defaults the bar shows
+  } else if (r.view === "lab") {
+    if (!ed) { location.replace("#/timing"); return; }
+    renderSide();
+    app.replaceChildren(labPage());
+  } else {
+    renderSide();
+    app.replaceChildren(r.view === "timing" ? timingPage() : r.view === "char" ? charPage() : r.view === "combos" ? combosPage() : r.view === "matchups" ? matchupsPage() : r.view === "settings" ? settingsPage() : deletedPage());
+  }
   window.scrollTo(0, 0);
 }
 
 let lastHash = location.hash;
-const inScenario = (hash) => hash === "#/edit" || hash === "#/timing";
+// Which scenario a page works on: leaving it with unsaved changes asks first (the timing lab belongs to its scenario).
+function scenarioOfHash(hash) {
+  if (hash.startsWith("#/s/")) return decodeURIComponent(hash.slice(4));
+  if (hash === "#/edit") return "(new)";
+  if (hash === "#/lab") return ed ? ed.orig || "(new)" : null;
+  return null;
+}
+const inScenario = (hash) => hash.startsWith("#/s/") || hash === "#/edit";
+document.addEventListener("keydown", (ev) => {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || !ed || document.querySelector("dialog[open]")) return;
+  const k = ev.key.toLowerCase();
+  if (k === "s" && saveFn) { ev.preventDefault(); document.activeElement?.blur?.(); saveFn(); return; }
+  if (!inScenario(location.hash)) return;
+  if (k === "z" && !ev.shiftKey) { ev.preventDefault(); histGo(-1); }
+  else if (k === "y" || (k === "z" && ev.shiftKey)) { ev.preventDefault(); histGo(1); }
+});
 window.addEventListener("hashchange", () => {
-  if (inScenario(lastHash) && !inScenario(location.hash) && ed && ed.dirty && !confirm("Discard unsaved changes?")) {
+  const from = scenarioOfHash(lastHash), to = scenarioOfHash(location.hash);
+  if (from && from !== to && ed && ed.dirty && !confirm("Discard unsaved changes?")) {
     history.replaceState(null, "", lastHash);
     return;
   }
+  if (from && from !== to && ed && ed.dirty) ed = null;
   lastHash = location.hash;
   render();
 });
 window.addEventListener("beforeunload", (ev) => {
-  if (inScenario(location.hash) && ed && ed.dirty) { ev.preventDefault(); ev.returnValue = ""; }
+  if (scenarioOfHash(location.hash) && ed && ed.dirty) { ev.preventDefault(); ev.returnValue = ""; }
 });
 
 (async function init() {
