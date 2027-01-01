@@ -3,10 +3,10 @@
 ## Was nashcalc ist
 Rechner für Nash-Gleichgewichte in Street Fighter 6: Aus einer Auszahlungsmatrix (eigene Moves gegen gegnerische) berechnet er die optimalen Häufigkeiten und den Erwartungswert (EV). Dazu kommen Combos, Matchups und Timing.
 
-- **Produkt ist `nashcalc.html`**: eine einzige Datei mit CSS, HTML und JavaScript, ohne Build und ohne JS-Bibliotheken. Extern geladen wird nur eine Google-Schrift.
-- **`src/` ist die alte Python-Version und bleibt unverändert.** Die `README.md` beschreibt noch diese alte Version.
+- **Produkt ist `public/index.html`**: eine einzige Datei mit CSS, HTML und JavaScript, ohne Build und ohne JS-Bibliotheken. Extern geladen wird nur eine Google-Schrift.
+- **`src/` ist die alte Python-Version und bleibt unverändert.** Die `README.md` beschreibt bis auf den Abschnitt zur Web-Version noch diese alte Version.
 
-## Aufbau von nashcalc.html
+## Aufbau von public/index.html
 Das HTML ist nur ein Gerüst (`#side`, `#app`, `#toast`), alles andere erzeugt das Skript. Die Abschnitte sind mit `// ── name ──` markiert, danach suchen:
 
 - `helpers`: DOM-Helfer `h()`, `lsGet`/`lsSet`, `toast`
@@ -33,7 +33,7 @@ Es gibt keinen Server und noch keinen Sync.
 - **localStorage** `nashcalc:*`: Einstellungen, Ansichtszustand und gelöschte Szenarien (`nashcalc:trash`, 30 Tage).
 
 ## Ziel
-Private Web-App für Handy und PC mit Sync, später auf Cloudflare Workers mit D1, hinter Cloudflare Access. Davon ist noch nichts gebaut.
+Private Web-App für Handy und PC mit Sync, später auf Cloudflare Workers mit D1, hinter Cloudflare Access. Vorbereitet ist nur die Auslieferung als statische Seite (`wrangler.jsonc`, nur der Ordner `public/`); Sync, D1 und Access sind noch nicht gebaut.
 
 ## Arbeitsweise
 - Ein Auftrag pro Branch. Branchnamen beginnen mit `claude/` oder `google/`.
@@ -41,5 +41,4 @@ Private Web-App für Handy und PC mit Sync, später auf Cloudflare Workers mit D
 - Kleine Änderungen, keine Umbauten ohne Auftrag.
 - Aussagen und Annahmen am Code prüfen, nicht raten.
 - Keine Schlüssel, Passwörter oder persönlichen Daten ins Repo.
-- Keine Co-Author-Zeile und kein KI-Hinweis in Commits und Pull Requests.
 - Pull Requests auf Deutsch: was geändert wurde, wie getestet wurde, was offen ist.

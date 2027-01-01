@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "nashcalc",
+  "compatibility_date": "2026-12-31",
+  // Rein statische Seite: ausgeliefert wird nur der Ordner public, es gibt kein Worker-Skript.
+  "assets": {
+    "directory": "./public"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}

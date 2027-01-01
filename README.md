@@ -2,6 +2,13 @@
 
 A graphical user interface (GUI) tool built with Python to calculate Nash Equilibria and related game theory strategies for fighting games.
 
+## Web version (local testing)
+The web version is a single static page, `public/index.html`. With Node.js 22 or newer installed, run this in the repository root:
+```
+npx wrangler dev
+```
+Then open http://localhost:8787. No build step and no Cloudflare login are needed. Only the `public` folder is served.
+
 ## Prerequisites
 - Python 3 (with Tkinter, included in standard installers)
 - numpy>=1.24.0
