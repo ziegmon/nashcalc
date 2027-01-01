@@ -9,3 +9,7 @@ env/
 
 # Saved scenario files (optional)
 *.json
+
+# Wrangler (local state)
+.wrangler/
+node_modules/
