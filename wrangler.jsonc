@@ -7,5 +7,7 @@
     "directory": "./public"
   },
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": true,
+  // Cloudflare verlangt diesen Block für Vorschauen von Pull Requests, er darf leer sein.
+  "previews": {}
 }
