@@ -1056,6 +1056,51 @@ body.side-hidden main#app { padding-left: 48px; }
 .lab-ev.pos { color: var(--pos); } .lab-ev.neg { color: var(--neg); }
 .toast { background: var(--text) !important; color: var(--bg) !important; }
 .toast .toast-btn { color: inherit; text-decoration: underline; }
+/* ── phone: the sidebar is a drawer over the page, content uses the full width ── */
+@media (max-width: 760px) {
+  .app, body.side-hidden .app { grid-template-columns: minmax(0, 1fr); }
+  #side { position: fixed; left: 0; top: 0; z-index: 35; width: min(300px, 84vw); height: 100vh; height: 100dvh; box-shadow: var(--shadow); }
+  .app:not(.no-side) ~ .sb-back { position: fixed; inset: 0; z-index: 34; background: rgb(0 0 0 / .35); }
+  body.side-hidden .app ~ .sb-back { display: none; }
+  .sb-open { left: 10px; top: 10px; background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
+  .sb-open, .sb-collapse { width: 38px; height: 38px; align-items: center; justify-content: center; }
+  body .app.no-side ~ .sb-open { display: none; }
+  #side .t { padding-top: 8px; padding-bottom: 8px; }
+  main#app, main#app.wide, body.side-hidden main#app { padding: 62px 16px 80px; }
+  .app.no-side main#app { padding-top: 24px; }
+  /* 16px keeps iOS from zooming in when a field gets focus */
+  .sb-search input, .hm-search input, .small-search input, .pm td.cell input, .pm .mv { font-size: 16px; }
+  .hm { padding-top: 0; }
+  .hm-search kbd { display: none; }
+  .hm-tile { padding: 12px; min-height: 0; }
+  .page-title, .sec-head, .lab-try, .lab-foot, .mu-filters { flex-wrap: wrap; }
+  .sp-head { flex-wrap: wrap; }
+  .sp-head .spacer { display: none; }
+  .sp-head .unsaved { min-width: 0; margin-left: auto; }
+  .sp-head .save-grp { margin-left: auto; }
+  .save-grp .b2 { min-width: 0; }
+  .b2 kbd { display: none; }
+  .sp-title-in { flex: 1 0 100%; max-width: none; min-width: 0; margin-left: 0; }
+  /* matrix: readable columns, scrolls sideways, move names stay in view */
+  table.pm { table-layout: auto; }
+  .pm td.cell, .pm thead th { min-width: 84px; }
+  .pm tr > th:first-child { position: sticky; left: -1px; z-index: 2; min-width: 104px; box-shadow: 1px 0 0 var(--border-strong); }
+  .pm th.corner { padding: 8px 10px; }
+  .pm .mv-wrap { padding: 0 10px; }
+  .pm td.cell input { padding: 14px 10px; }
+  .results-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .cp-chart { overflow-x: auto; }
+  .cp-chart svg { min-width: 620px; }
+  .cp-table { display: block; overflow-x: auto; }
+  .cp-table th, .cp-table td { padding-right: 14px; }
+  .mu-band { flex-direction: column; }
+  .mu-band-label { width: auto; padding-bottom: 2px; }
+  .mu-line { padding-left: 14px; }
+  .set-row { flex-wrap: wrap; }
+  .set-row .k { width: 110px; }
+  dialog.dlg { padding: 18px 16px; }
+  .cd-name { min-width: 0; margin-left: 0; }
+}
 </style>
 </head>
 <body>
@@ -4996,20 +5041,25 @@ function treeToggle(key, open) {
 }
 
 // The sidebar can be hidden; a small arrow at the top left brings it back.
+// On a phone it is a drawer: closed at first, and that is not remembered.
+const narrow = matchMedia("(max-width: 760px)");
+const sideStart = () => setSideHidden(narrow.matches || lsGet("nashcalc:sideHidden", false));
+const closeDrawer = () => { if (narrow.matches) setSideHidden(true); };
+narrow.addEventListener("change", sideStart);
 function setSideHidden(v) {
-  lsSet("nashcalc:sideHidden", v);
+  if (!narrow.matches) lsSet("nashcalc:sideHidden", v);
   document.body.classList.toggle("side-hidden", v);
   let btn = document.querySelector(".sb-open");
   if (!btn) {
     btn = h("button", { class: "sb-open", title: "Show sidebar (Ctrl+\\)", "aria-label": "Show sidebar", onclick: () => setSideHidden(false) }, icon(IC.chevR, 14));
-    document.body.append(btn);
+    document.body.append(btn, h("div", { class: "sb-back", onclick: closeDrawer }));
   }
 }
 document.addEventListener("keydown", (ev) => {
   if ((ev.ctrlKey || ev.metaKey) && ev.key === "\\") { ev.preventDefault(); setSideHidden(!document.body.classList.contains("side-hidden")); }
 });
 function renderSide() {
-  if (!document.querySelector(".sb-open")) setSideHidden(lsGet("nashcalc:sideHidden", false));
+  if (!document.querySelector(".sb-open")) sideStart();
   const side = document.getElementById("side");
   const appEl = side.parentElement;
   appEl.classList.toggle("no-side", !lib.loaded);
@@ -5058,7 +5108,7 @@ function renderSide() {
     } }, "⋯");
     const el = row(depth, [h("span", { class: "sp" }), icon(IC.file), h("span", { class: "t-name" }, label),
       h("span", { class: "n ev" }, ev === null ? "–" : fmtEV(ev)), more],
-      { sel: e.path === activePath, title: `${sitLabel(e.meta)} · ${variantLabel(e.meta)}`, onclick: () => { location.hash = scenarioHash(e.path); } });
+      { sel: e.path === activePath, title: `${sitLabel(e.meta)} · ${variantLabel(e.meta)}`, onclick: () => { closeDrawer(); location.hash = scenarioHash(e.path); } });
     return el;
   };
   function fill() {
@@ -5097,7 +5147,7 @@ function renderSide() {
   }
   search.addEventListener("input", fill);
   fill();
-  const tool = (key, ic, label, extra, onclick) => h("div", { class: "t" + (r.view === key || (key === "lab" && r.view === "timing") ? " is-sel" : ""), onclick }, icon(ic, 14), label, extra);
+  const tool = (key, ic, label, extra, onclick) => h("div", { class: "t" + (r.view === key || (key === "lab" && r.view === "timing") ? " is-sel" : ""), onclick: () => { closeDrawer(); onclick(); } }, icon(ic, 14), label, extra);
   side.replaceChildren(
     h("div", { class: "sb-top" }, h("a", { class: "sb-brand", href: "#/" }, "NashCalc"),
       h("button", { class: "sb-collapse", title: "Hide sidebar (Ctrl+\\)", "aria-label": "Hide sidebar", onclick: () => setSideHidden(true) }, icon(IC.chevL, 14))),
@@ -5838,6 +5888,7 @@ function charPage() {
 function render() {
   const app = document.getElementById("app");
   closeMenu();
+  closeDrawer();
   saveFn = null;
   if (!lib.loaded) { renderSide(); app.replaceChildren(connectView()); return; }
   const r = route();
