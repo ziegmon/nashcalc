@@ -15,8 +15,7 @@ const pcBrowser = await chromium.launch(), phoneBrowser = await chromium.launch(
 const problems = [];
 
 async function device(browser, options) {
-  const context = await browser.newContext({ ...options, acceptDownloads: true });
-  await context.route(/fonts\.g/, (r) => r.abort());
+  const context = await browser.newContext({ ...options, acceptDownloads: true, serviceWorkers: "block" }); // den Service Worker prüft pwa.js
   return { context, page: await open(context, "/login", true) };
 }
 async function open(context, path = "/", login = false) {
@@ -207,11 +206,10 @@ step("Anmeldung abgelaufen: nichts geht verloren, nach neuem Login geht es weite
   await phone.context.clearCookies();
   await setPayoff(phone.page, "Testlage", "444");
   await until(phone.page, () => document.querySelector(".sync-float").textContent === "Sign in to sync · 1 pending", null, "Hinweis zum Anmelden");
-  const [tab] = await Promise.all([phone.context.waitForEvent("page"), phone.page.click(".sync-float")]);
-  await tab.waitForSelector("#password");
-  await signIn(tab);
-  await synced(tab);
-  await tab.close();
+  await phone.page.click(".sync-float");
+  await phone.page.fill("dialog[open] input[type=password]", server.password);
+  await phone.page.click("dialog[open] button[type=submit]");
+  await synced(phone.page);
   await syncNow(phone.page); await syncNow(pc.page);
   assert.equal(await payoff(pc.page, "Testlage"), "444");
 });

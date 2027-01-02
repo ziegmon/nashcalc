@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "e2e": "node e2e/sync.js",
+    "e2e": "node e2e/sync.js && node e2e/pwa.js",
     "cpu": "node e2e/cpu.js"
   }
 }

@@ -2,12 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NashCalc</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NashCalc">
+<!-- use-credentials: the manifest needs the login cookie too -->
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <style>
+/* IBM Plex Sans, license in /fonts/OFL.txt. The service worker keeps these files: a changed file needs a new name. */
+@font-face {
+  font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url(/fonts/ibm-plex-sans-latin-ext-6.0.3.woff2) format("woff2");
+  unicode-range: U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC, U+1FA-1FF, U+218-21B, U+237, U+259, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+306-309, U+30B-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A4, U+20A6, U+20A8-20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF, U+2113;
+}
+@font-face {
+  font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url(/fonts/ibm-plex-sans-latin-6.0.3.woff2) format("woff2");
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2010-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
+  /* notch, status bar and home indicator; 0 everywhere else */
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
   --bg: #fafaf9; --surface: #ffffff; --surface-2: #f1f1ef; --border: #e7e7e4; --border-strong: #d4d4d0;
   --text: #18181b; --muted: #71717a; --faint: #a1a1aa;
   --accent: #18181b; --on-accent: #ffffff;
@@ -387,7 +406,7 @@ dialog.dlg::backdrop { background: rgb(0 0 0 / .35); }
 .dlg-actions { display: flex; gap: 10px; justify-content: flex-end; }
 .dlg-actions .spacer { flex: 1; }
 .toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
+  position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%) translateY(20px); opacity: 0;
   background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px;
   transition: opacity .2s ease, transform .2s ease; pointer-events: none; z-index: 20;
 }
@@ -715,11 +734,12 @@ dialog.dlg { border-radius: 10px; }
 }
 body { font: 13px/1.45 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; background: var(--bg); }
 .bar[hidden] { display: none; }
-.app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+.app { display: grid; grid-template-columns: calc(270px + var(--safe-l)) minmax(0, 1fr); min-height: 100vh; }
 .app.no-side { grid-template-columns: 1fr; }
 .app.no-side #side { display: none; }
-main#app, main#app.wide { max-width: none; margin: 0; padding: 24px 32px 96px; min-width: 0; }
-#side { position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--side); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+main#app, main#app.wide { max-width: none; margin: 0; min-width: 0; padding: calc(24px + var(--safe-t)) calc(32px + var(--safe-r)) calc(96px + var(--safe-b)) 32px; }
+.app.no-side main#app { padding-left: calc(32px + var(--safe-l)); }
+#side { position: sticky; top: 0; height: 100vh; height: 100dvh; padding: var(--safe-t) 0 var(--safe-b) var(--safe-l); overflow: auto; background: var(--side); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
 .sb-brand { padding: 16px 18px 10px; font-weight: 600; letter-spacing: .02em; text-decoration: none; }
 .sb-search { display: flex; align-items: center; gap: 7px; margin: 0 16px 10px; padding: 7px 10px; border-radius: 6px; background: var(--surface-2); color: var(--muted); box-shadow: 0 0 0 1px transparent; transition: background .12s, box-shadow .12s; }
 .sb-search:focus-within { background: var(--surface); box-shadow: 0 0 0 1px var(--text); }
@@ -751,10 +771,14 @@ main#app, main#app.wide { max-width: none; margin: 0; padding: 24px 32px 96px; m
 .sync-st i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
 .sync-st[data-state=ok] i { background: var(--pos); } .sync-st[data-state=warn] i { background: #c98a1b; } .sync-st[data-state=err] i { background: var(--neg); }
 .sb-tools .sync-st { padding: 8px 18px 4px; }
-.sync-float { display: none; position: fixed; right: 12px; bottom: 10px; z-index: 30; background: var(--bg); border-radius: 6px; }
+.sync-float { display: none; position: fixed; right: calc(12px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); z-index: 30; background: var(--bg); border-radius: 6px; }
 body.side-hidden .sync-float { display: inline-flex; }
 .imp-list { max-height: 24vh; overflow: auto; margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
 .sb-tools .t:hover, .sb-tools .t.is-sel { color: var(--text); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.sign-in label { display: block; margin-bottom: 6px; }
+.sign-in .inp { font-size: 16px; }
+.sign-in-error { min-height: 20px; margin: 8px 0; color: var(--neg); }
 .logout { margin: 0; } .sb-tools .logout { padding: 4px 10px 0; }
 .beta { font-size: 10px; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 6px; color: var(--muted); font-weight: 400; line-height: 1.5; }
 .menu-pop { position: absolute; z-index: 40; min-width: 190px; padding: 6px 0; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; font-weight: 400; color: var(--text); }
@@ -847,7 +871,12 @@ table.pm { border-collapse: collapse; width: 100%; table-layout: fixed; border-s
 .sp-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
 .sp-note .link { color: var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; margin-left: 6px; }
 /* dialogs and generic bits in the new look */
-dialog.dlg { border: 0; box-shadow: var(--shadow); border-radius: 10px; padding: 24px 28px; }
+dialog.dlg {
+  border: 0; box-shadow: var(--shadow); border-radius: 10px; padding: 24px 28px;
+  /* centred between the safe areas */
+  inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  max-width: calc(100vw - 32px - var(--safe-l) - var(--safe-r)); max-height: calc(100dvh - 32px - var(--safe-t) - var(--safe-b));
+}
 dialog.dlg::backdrop { background: rgb(29 29 27 / .18); }
 :root[data-theme="dark"] dialog.dlg::backdrop { background: rgb(0 0 0 / .5); }
 .dlg h2 { font-size: 18px; font-weight: 600; }
@@ -868,11 +897,11 @@ dialog.dlg::backdrop { background: rgb(29 29 27 / .18); }
 .sb-top .sb-brand { flex: 1; }
 .sb-collapse, .sb-open { appearance: none; border: 0; background: none; color: var(--faint); padding: 4px; border-radius: 6px; cursor: pointer; display: inline-flex; }
 .sb-collapse:hover, .sb-open:hover { color: var(--text); background: var(--surface-2); }
-.sb-open { display: none; position: fixed; left: 8px; top: 16px; z-index: 30; }
+.sb-open { display: none; position: fixed; left: calc(8px + var(--safe-l)); top: calc(16px + var(--safe-t)); z-index: 30; }
 body.side-hidden .sb-open { display: inline-flex; }
 body.side-hidden .app { grid-template-columns: minmax(0, 1fr); }
 body.side-hidden #side { display: none; }
-body.side-hidden main#app { padding-left: 48px; }
+body.side-hidden main#app { padding-left: calc(48px + var(--safe-l)); }
 .hm { max-width: 1080px; display: flex; flex-direction: column; gap: 26px; padding-top: 40px; }
 .hm-search { position: relative; max-width: 720px; display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 10px; background: var(--surface-2); color: var(--muted); box-shadow: 0 0 0 1px transparent; transition: background .12s, box-shadow .12s; }
 .hm-search:focus-within { background: var(--surface); box-shadow: 0 0 0 1px var(--text); }
@@ -1064,16 +1093,16 @@ body.side-hidden main#app { padding-left: 48px; }
 /* ── phone: the sidebar is a drawer over the page, content uses the full width ── */
 @media (max-width: 760px) {
   .app, body.side-hidden .app { grid-template-columns: minmax(0, 1fr); }
-  #side { position: fixed; left: 0; top: 0; z-index: 35; width: min(300px, 84vw); height: 100vh; height: 100dvh; box-shadow: var(--shadow); }
+  #side { position: fixed; left: 0; top: 0; z-index: 35; width: calc(min(300px, 84vw) + var(--safe-l)); box-shadow: var(--shadow); }
   .app:not(.no-side) ~ .sb-back { position: fixed; inset: 0; z-index: 34; background: rgb(0 0 0 / .35); }
   body.side-hidden .app ~ .sb-back { display: none; }
-  .sb-open { left: 10px; top: 10px; background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
+  .sb-open { left: calc(10px + var(--safe-l)); top: calc(10px + var(--safe-t)); background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
   .sb-open, .sb-collapse { width: 38px; height: 38px; align-items: center; justify-content: center; }
-  .sync-float { left: 54px; right: auto; top: 10px; bottom: auto; min-height: 38px; }
+  .sync-float { left: calc(54px + var(--safe-l)); right: auto; top: calc(10px + var(--safe-t)); bottom: auto; min-height: 38px; }
   body .app.no-side ~ .sb-open { display: none; }
   #side .t { padding-top: 8px; padding-bottom: 8px; }
-  main#app, main#app.wide, body.side-hidden main#app { padding: 62px 16px 80px; }
-  .app.no-side main#app { padding-top: 24px; }
+  main#app, main#app.wide, body.side-hidden main#app { padding: calc(62px + var(--safe-t)) calc(16px + var(--safe-r)) calc(80px + var(--safe-b)) calc(16px + var(--safe-l)); }
+  .app.no-side main#app { padding-top: calc(24px + var(--safe-t)); }
   /* 16px keeps iOS from zooming in when a field gets focus */
   .sb-search input, .hm-search input, .small-search input, .pm td.cell input, .pm .mv { font-size: 16px; }
   .hm { padding-top: 0; }
@@ -1120,6 +1149,7 @@ body.side-hidden main#app { padding-left: 48px; }
 
 <script>
 "use strict";
+const OWN_SCRIPT = document.currentScript.textContent; // tells versions apart, see "app shell"
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -1155,6 +1185,9 @@ function lsGet(key, fallback) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
 }
 function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
+
+// Width in px of what the notch ("t", "l", "r") or the bar at the bottom ("b") covers.
+const safe = (side) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0;
 
 let toastTimer = null;
 // `action` = { label, fn }: a button in the toast (e.g. Undo), shown a little longer.
@@ -1689,7 +1722,7 @@ function analysisOf(entry) {
 // Records are small so two devices rarely touch the same one: scenario/<path>, combo/<character>/<id>,
 // move/<character>/<id>, timing/<character>/<opponent>, matchup/<month>|<league>, trash/<id>.
 // Stored row: { key, data: JSON text or null when deleted, at, rev, base, dirty: 1 until the server has it }.
-// This part doesn't care where the page itself came from, so an offline start can be added on top.
+// This part doesn't care where the page itself came from: the server or, without a connection, the service worker.
 
 const store = { docs: new Map(), shadow: new Map() };
 const tabs = "BroadcastChannel" in window ? new BroadcastChannel("nashcalc") : null;
@@ -2064,8 +2097,39 @@ function syncUi() {
     el.replaceChildren(h("i"), text);
   });
 }
-// The login opens in its own tab, so nothing open here is lost; coming back syncs.
-const syncClick = () => { if (sync.state === "login") window.open("/login", "_blank"); else syncNow(); };
+// Signing in again happens in a dialog: the page stays, so nothing open here is lost. A new tab or window wouldn't do,
+// on the iPhone it can have other cookies than the installed app.
+const syncClick = () => { if (sync.state === "login") signInDialog(); else syncNow(); };
+function signInDialog() {
+  const user = h("input", { class: "visually-hidden", type: "text", name: "username", value: "nashcalc", autocomplete: "username", readOnly: true, tabIndex: -1, "aria-hidden": "true" });
+  const password = h("input", { class: "inp", id: "signInPassword", type: "password", name: "password", autocomplete: "current-password", required: true, "aria-describedby": "signInError" });
+  const error = h("p", { class: "sign-in-error", id: "signInError", role: "alert" });
+  const submit = h("button", { class: "b2", type: "submit" }, "Sign in");
+  const form = h("form", { method: "post", action: "/login", class: "sign-in" }, user,
+    h("label", { htmlFor: "signInPassword" }, "Password"), password, error,
+    h("div", { class: "dlg-actions" }, h("button", { class: "q", type: "button", onclick: () => dlg.close() }, "Cancel"), submit));
+  const dlg = h("dialog", { class: "dlg", style: { width: "360px" } }, h("h2", null, "Sign in to sync"), form);
+  const fail = (text) => { error.textContent = text; submit.disabled = false; password.select(); };
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    error.textContent = "";
+    let res;
+    try {
+      // a correct password answers with a redirect to the app, which isn't followed: only the cookie matters
+      res = await fetch("/login", { method: "POST", body: new URLSearchParams(new FormData(form)), redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(30000) });
+    } catch (e) { fail("No connection"); return; }
+    if (res.type !== "opaqueredirect") { fail(res.status === 401 ? "Wrong password" : `The server answered ${res.status}`); return; }
+    dlg.close();
+    syncNow();
+    storeApp();
+  });
+  dlg.addEventListener("close", () => { password.value = ""; dlg.remove(); });
+  document.body.append(dlg);
+  dlg.showModal();
+  password.focus();
+}
 function syncButton(cls = "") {
   const el = h("button", { type: "button", class: `sync-st ${cls}`, onclick: syncClick });
   setTimeout(syncUi, 0);
@@ -2082,7 +2146,7 @@ window.addEventListener("offline", () => { if (sync.off) return; sync.state = "o
 window.addEventListener("pageshow", (ev) => { if (ev.persisted) syncSoon(); });
 window.addEventListener("pagehide", () => saveDraft());
 
-// Logging out removes the copy on this device. An expired login does not.
+// Logging out removes the data and the stored app from this device. An expired login does not.
 async function logout() {
   if (ed && ed.dirty && !confirm("Discard unsaved changes?")) return;
   await syncNow();
@@ -2097,6 +2161,7 @@ async function logout() {
       if (res.type !== "opaqueredirect" && !res.ok) throw new Error(`the server answered ${res.status}`);
       tabs?.postMessage("logout");
       await idbTx("readwrite", ({ docs, kv }) => { docs.clear(); kv.clear(); });
+      await clearApp().catch((e) => console.error(e)); // the login is gone already
     });
   } catch (e) {
     sync.off = false;
@@ -2107,6 +2172,58 @@ async function logout() {
   ed = null;
   location.replace("/login");
 }
+
+// ── app shell: public/sw.js keeps the page and its fonts, so the app also starts without a connection ──
+const shell = { worker: null, last: 0 };
+// Asks a service worker something and waits for its answer: true, or false if that failed.
+const askWorker = (worker, msg, ms) => new Promise((res) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = (ev) => { port1.close(); res(ev.data === true); };
+  setTimeout(() => { port1.close(); res(false); }, ms);
+  worker.postMessage(msg, [port2]);
+});
+async function startShell() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+  } catch (e) { /* no connection or signed out: one that is already there stays */ }
+  shell.worker = navigator.serviceWorker.ready; // never settles without a service worker
+  storeApp();
+}
+// Stores the current version. The page has to ask for it: its own request isn't seen by the service worker
+// on the first visit, and may not be after a login either.
+async function storeApp() {
+  if (!shell.worker || sync.off) return;
+  const { active } = await shell.worker;
+  if (sync.off || !await askWorker(active, "store", 120000) || sync.off) return;
+  shell.last = Date.now();
+  const html = await (await caches.match("/", { ignoreVary: true }))?.text();
+  if (html && !(html.includes(OWN_SCRIPT) && html.includes(document.querySelector("style").textContent))) offerReload();
+}
+// Came from the store because the connection was slow, or has been open for long: a newer version is ready.
+function offerReload() {
+  if (sync.off) return;
+  if (document.querySelector("dialog[open]") || document.getElementById("toast").classList.contains("show")) { setTimeout(offerReload, 2000); return; }
+  toast("A new version is ready", { label: "Reload", fn: async () => {
+    if (histTimer !== null) histCommit();
+    await saveDraft();
+    while (labSaveTimer) await new Promise((res) => setTimeout(res, 100));
+    shell.reload = !(ed && ed.dirty) || draftText !== null; // the draft is stored, so no need to ask
+    location.reload();
+  } });
+}
+async function clearApp() {
+  const reg = await navigator.serviceWorker?.getRegistration();
+  const workers = reg ? [reg.active, reg.waiting, reg.installing].filter(Boolean) : [];
+  // the service worker must know: a download that is still running would store the app again
+  await Promise.all(workers.map((w) => askWorker(w, "clear", 3000)));
+  if ("caches" in window) for (const name of await caches.keys()) if (name.startsWith("nashcalc-")) await caches.delete(name);
+}
+const HOUR = 3600 * 1000;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && navigator.onLine !== false && Date.now() - shell.last > HOUR) storeApp();
+});
+window.addEventListener("online", () => { if (!shell.last) storeApp(); });
 
 // ── unsaved scenario: kept on this device in case the page is closed or reloaded ──
 const TAB = (() => {
@@ -4606,8 +4723,8 @@ function editorView() {
     const x = ev && ev.type === "contextmenu" ? ev.clientX : cr ? cr.left : 200;
     const y = ev && ev.type === "contextmenu" ? ev.clientY : cr ? cr.bottom + 4 : 200;
     const r = el.getBoundingClientRect();
-    el.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
-    el.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
+    el.style.left = `${Math.max(8 + safe("l"), Math.min(x, innerWidth - r.width - 8 - safe("r")))}px`;
+    el.style.top = `${Math.max(8 + safe("t"), Math.min(y, innerHeight - r.height - 8 - safe("b")))}px`;
   }
 
   // Simplified: the matrix only shows the timed rows/columns the simplified mix uses (typed moves always stay).
@@ -5375,8 +5492,8 @@ function openMenuAt(x, y, items) {
   el.style.position = "fixed";
   showMenu(el, document.body);
   const r = el.getBoundingClientRect();
-  el.style.left = `${Math.min(x, innerWidth - r.width - 8)}px`;
-  el.style.top = `${Math.min(y, innerHeight - r.height - 8)}px`;
+  el.style.left = `${Math.min(x, innerWidth - r.width - 8 - safe("r"))}px`;
+  el.style.top = `${Math.min(y, innerHeight - r.height - 8 - safe("b"))}px`;
 }
 // A trigger button that opens `items()` (built on each open) under itself.
 function menuButton(btn, items, align = "left") {
@@ -5430,6 +5547,7 @@ function applyTheme() {
   const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   heatScale = dark ? 1.8 : 1;
+  document.querySelector("meta[name=theme-color]").content = dark ? "#221f1d" : "#ffffff";
 }
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { applyTheme(); if (lib.loaded) render(); });
@@ -5541,7 +5659,7 @@ function renderSide() {
       showMenu(m, document.body, () => el.classList.remove("menu-open"));
       const mr = m.getBoundingClientRect();
       m.style.left = `${r.right + 6}px`;
-      m.style.top = `${Math.min(r.top - 6, innerHeight - mr.height - 8)}px`;
+      m.style.top = `${Math.min(r.top - 6, innerHeight - mr.height - 8 - safe("b"))}px`;
     } }, "⋯");
     const el = row(depth, [h("span", { class: "sp" }), icon(IC.file), h("span", { class: "t-name" }, label),
       h("span", { class: "n ev" }, ev === null ? "–" : fmtEV(ev)), more],
@@ -6396,11 +6514,12 @@ window.addEventListener("hashchange", () => {
   render();
 });
 window.addEventListener("beforeunload", (ev) => {
-  if (scenarioOfHash(location.hash) && ed && ed.dirty) { ev.preventDefault(); ev.returnValue = ""; }
+  if (!shell.reload && scenarioOfHash(location.hash) && ed && ed.dirty) { ev.preventDefault(); ev.returnValue = ""; }
 });
 
 (async function init() {
   render();
+  startShell();
   try {
     await loadStore();
     await loadLibrary();

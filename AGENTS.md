@@ -3,9 +3,9 @@
 ## Was nashcalc ist
 Rechner für Nash-Gleichgewichte in Street Fighter 6: Aus einer Auszahlungsmatrix (eigene Moves gegen gegnerische) berechnet er die optimalen Häufigkeiten und den Erwartungswert (EV). Dazu kommen Combos, Matchups und Timing.
 
-- **Produkt ist `public/index.html`**: eine einzige Datei mit CSS, HTML und JavaScript, ohne Build und ohne JS-Bibliotheken. Extern geladen wird nur eine Google-Schrift.
+- **Produkt ist `public/index.html`**: eine einzige Datei mit CSS, HTML und JavaScript, ohne Build und ohne JS-Bibliotheken. Daneben liegen nur `sw.js` (Service Worker), `manifest.webmanifest`, `icons/` und `fonts/` (IBM Plex Sans mit Lizenz `OFL.txt`). Von fremden Servern wird nichts geladen.
 - **`worker/` ist der Server davor**: ein Cloudflare Worker ohne Abhängigkeiten. `index.js` ist der Login, `sync.js` die Sync-API mit D1.
-- **Tests**: `node --test` (Ordner `test/`, ohne Abhängigkeiten), `npm run e2e` (zwei Browser gegen `wrangler dev` mit lokaler D1, braucht Playwright), `npm run cpu` (CPU-Zeit des Workers pro Anfrage). Nur erfundene Testdaten, das Repo ist öffentlich.
+- **Tests**: `node --test` (Ordner `test/`, ohne Abhängigkeiten), `npm run e2e` (Browser gegen `wrangler dev` mit lokaler D1, braucht Playwright: `e2e/sync.js` prüft den Sync ohne Service Worker, `e2e/pwa.js` Offline-Start, Versionen, Anmeldung und Aussparungen), `npm run cpu` (CPU-Zeit des Workers pro Anfrage). Nur erfundene Testdaten, das Repo ist öffentlich.
 - **`src/` ist die alte Python-Version und bleibt unverändert.** Die `README.md` beschreibt bis auf den Abschnitt zur Web-Version noch diese alte Version.
 
 ## Aufbau von public/index.html
@@ -16,7 +16,8 @@ Das HTML ist nur ein Gerüst (`#side`, `#app`, `#toast`), alles andere erzeugt d
 - `LP solver`: Simplex-Löser `lpMin`, `solveGame`, `simplify`, `analyze`
 - `library`: Zustand `lib`, den alle Ansichten lesen
 - `local store`: IndexedDB. Daten werden nur über `putDocs` geändert, `loadLibrary` baut `lib` daraus neu auf
-- `sync`: Push, Pull, Anzeige, `applyRemote` (fremde Änderungen zeigen), `logout`
+- `sync`: Push, Pull, Anzeige, `applyRemote` (fremde Änderungen zeigen), `signInDialog`, `logout`
+- `app shell`: Service Worker anmelden, App speichern lassen (`storeApp`), Hinweis auf neue Version
 - `unsaved scenario`: Entwurf eines ungespeicherten Szenarios
 - `backup & files`: Backup und Einlesen einer `matchups.json`
 - `combo library`, `matchups`, `move library`, `move editor`: Daten je Bereich
@@ -35,6 +36,20 @@ Eigener Login im Worker, für genau einen Nutzer. Cloudflare Access wird nicht v
 - **Secrets trägt nur der Nutzer bei Cloudflare ein**, für Production und für Vorschauen getrennt. Agenten setzen, lesen oder erfragen sie nicht. Lokal steht ein reines Testpasswort in `.dev.vars` (nicht im Repo).
 - Das Anmelde-Cookie ist mit einem aus dem Passwort abgeleiteten Schlüssel signiert und gilt 90 Tage. Ist es älter als ein Tag, setzt die nächste Anfrage ein neues. Ein neues Passwort meldet alle Geräte ab.
 - Die Content-Security-Policy im Worker erlaubt nur, was die App heute lädt. Neue externe Quellen dort eintragen.
+- Auch Manifest, Icons, Schrift und `sw.js` gibt es nur angemeldet. Der Link zum Manifest braucht deshalb `crossorigin="use-credentials"`.
+- «Sign in to sync» meldet in einem Dialog in der App an (`fetch` an `/login`). Kein neuer Tab und kein Verlassen der Seite: Auf dem iPhone kann ein Tab andere Cookies haben, und Ungespeichertes ginge verloren.
+
+## App-Hülle und Start ohne Netz
+`public/sw.js` speichert im Cache Storage nur die App-Seite `/` und die Schriften, die sie nennt. Nutzerdaten bleiben in IndexedDB.
+
+- `/api/`, `/login`, `/logout` und alles übrige gehen unberührt am Service Worker vorbei. Das muss so bleiben.
+- Gespeichert wird nur eine vollständige Antwort mit Status 200, nicht umgeleitet und mit richtigem Inhaltstyp.
+- Seitenaufruf: zuerst Netz, nach 3 Sekunden, ohne Netz oder bei Serverfehlern (5xx, 429) die gespeicherte Fassung. Eine Umleitung zum Login geht durch, gespeicherte App und Daten bleiben dabei erhalten.
+- Beim ersten Besuch und nach einem Login sieht der Service Worker den Seitenaufruf nicht sicher. Deshalb verlangt die Seite nach jedem Start selbst das Speichern (`storeApp`).
+- Neue Version: Die Seite vergleicht Skript und CSS mit der gespeicherten Fassung und bietet «Reload» an, nie automatisch. Geprüft wird beim Start und beim Zurückkehren, höchstens einmal pro Stunde.
+- Schriften kommen zuerst aus dem Speicher. Eine geänderte Datei braucht deshalb einen neuen Namen.
+- «Log out» löscht auch die gespeicherte App. Der Service Worker bekommt dafür die Nachricht `clear`, sonst könnte ein laufender Download sie wieder anlegen.
+- Was fest am Rand steht, berücksichtigt `--safe-t/r/b/l` (Aussparung und unterer Balken), im Skript `safe("t")`.
 
 ## Wo Daten gespeichert werden
 Jedes Gerät hat eine vollständige Kopie in IndexedDB, D1 ist der gemeinsame Stand. Gespeichert wird zuerst lokal, dann übertragen.
@@ -56,7 +71,7 @@ Jedes Gerät hat eine vollständige Kopie in IndexedDB, D1 ist der gemeinsame St
 - SQL nur mit Parametern.
 
 ## Ziel
-Private Web-App für Handy und PC mit Sync, auf Cloudflare Workers hinter dem eigenen Login. Gebaut sind Auslieferung, Login und Sync mit D1. Noch nicht gebaut: Start ohne Netz und installierbare App (Service Worker, Manifest). Bis dahin braucht das Öffnen der Seite Netz.
+Private Web-App für Handy und PC mit Sync, auf Cloudflare Workers hinter dem eigenen Login. Gebaut sind Auslieferung, Login, Sync mit D1, Installation und Start ohne Netz.
 
 ## Arbeitsweise
 - Ein Auftrag pro Branch. Branchnamen beginnen mit `claude/` oder `google/`.
