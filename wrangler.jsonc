@@ -10,9 +10,18 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  // Production. Die Vorschau-Datenbank steht unten in "previews". Nie vertauschen, test/config.test.js prüft das.
+  // Die Tabellen legt der Worker beim ersten Zugriff selbst an (worker/sync.js).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "nashcalc-db", "database_id": "69c793cf-8229-4deb-8fd2-bf382f83c5e0" }
+  ],
   "workers_dev": true,
   "preview_urls": true,
   // Vorschauen von Pull Requests: main und assets oben gelten auch hier, Variablen, Datenbanken und Secrets
   // von Production dagegen nicht. LOGIN_PASSWORD muss für Vorschauen eigens gesetzt werden, sonst antworten sie mit 503.
-  "previews": {}
+  "previews": {
+    "d1_databases": [
+      { "binding": "DB", "database_name": "nashcalc-preview-db", "database_id": "3ab16cea-1b43-4742-b9fb-7da9eac66a2c" }
+    ]
+  }
 }
