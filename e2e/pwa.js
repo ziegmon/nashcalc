@@ -203,6 +203,30 @@ step("Lange offene App bemerkt eine neue Version beim Zurückkehren, höchstens 
   assert.equal(await version(phone), 3); // nie von selbst neu geladen
 });
 
+step("Fremde Styles einer Browser-Erweiterung gelten nicht als neue Version", async () => {
+  const d = await device({ viewport: { width: 1280, height: 800 } });
+  // wie eine Erweiterung, die ihr <style> einfügt, bevor die Seite geladen ist
+  await d.context.addInitScript(() => {
+    const el = document.createElement("style");
+    el.textContent = ".fremd { color: red; }";
+    new MutationObserver((_, o) => { if (document.head) { o.disconnect(); document.head.prepend(el); } }).observe(document, { childList: true, subtree: true });
+  });
+  await d.page.goto(`${d.net.base}/login`);
+  await signIn(d);
+  await stored(d, 1);
+  await until(d, () => shell.last > 0, null, "geprüft");
+  await wait(500);
+  assert.equal(await d.page.evaluate(() => document.querySelector("style").textContent), ".fremd { color: red; }");
+  assert.equal(await d.page.locator("#toast.show").count(), 0);
+  d.net.version = 2; // eine echte neue Version wird weiterhin gemeldet
+  await d.page.evaluate(() => storeApp());
+  await d.page.click("#toast.show >> text=Reload");
+  await until(d, () => window.testVersion === 2 && shell.last > 0, null, "neue Version nach Reload");
+  await wait(500);
+  assert.equal(await d.page.locator("#toast.show").count(), 0);
+  d.net.stop();
+});
+
 step("Abgelaufene Anmeldung und neue Version: Login-Seite, Daten und Entwurf bleiben, danach startet die neue ohne Netz", async () => {
   await phone.context.clearCookies();
   phone.net.version = 5;
@@ -259,7 +283,7 @@ step("Im Speicher liegt nur die App, nichts aus /api/ und nichts vom Login", asy
     const all = await cached(d);
     assert.deepEqual(all.map(([p]) => p).sort(), SHELL);
     const text = all.find(([p]) => p === "/")[1];
-    assert.ok(text.includes("const OWN_SCRIPT") && !text.includes("Ohne Netz") && !text.includes("Passwort") && !text.includes(server.password));
+    assert.ok(text.includes("const OWN_CODE") && !text.includes("Ohne Netz") && !text.includes("Passwort") && !text.includes(server.password));
   }
 });
 
