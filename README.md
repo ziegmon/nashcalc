@@ -3,11 +3,15 @@
 A graphical user interface (GUI) tool built with Python to calculate Nash Equilibria and related game theory strategies for fighting games.
 
 ## Web version (local testing)
-The web version is a single static page, `public/index.html`. With Node.js 22 or newer installed, run this in the repository root:
+The web version is a single static page, `public/index.html`, behind a login in `worker/index.js`. For local testing, create a file `.dev.vars` in the repository root (ignored by git) with a throwaway password of at least 32 characters:
+```
+LOGIN_PASSWORD="..."
+```
+With Node.js 22 or newer installed, run this in the repository root:
 ```
 npx wrangler dev
 ```
-Then open http://localhost:8787. No build step and no Cloudflare login are needed. Only the `public` folder is served.
+Then open http://localhost:8787. No build step and no Cloudflare login are needed. Only the `public` folder is served, and only after logging in. Run the login tests with `node --test`.
 
 ## Prerequisites
 - Python 3 (with Tkinter, included in standard installers)

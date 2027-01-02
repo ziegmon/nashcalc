@@ -2,12 +2,17 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "nashcalc",
   "compatibility_date": "2026-12-31",
-  // Rein statische Seite: ausgeliefert wird nur der Ordner public, es gibt kein Worker-Skript.
+  // Login vor der ganzen App, das Passwort kommt aus dem Secret LOGIN_PASSWORD.
+  "main": "worker/index.js",
+  // run_worker_first: jede Anfrage geht zuerst an den Worker, sonst wäre die App ohne Login erreichbar.
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
   "workers_dev": true,
   "preview_urls": true,
-  // Cloudflare verlangt diesen Block für Vorschauen von Pull Requests, er darf leer sein.
+  // Vorschauen von Pull Requests: main und assets oben gelten auch hier, Variablen, Datenbanken und Secrets
+  // von Production dagegen nicht. LOGIN_PASSWORD muss für Vorschauen eigens gesetzt werden, sonst antworten sie mit 503.
   "previews": {}
 }

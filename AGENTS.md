@@ -4,6 +4,7 @@
 Rechner für Nash-Gleichgewichte in Street Fighter 6: Aus einer Auszahlungsmatrix (eigene Moves gegen gegnerische) berechnet er die optimalen Häufigkeiten und den Erwartungswert (EV). Dazu kommen Combos, Matchups und Timing.
 
 - **Produkt ist `public/index.html`**: eine einzige Datei mit CSS, HTML und JavaScript, ohne Build und ohne JS-Bibliotheken. Extern geladen wird nur eine Google-Schrift.
+- **`worker/index.js` ist der Login davor**: ein Cloudflare Worker ohne Abhängigkeiten. Tests in `test/`, Start mit `node --test`.
 - **`src/` ist die alte Python-Version und bleibt unverändert.** Die `README.md` beschreibt bis auf den Abschnitt zur Web-Version noch diese alte Version.
 
 ## Aufbau von public/index.html
@@ -21,8 +22,17 @@ Das HTML ist nur ein Gerüst (`#side`, `#app`, `#toast`), alles andere erzeugt d
 
 Einige ältere Ansichten (`homeView`, `hubView`, `labView`) werden nicht mehr aufgerufen. Vor einer Änderung prüfen, ob der Code wirklich benutzt wird.
 
+## Login
+Eigener Login im Worker, für genau einen Nutzer. Cloudflare Access wird nicht verwendet.
+
+- Jede Anfrage geht zuerst an den Worker (`run_worker_first: true`, muss so bleiben). Ohne gültige Anmeldung gibt es nur `/login`; auch `/api/*` ist gesperrt.
+- Das Passwort steht nur im Secret `LOGIN_PASSWORD` (mindestens 32 Zeichen). Fehlt es oder ist es zu kurz, antwortet alles mit 503. Nie ein Standardpasswort einbauen, nie ins Log schreiben.
+- **Secrets trägt nur der Nutzer bei Cloudflare ein**, für Production und für Vorschauen getrennt. Agenten setzen, lesen oder erfragen sie nicht. Lokal steht ein reines Testpasswort in `.dev.vars` (nicht im Repo).
+- Das Anmelde-Cookie ist mit einem aus dem Passwort abgeleiteten Schlüssel signiert und gilt 90 Tage. Ein neues Passwort meldet alle Geräte ab.
+- Die Content-Security-Policy im Worker erlaubt nur, was die App heute lädt. Neue externe Quellen dort eintragen.
+
 ## Wo Daten gespeichert werden
-Es gibt keinen Server und noch keinen Sync.
+Der Server speichert nichts, es gibt noch keinen Sync.
 
 - **JSON-Dateien in einem lokalen Ordner**, den der Nutzer auswählt (File System Access API). Ein Unterordner `scenarios` wird bevorzugt.
   - `<charakter>/offense|defense/*.json`: Szenarien
@@ -33,7 +43,7 @@ Es gibt keinen Server und noch keinen Sync.
 - **localStorage** `nashcalc:*`: Einstellungen, Ansichtszustand und gelöschte Szenarien (`nashcalc:trash`, 30 Tage).
 
 ## Ziel
-Private Web-App für Handy und PC mit Sync, später auf Cloudflare Workers mit D1, hinter Cloudflare Access. Vorbereitet ist nur die Auslieferung als statische Seite (`wrangler.jsonc`, nur der Ordner `public/`); Sync, D1 und Access sind noch nicht gebaut.
+Private Web-App für Handy und PC mit Sync, auf Cloudflare Workers hinter dem eigenen Login, später mit D1. Gebaut sind die Auslieferung von `public/` und der Login (`wrangler.jsonc`, `worker/index.js`); Sync und D1 sind noch nicht gebaut.
 
 ## Arbeitsweise
 - Ein Auftrag pro Branch. Branchnamen beginnen mit `claude/` oder `google/`.

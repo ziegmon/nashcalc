@@ -751,6 +751,7 @@ main#app, main#app.wide { max-width: none; margin: 0; padding: 24px 32px 96px; m
 .sb-tools .sb-label { padding: 0 18px 6px; font-size: 11px; letter-spacing: .06em; }
 .sb-tools .t { color: var(--muted); }
 .sb-tools .t:hover, .sb-tools .t.is-sel { color: var(--text); }
+.logout { margin: 0; } .sb-tools .logout { padding: 4px 10px 0; } .connect .logout { margin-top: 18px; }
 .beta { font-size: 10px; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 6px; color: var(--muted); font-weight: 400; line-height: 1.5; }
 .menu-pop { position: absolute; z-index: 40; min-width: 190px; padding: 6px 0; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; font-weight: 400; color: var(--text); }
 .menu-pop .mi { padding: 6px 14px; cursor: pointer; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
@@ -1994,7 +1995,7 @@ function connectView() {
     h("h1", null, "Nash", h("span", { style: { color: "var(--accent)" } }, "Calc")),
     h("p", null, fs ? "Pick your scenarios folder to browse and edit your solved situations."
       : "This browser can only read the folder. Use Chrome or Edge to save changes."),
-    row);
+    row, logoutForm());
 }
 
 // ── home ───────────────────────────────────────────────────────────────────
@@ -5022,6 +5023,9 @@ async function trashRestore(id) {
   render();
 }
 
+// The login lives in worker/index.js; logging out is a plain POST.
+const logoutForm = () => h("form", { class: "logout", method: "post", action: "/logout" }, h("button", { class: "q", type: "submit" }, "Log out"));
+
 // ── sidebar: folder tree of scenarios, tools at the bottom ──
 
 const scenarioHash = (path) => `#/s/${encodeURIComponent(path)}`;
@@ -5158,7 +5162,8 @@ function renderSide() {
       tool("combos", IC.bolt, "Combo library", null, () => { location.hash = "#/combos"; }),
       tool("matchups", IC.grid, "Matchups", null, () => { location.hash = "#/matchups"; }),
       tool("lab", IC.clock, "Timing lab ", BETA_TAG(), () => { location.hash = "#/timing"; }),
-      tool("settings", IC.gear, "Settings", null, () => { location.hash = "#/settings"; })));
+      tool("settings", IC.gear, "Settings", null, () => { location.hash = "#/settings"; }),
+      logoutForm()));
 }
 
 function openLab(entry) {
