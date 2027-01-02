@@ -80,11 +80,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 24px 96px; }
 }
 .empty { color: var(--faint); text-align: center; padding: 28px 0; }
 
-/* connect */
-.connect { max-width: 460px; margin: 12vh auto 0; text-align: center; }
-.connect h1 { font-size: 30px; margin: 0 0 8px; }
-.connect p { color: var(--muted); margin: 0 0 26px; }
-.connect .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
 /* home */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, 160px); justify-content: center; gap: 18px; }
@@ -740,6 +735,7 @@ main#app, main#app.wide { max-width: none; margin: 0; padding: 24px 32px 96px; m
 .t.is-sel .n { color: var(--text); }
 .t .t-more { display: none; margin-left: auto; padding: 0 2px 0 8px; color: var(--text); letter-spacing: 1px; }
 .t:hover .t-more, .t.menu-open .t-more { display: inline; }
+@media (hover: none) { .t .t-more { display: inline; } }
 .t:hover .n.ev, .t.menu-open .n.ev { display: none; }
 .t svg { flex: none; color: var(--muted); }
 .t .sp { width: 12px; flex: none; }
@@ -750,8 +746,16 @@ main#app, main#app.wide { max-width: none; margin: 0; padding: 24px 32px 96px; m
 .sb-tools { margin-top: auto; padding: 10px 0 12px; color: var(--muted); }
 .sb-tools .sb-label { padding: 0 18px 6px; font-size: 11px; letter-spacing: .06em; }
 .sb-tools .t { color: var(--muted); }
+.sync-st { appearance: none; border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px; white-space: nowrap; }
+.sync-st:hover { color: var(--text); }
+.sync-st i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.sync-st[data-state=ok] i { background: var(--pos); } .sync-st[data-state=warn] i { background: #c98a1b; } .sync-st[data-state=err] i { background: var(--neg); }
+.sb-tools .sync-st { padding: 8px 18px 4px; }
+.sync-float { display: none; position: fixed; right: 12px; bottom: 10px; z-index: 30; background: var(--bg); border-radius: 6px; }
+body.side-hidden .sync-float { display: inline-flex; }
+.imp-list { max-height: 24vh; overflow: auto; margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
 .sb-tools .t:hover, .sb-tools .t.is-sel { color: var(--text); }
-.logout { margin: 0; } .sb-tools .logout { padding: 4px 10px 0; } .connect .logout { margin-top: 18px; }
+.logout { margin: 0; } .sb-tools .logout { padding: 4px 10px 0; }
 .beta { font-size: 10px; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 6px; color: var(--muted); font-weight: 400; line-height: 1.5; }
 .menu-pop { position: absolute; z-index: 40; min-width: 190px; padding: 6px 0; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; font-weight: 400; color: var(--text); }
 .menu-pop .mi { padding: 6px 14px; cursor: pointer; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
@@ -1065,6 +1069,7 @@ body.side-hidden main#app { padding-left: 48px; }
   body.side-hidden .app ~ .sb-back { display: none; }
   .sb-open { left: 10px; top: 10px; background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
   .sb-open, .sb-collapse { width: 38px; height: 38px; align-items: center; justify-content: center; }
+  .sync-float { left: 54px; right: auto; top: 10px; bottom: auto; min-height: 38px; }
   body .app.no-side ~ .sb-open { display: none; }
   #side .t { padding-top: 8px; padding-bottom: 8px; }
   main#app, main#app.wide, body.side-hidden main#app { padding: 62px 16px 80px; }
@@ -1580,11 +1585,11 @@ function analyze(M, atk, dfn, side, thr, links) {
   };
 }
 
-// ── library (scenarios folder) ─────────────────────────────────────────────
+// ── library ───────────────────────────────────────────────────────────────────
 
 const lib = {
-  root: null, saved: null, readOnly: false, loaded: false, entries: [], byPath: new Map(), name: "",
-  combos: {}, comboById: new Map(), matchups: { months: {} }, moves: {}, timing: {},
+  loaded: false, entries: [], byPath: new Map(),
+  combos: {}, comboById: new Map(), matchups: { months: {} }, moves: {}, timing: {}, trash: [],
 };
 const analysisCache = new Map();
 let threshold = Number(lsGet("nashcalc:thr", 10));
@@ -1680,152 +1685,543 @@ function analysisOf(entry) {
   return analysisCache.get(entry.path);
 }
 
+// ── local store: every record lives in IndexedDB, the sync below copies it to the server ──
+// Records are small so two devices rarely touch the same one: scenario/<path>, combo/<character>/<id>,
+// move/<character>/<id>, timing/<character>/<opponent>, matchup/<month>|<league>, trash/<id>.
+// Stored row: { key, data: JSON text or null when deleted, at, rev, base, dirty: 1 until the server has it }.
+// This part doesn't care where the page itself came from, so an offline start can be added on top.
+
+const store = { docs: new Map(), shadow: new Map() };
+const tabs = "BroadcastChannel" in window ? new BroadcastChannel("nashcalc") : null;
+const byteSize = (text) => new Blob([text]).size;
+const MAX_DOC = 1024 * 1024; // same limit as in worker/sync.js
+
+let dbOpen = null;
 function idb() {
-  return new Promise((res, rej) => {
-    const r = indexedDB.open("nashcalc", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("kv");
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
+  return dbOpen || (dbOpen = new Promise((res, rej) => {
+    const r = indexedDB.open("nashcalc", 2);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (db.objectStoreNames.contains("kv")) r.transaction.objectStore("kv").delete("root"); // the old link to a local folder
+      else db.createObjectStore("kv");
+      db.createObjectStore("docs", { keyPath: "key" }).createIndex("dirty", "dirty");
+    };
+    r.onsuccess = () => {
+      r.result.onversionchange = () => { r.result.close(); dbOpen = null; };
+      r.result.onclose = () => { dbOpen = null; };
+      res(r.result);
+    };
+    r.onerror = () => { dbOpen = null; rej(r.error); };
+    r.onblocked = () => toast("Close other NashCalc tabs, then reload");
+  }));
 }
-async function idbGet(key) {
-  const db = await idb();
-  return new Promise((res, rej) => {
-    const t = db.transaction("kv").objectStore("kv").get(key);
-    t.onsuccess = () => res(t.result);
-    t.onerror = () => rej(t.error);
-  });
-}
-async function idbSet(key, value) {
-  const db = await idb();
-  return new Promise((res, rej) => {
-    const t = db.transaction("kv", "readwrite").objectStore("kv").put(value, key);
-    t.onsuccess = () => res();
-    t.onerror = () => rej(t.error);
-  });
+const idbReq = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+// Runs fn({ docs, kv }) in one transaction; resolves with its result once everything is written.
+async function idbTx(mode, fn) {
+  const t = (await idb()).transaction(["docs", "kv"], mode);
+  const done = new Promise((res, rej) => { t.oncomplete = () => res(); t.onabort = () => rej(t.error || new Error("Storage failed")); });
+  done.catch(() => { /* reported through the await below */ });
+  let out;
+  try { out = await fn({ docs: t.objectStore("docs"), kv: t.objectStore("kv") }); }
+  catch (e) { try { t.abort(); } catch (e2) { /* already over */ } throw e; }
+  await done;
+  return out;
 }
 
-async function walk(dir, dirs, out, combos) {
-  for await (const [name, handle] of dir.entries()) {
-    if (handle.kind === "directory") {
-      if (!name.startsWith(".")) await walk(handle, [...dirs, name], out, combos);
-    } else if (name.toLowerCase().endsWith(".json")) {
-      try {
-        const data = JSON.parse(await (await handle.getFile()).text());
-        if (name.toLowerCase() === "combos.json" && dirs.length === 1) combos.push({ dirs, data });
-        else if (name.toLowerCase() === "matchups.json" && dirs.length === 0) lib.matchups = data && data.months ? data : { months: {} };
-        else if (name.toLowerCase() === "moves.json" && dirs.length === 1) lib.moves[charFromFolder(dirs[0])] = Array.isArray(data.moves) ? data.moves : [];
-        else if (name.toLowerCase() === "timing.json" && dirs.length === 1) lib.timing[charFromFolder(dirs[0])] = data && data.labs ? data : { labs: {} };
-        else if (Array.isArray(data.attacker_moves) && Array.isArray(data.defender_moves)) {
-          out.push({ dirs, file: name, path: [...dirs, name].join("/"), data });
-        }
-      } catch (e) { console.warn("Skipped", name, e); }
+async function loadStore() {
+  const rows = await idbTx("readonly", ({ docs }) => idbReq(docs.getAll()));
+  store.docs = new Map(rows.map((r) => [r.key, r]));
+}
+
+// The only way data is changed on this device. changes: [{ key, value }], no value = delete.
+// force also writes what looks unchanged (a backup counts as a new change).
+async function putDocs(changes, force = false) {
+  if (sync.off) throw new Error("Logged out");
+  const list = changes.map(({ key, value }) => ({ key, data: value === undefined ? null : JSON.stringify(value) }));
+  if (list.some((c) => c.data !== null && byteSize(c.data) > MAX_DOC)) throw new Error("This entry is too large to sync");
+  const written = await idbTx("readwrite", async ({ docs }) => {
+    const out = [];
+    for (const { key, data } of list) {
+      const cur = await idbReq(docs.get(key));
+      if (data === null ? !cur || cur.data === null : cur && cur.data === data && !force) continue;
+      const row = { key, data, at: Date.now(), rev: crypto.randomUUID(), base: cur ? (cur.dirty ? cur.base : cur.rev) : null, dirty: 1 };
+      docs.put(row);
+      out.push(row);
     }
-  }
+    return out;
+  });
+  if (!written.length) return;
+  for (const row of written) store.docs.set(row.key, row);
+  tabs?.postMessage("changed");
+  syncUi();
+  scheduleSync();
 }
 
+const itemText = ({ character: _, ...rest }) => JSON.stringify(rest);
+// Saves the items of one group (a character's combos, moves or labs): only what differs from what was loaded,
+// so an untouched item never overwrites a newer one from another device.
+async function saveGroup(prefix, items) {
+  const changes = [];
+  const now = new Map(items.map(([id, value]) => [prefix + id, value]));
+  for (const [key, value] of now) if (store.shadow.get(key) !== itemText(value)) changes.push({ key, value: JSON.parse(itemText(value)) });
+  for (const key of store.shadow.keys()) if (key.startsWith(prefix) && !now.has(key)) changes.push({ key });
+  await putDocs(changes);
+  for (const { key, value } of changes) if (value === undefined) store.shadow.delete(key); else store.shadow.set(key, JSON.stringify(value));
+}
+
+const monthCache = new Map(); // matchup months are large and never edited in place
 async function loadLibrary() {
-  const out = [];
-  const combos = [];
+  const out = [], combos = new Map();
   lib.matchups = { months: {} };
   lib.moves = {};
   lib.timing = {};
-  await walk(lib.root, [], out, combos);
-  lib.name = lib.root.name;
-  indexLibrary(out, combos);
-}
-
-async function useFolder(handle) {
-  try { handle = await handle.getDirectoryHandle("scenarios"); } catch (e) { /* the folder itself holds scenarios */ }
-  lib.root = handle;
-  lib.readOnly = false;
-  idbSet("root", handle).catch(() => { /* remembering the folder is optional */ });
-  await loadLibrary();
-  render();
-}
-
-async function pickFolder() {
-  try {
-    await useFolder(await window.showDirectoryPicker({ id: "nashcalc", mode: "readwrite" }));
-  } catch (e) {
-    if (e.name !== "AbortError") toast(`Could not open folder: ${e.message}`);
-  }
-}
-
-async function reconnect() {
-  try {
-    if ((await lib.saved.requestPermission({ mode: "readwrite" })) === "granted") {
-      lib.root = lib.saved;
-      await loadLibrary();
-      render();
+  lib.trash = [];
+  store.shadow.clear();
+  for (const key of [...store.docs.keys()].sort()) {
+    const { data: text, rev } = store.docs.get(key);
+    if (text === null) continue;
+    const at = key.indexOf("/");
+    const kind = key.slice(0, at), rest = key.slice(at + 1);
+    if (kind === "matchup") {
+      if (monthCache.get(rest)?.rev !== rev) monthCache.set(rest, { rev, data: JSON.parse(text) });
+      lib.matchups.months[rest] = monthCache.get(rest).data;
+      continue;
     }
-  } catch (e) { toast(`Could not reconnect: ${e.message}`); }
-}
-
-async function loadFallback(files) {
-  const out = [];
-  const combos = [];
-  for (const f of files) {
-    if (!f.name.toLowerCase().endsWith(".json")) continue;
-    let parts = (f.webkitRelativePath || f.name).split("/").slice(1);
-    if (parts[0] === "scenarios") parts = parts.slice(1);
-    try {
-      const data = JSON.parse(await f.text());
-      if (f.name.toLowerCase() === "combos.json" && parts.length === 2) combos.push({ dirs: parts.slice(0, 1), data });
-      else if (f.name.toLowerCase() === "matchups.json" && parts.length === 1 && data.months) lib.matchups = data;
-      else if (Array.isArray(data.attacker_moves)) out.push({ dirs: parts.slice(0, -1), file: f.name, path: parts.join("/"), data });
-    } catch (e) { /* not a scenario */ }
+    const data = JSON.parse(text);
+    const dirs = rest.split("/");
+    const file = dirs.pop();
+    if (kind === "scenario") out.push({ dirs, file, path: rest, data });
+    else if (kind === "combo") { if (!combos.has(dirs[0])) combos.set(dirs[0], []); combos.get(dirs[0]).push(data); }
+    else if (kind === "move") { store.shadow.set(key, itemText(data)); movesOf(charFromFolder(dirs[0])).push(data); }
+    else if (kind === "timing") { store.shadow.set(key, itemText(data)); labStore(charFromFolder(dirs[0])).labs[charFromFolder(file)] = data; }
+    else if (kind === "trash") lib.trash.push({ ...data, id: rest });
   }
-  lib.readOnly = true;
-  lib.name = "read-only";
-  indexLibrary(out, combos);
-  render();
+  lib.trash.sort((a, b) => b.at - a.at);
+  indexLibrary(out, [...combos].map(([dir, list]) => ({ dirs: [dir], data: { combos: list } })));
+  for (const [c, list] of Object.entries(lib.combos)) for (const x of list) store.shadow.set(`combo/${folderFromChar(c)}/${x.id}`, itemText(x));
 }
 
-async function getDir(parts, create) {
-  let d = lib.root;
-  for (const p of parts) d = await d.getDirectoryHandle(p, { create });
-  return d;
-}
-async function writeScenario(dirs, file, data) {
-  const fh = await (await getDir(dirs, true)).getFileHandle(file, { create: true });
-  const w = await fh.createWritable();
-  await w.write(JSON.stringify(data, null, 4));
-  await w.close();
-}
+const scenarioKey = (dirs, file) => `scenario/${[...dirs, file].join("/")}`;
+async function writeScenario(dirs, file, data) { await putDocs([{ key: scenarioKey(dirs, file), value: data }]); }
 async function saveCombos(character) {
-  const list = (lib.combos[character] || []).map(({ character: _, ...rest }) => rest);
-  const data = { character, combos: list };
   lib.comboById = new Map(Object.values(lib.combos).flat().map((x) => [x.id, x]));
   analysisCache.clear();
-  if (lib.readOnly) { download("combos.json", data); return; }
-  try { await writeScenario([folderFromChar(character)], "combos.json", data); }
+  try { await saveGroup(`combo/${folderFromChar(character)}/`, (lib.combos[character] || []).map((x) => [x.id, x])); }
   catch (e) { toast(`Saving combos failed: ${e.message}`); }
 }
-async function deleteScenario(entry) {
-  await (await getDir(entry.dirs, false)).removeEntry(entry.file);
-}
-// Delete a scenario file, then offer to put it back (the file's contents are kept in memory).
+async function deleteScenario(entry) { await putDocs([{ key: scenarioKey(entry.dirs, entry.file) }]); }
+// Delete a scenario, then offer to put it back.
 async function deleteScenarioWithUndo(entry, after) {
   const { dirs, file, data } = entry;
   const copy = JSON.parse(JSON.stringify(data));
-  await deleteScenario(entry);
-  const trashId = trashAdd(entry);
+  const trash = trashOf(entry);
+  await putDocs([{ key: scenarioKey(dirs, file) }, trash]);
   await loadLibrary();
   after();
   toast("Scenario deleted", { label: "Undo", fn: async () => {
     try {
-      await writeScenario(dirs, file, copy);
-      lsSet(TRASH_KEY, trashList().filter((t) => t.id !== trashId));
+      await putDocs([{ key: scenarioKey(dirs, file), value: copy }, { key: trash.key }]);
       await loadLibrary(); render(); toast("Scenario restored");
     }
     catch (e) { toast(`Could not restore: ${e.message}`); }
   } });
 }
-function download(file, data) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 4)], { type: "application/json" }));
+function download(file, data, indent = 4) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, indent)], { type: "application/json" }));
   h("a", { href: url, download: file }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ── sync ───────────────────────────────────────────────────────────────────
+// Push what is marked dirty, then pull what is new. The server decides which change is newer (worker/sync.js).
+// Wire format, both ways: one line of JSON, then one line per record with its contents.
+
+// Per request; a single larger record travels alone. The server takes up to 256 KB, half of that leaves room in its CPU limit.
+const SYNC_BYTES = 128 * 1024;
+const sync = { state: "busy", error: "", fails: 0, timer: null, running: null, again: false, last: 0, bytes: SYNC_BYTES, rejected: new Set(), off: false };
+const pendingCount = () => { let n = 0; for (const r of store.docs.values()) n += r.dirty; return n; };
+const withSyncLock = (fn) => (navigator.locks ? navigator.locks.request("nashcalc-sync", fn) : fn());
+
+class SyncError extends Error {
+  constructor(kind, message) { super(message); this.kind = kind; } // offline · login · server
+}
+async function syncFetch(path, init) {
+  let res, body;
+  try {
+    res = await fetch(path, { ...init, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    body = await res.text();
+  } catch (e) { throw new SyncError("offline", "No connection"); }
+  if (res.status === 401) throw new SyncError("login", "Signed out");
+  if (!res.ok) throw new SyncError("server", res.status < 500 || body.length < 100 ? `${res.status} ${body.slice(0, 100)}` : `The server answered ${res.status}`);
+  const lines = body.split("\n");
+  try { return { head: JSON.parse(lines[0]), lines }; }
+  catch (e) { throw new SyncError("server", "Unexpected answer from the server"); }
+}
+// Fewer bytes next time if the server gave up, e.g. because of its CPU limit.
+const syncLess = (e) => { if (e.kind === "server") sync.bytes = Math.max(16 * 1024, sync.bytes / 2); };
+
+async function syncPush() {
+  for (;;) {
+    const rows = (await idbTx("readonly", ({ docs }) => idbReq(docs.index("dirty").getAll(1)))).filter((r) => !sync.rejected.has(r.rev));
+    if (!rows.length) return;
+    // small ones first, so one record that won't go through doesn't hold up the others
+    const sized = rows.map((r) => ({ r, size: 300 + byteSize(r.key) + (r.data === null ? 0 : byteSize(r.data)) })).sort((a, b) => a.size - b.size);
+    const part = [];
+    let bytes = 100;
+    for (const { r, size } of sized) {
+      if (part.length && (bytes + size > sync.bytes || part.length >= 90)) break;
+      part.push(r);
+      bytes += size;
+    }
+    const head = { now: Date.now(), changes: part.map((r) => ({ key: r.key, at: r.at, rev: r.rev, base: r.base, deleted: r.data === null })) };
+    const body = [JSON.stringify(head), ...part.filter((r) => r.data !== null).map((r) => r.data)].join("\n");
+    let results;
+    try { results = (await syncFetch("/api/sync/push", { method: "POST", headers: { "Content-Type": "text/plain; charset=utf-8" }, body })).head.results; }
+    catch (e) { syncLess(e); throw e; }
+    const states = new Map((Array.isArray(results) ? results : []).map((x) => [x.rev, x.state]));
+    if (part.some((r) => !states.has(r.rev))) throw new SyncError("server", "Unexpected answer from the server");
+    const updated = await idbTx("readwrite", async ({ docs }) => {
+      const out = [];
+      for (const sent of part) {
+        const state = states.get(sent.rev);
+        if (state === "invalid") { sync.rejected.add(sent.rev); continue; }
+        const row = await idbReq(docs.get(sent.key));
+        if (!row) continue;
+        // changed again in the meantime: stays dirty and builds on what the server has now
+        if (row.rev === sent.rev) row.dirty = 0; else if (state !== "lost") row.base = sent.rev; else continue;
+        docs.put(row);
+        out.push(row);
+      }
+      return out;
+    });
+    for (const row of updated) store.docs.set(row.key, row);
+    tabs?.postMessage("pushed");
+    syncUi();
+  }
+}
+
+async function syncPull() {
+  let changed = false;
+  try {
+    for (;;) {
+      const since = (await idbTx("readonly", ({ kv }) => idbReq(kv.get("cursor")))) || 0;
+      let head, lines;
+      try { ({ head, lines } = await syncFetch(`/api/sync/pull?since=${since}&limit=${Math.floor(sync.bytes)}`)); }
+      catch (e) { syncLess(e); throw e; }
+      if (!Array.isArray(head.docs) || !Number.isSafeInteger(head.next) || (head.more && head.next <= since)) throw new SyncError("server", "Unexpected answer from the server");
+      let line = 1;
+      const incoming = head.docs.map((d) => ({ key: d.key, data: d.deleted ? null : lines[line++], at: d.at, rev: d.rev, base: null, dirty: 0 }));
+      if (line !== lines.length) throw new SyncError("server", "Incomplete answer from the server");
+      const updated = await idbTx("readwrite", async ({ docs, kv }) => {
+        const out = [];
+        for (const row of incoming) {
+          const cur = await idbReq(docs.get(row.key));
+          if (cur && (cur.dirty || cur.rev === row.rev)) continue; // a local change goes to the server first, which then decides
+          docs.put(row);
+          out.push(row);
+        }
+        kv.put(head.next, "cursor");
+        return out;
+      });
+      for (const row of updated) store.docs.set(row.key, row);
+      if (updated.length) changed = true;
+      if (!head.more) return;
+    }
+  } finally {
+    if (changed) { tabs?.postMessage("changed"); applyRemote(); }
+  }
+}
+
+async function syncRun() {
+  if (sync.off) return;
+  sync.state = "busy";
+  syncUi();
+  let failed = null;
+  if (navigator.onLine === false) failed = new SyncError("offline", "No connection");
+  else {
+    try { await syncPush(); } catch (e) { failed = e; }
+    if (!failed || failed.kind === "server") try { await syncPull(); } catch (e) { failed = failed || e; }
+  }
+  sync.last = Date.now();
+  if (!failed && sync.rejected.size) failed = [...store.docs.values()].some((r) => r.dirty && sync.rejected.has(r.rev)) ? new SyncError("rejected", "The server refused a change, it stays on this device") : null;
+  if (!failed) { sync.state = "ok"; sync.error = ""; sync.fails = 0; }
+  else {
+    sync.state = failed.kind === "offline" || failed.kind === "login" ? failed.kind : "error";
+    sync.error = failed.message;
+    // Longer and longer pauses, 5 seconds up to 10 minutes. Without a login trying again is pointless until you're back.
+    if (failed.kind !== "login" && failed.kind !== "rejected") {
+      sync.fails++;
+      clearTimeout(sync.timer);
+      sync.timer = setTimeout(syncNow, Math.min(600, 5 * 2 ** (sync.fails - 1)) * 1000 * (0.8 + Math.random() * 0.4));
+    } else sync.fails = 0;
+  }
+  syncUi();
+}
+async function syncNow() {
+  if (sync.off) return;
+  if (sync.running) { sync.again = true; await sync.running; return; }
+  clearTimeout(sync.timer);
+  sync.timer = null;
+  sync.running = Promise.resolve(withSyncLock(syncRun)).catch((e) => { sync.state = "error"; sync.error = e.message; syncUi(); });
+  await sync.running;
+  sync.running = null;
+  if (sync.again) { sync.again = false; scheduleSync(300); }
+}
+// After a change. While waiting because of an error, the change just joins that attempt.
+function scheduleSync(ms = 1500) {
+  if (sync.off || (sync.fails && sync.timer)) return;
+  clearTimeout(sync.timer);
+  sync.timer = setTimeout(syncNow, ms);
+}
+function syncSoon() { if (lib.loaded && Date.now() - sync.last > 2000) syncNow(); }
+
+// Shows what came from another device, but never underneath an open dialog or while you're typing.
+let applyTimer = null;
+let lastTyped = 0;
+document.addEventListener("input", () => { lastTyped = Date.now(); }, true);
+async function applyRemote() {
+  clearTimeout(applyTimer);
+  if (sync.off) return;
+  if (!lib.loaded || document.querySelector("dialog[open]") || labSaveTimer || Date.now() - lastTyped < 3000) { applyTimer = setTimeout(applyRemote, 1000); return; }
+  const orig = ed && ed.orig;
+  const was = orig && lib.byPath.has(orig) ? JSON.stringify(lib.byPath.get(orig).data) : null;
+  await loadLibrary();
+  const now = orig ? lib.byPath.get(orig) : null;
+  const view = route().view;
+  const redraw = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+  if (ed && ed.dirty && (view === "scenario" || view === "lab")) {
+    if (!orig || now) { renderSide(); return; } // unsaved work stays as it is
+    ed.orig = null;
+    if (view === "scenario") { lastHash = "#/edit"; history.replaceState(null, "", "#/edit"); }
+    redraw();
+    toast("Deleted on another device. Your unsaved version is still here.");
+    return;
+  }
+  if (orig && !now) ed = null;
+  else if (now && JSON.stringify(now.data) !== was) ed = editorFromEntry(now);
+  redraw();
+}
+if (tabs) tabs.onmessage = async (ev) => {
+  if (ev.data === "logout") { sync.off = true; ed = null; location.replace("/login"); return; }
+  if (!lib.loaded) return;
+  try { await loadStore(); syncUi(); if (ev.data === "changed") applyRemote(); } catch (e) { /* next time */ }
+};
+
+const syncLabel = () => {
+  const n = pendingCount();
+  const wait = n ? ` · ${n} pending` : "";
+  if (sync.state === "login") return [`Sign in to sync${wait}`, "warn"];
+  if (sync.state === "offline") return [`Offline${wait}`, "off"];
+  if (sync.state === "error") return [`Sync error${wait}`, "err"];
+  if (n) return [`${n} pending`, "warn"];
+  return sync.state === "busy" ? ["Syncing…", "off"] : ["Synced", "ok"];
+};
+function syncUi() {
+  const [text, cls] = syncLabel();
+  document.querySelectorAll(".sync-st").forEach((el) => {
+    el.dataset.state = cls;
+    el.title = sync.error || "Sync now";
+    el.replaceChildren(h("i"), text);
+  });
+}
+// The login opens in its own tab, so nothing open here is lost; coming back syncs.
+const syncClick = () => { if (sync.state === "login") window.open("/login", "_blank"); else syncNow(); };
+function syncButton(cls = "") {
+  const el = h("button", { type: "button", class: `sync-st ${cls}`, onclick: syncClick });
+  setTimeout(syncUi, 0);
+  return el;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { syncSoon(); return; }
+  saveDraft();
+  if (pendingCount() && !sync.fails) syncNow();
+});
+window.addEventListener("focus", syncSoon);
+window.addEventListener("online", syncNow);
+window.addEventListener("offline", () => { if (sync.off) return; sync.state = "offline"; sync.error = "No connection"; syncUi(); });
+window.addEventListener("pageshow", (ev) => { if (ev.persisted) syncSoon(); });
+window.addEventListener("pagehide", () => saveDraft());
+
+// Logging out removes the copy on this device. An expired login does not.
+async function logout() {
+  if (ed && ed.dirty && !confirm("Discard unsaved changes?")) return;
+  await syncNow();
+  if (sync.state === "offline") { toast("Logging out needs a connection"); return; }
+  const n = pendingCount();
+  if (n && !confirm(`${n} change${n === 1 ? " is" : "s are"} not on the server yet and will be lost. Log out anyway?`)) return;
+  sync.off = true; // from here on nothing is written any more
+  clearTimeout(sync.timer);
+  try {
+    await withSyncLock(async () => {
+      const res = await fetch("/logout", { method: "POST", redirect: "manual" });
+      if (res.type !== "opaqueredirect" && !res.ok) throw new Error(`the server answered ${res.status}`);
+      tabs?.postMessage("logout");
+      await idbTx("readwrite", ({ docs, kv }) => { docs.clear(); kv.clear(); });
+    });
+  } catch (e) {
+    sync.off = false;
+    toast(`Could not log out: ${e.message}`);
+    return;
+  }
+  for (const k of ["recent", "lastScenario", "tree"]) localStorage.removeItem(`nashcalc:${k}`);
+  ed = null;
+  location.replace("/login");
+}
+
+// ── unsaved scenario: kept on this device in case the page is closed or reloaded ──
+const TAB = (() => {
+  try { return sessionStorage.nashcalcTab || (sessionStorage.nashcalcTab = crypto.randomUUID()); } catch (e) { return crypto.randomUUID(); }
+})();
+navigator.locks?.request(`nashcalc-tab-${TAB}`, () => new Promise(() => { /* held as long as the tab lives */ }));
+let draftText = null;
+async function saveDraft() {
+  if (!lib.loaded || sync.off) return;
+  const text = ed && ed.dirty && scenarioOfHash(location.hash) ? JSON.stringify({ orig: ed.orig, state: histSnap(ed) }) : null;
+  if (text === draftText) return;
+  draftText = text;
+  try { await idbTx("readwrite", ({ kv }) => { if (text) kv.put({ at: Date.now(), text }, `draft:${TAB}`); else kv.delete(`draft:${TAB}`); }); }
+  catch (e) { draftText = null; }
+}
+async function restoreDraft() {
+  const held = navigator.locks ? (await navigator.locks.query()).held.map((l) => l.name) : [];
+  const found = await idbTx("readwrite", async ({ kv }) => {
+    const keys = (await idbReq(kv.getAllKeys(IDBKeyRange.bound("draft:", "draft:\uffff"))))
+      .filter((k) => k === `draft:${TAB}` || !held.includes(`nashcalc-tab-${k.slice(6)}`));
+    const all = [];
+    for (const key of keys) all.push({ key, ...(await idbReq(kv.get(key))) });
+    const d = all.sort((a, b) => b.at - a.at)[0];
+    if (d && d.key !== `draft:${TAB}`) { kv.delete(d.key); kv.put({ at: d.at, text: d.text }, `draft:${TAB}`); }
+    return d;
+  });
+  if (!found) return;
+  const { orig, state } = JSON.parse(found.text);
+  const entry = orig ? lib.byPath.get(orig) : null;
+  ed = entry ? editorFromEntry(entry) : newEditor();
+  if (entry) ed.snapshot = snapshotOf(ed);
+  Object.assign(ed, JSON.parse(state), { dirty: true });
+  lastHash = entry ? scenarioHash(orig) : "#/edit";
+  history.replaceState(null, "", lastHash);
+  toast("Unsaved changes restored", { label: "Discard", fn: () => {
+    ed = null;
+    if (entry) render(); else location.hash = "#/";
+  } });
+}
+
+// ── backup & files ─────────────────────────────────────────────────────────
+
+const DOC_KINDS = {
+  scenario: ["Scenarios", /^(?:(?!\.\.?\/)[^\/\\\x00-\x1f]{1,100}\/){0,6}[^\/\\\x00-\x1f]{1,240}\.json$/, (d) => Array.isArray(d.attacker_moves) && Array.isArray(d.defender_moves)],
+  combo: ["Combos", /^[^\/\\\x00-\x1f]{1,60}\/[A-Za-z0-9_-]{1,64}$/, (d) => typeof d.id === "string" && typeof d.route === "string"],
+  move: ["Moves", /^[^\/\\\x00-\x1f]{1,60}\/[A-Za-z0-9_-]{1,64}$/, (d) => typeof d.id === "string" && typeof d.name === "string"],
+  timing: ["Timing labs", /^[^\/\\\x00-\x1f]{1,60}\/[^\/\\\x00-\x1f]{1,60}$/, (d) => Array.isArray(d.atk) && Array.isArray(d.dfn)],
+  matchup: ["Matchup months", /^\d{4}-(?:0[1-9]|1[0-2])\|[A-Za-z ]{1,40}$/, (d) => !!cleanMonth(d)],
+  trash: ["Recently deleted", /^[A-Za-z0-9_-]{1,64}$/, (d) => Array.isArray(d.dirs) && typeof d.file === "string" && !!d.data && typeof d.data === "object" && typeof d.at === "number"],
+};
+// A matchup month with exactly the fields the app knows, or null if it isn't one.
+function cleanMonth(m) {
+  const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  const isNum = (x) => typeof x === "number" && Number.isFinite(x);
+  if (!isObj(m) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(m.month) || typeof m.league !== "string" || !/^[A-Za-z ]{1,40}$/.test(m.league) || !isObj(m.chars)) return null;
+  const chars = {};
+  for (const [name, c] of Object.entries(m.chars)) {
+    if (!isObj(c) || !isObj(c.vs)) return null;
+    const vs = {};
+    for (const [opp, cell] of Object.entries(c.vs)) {
+      if (!isObj(cell) || !isNum(cell.v)) return null;
+      vs[opp] = { v: cell.v, low: !!cell.low };
+    }
+    chars[name] = { total: isNum(c.total) ? c.total : null, vs };
+  }
+  return { month: m.month, league: m.league, chars };
+}
+// What would happen to each record: new, replaced or the same as now.
+function compareDocs(docs) {
+  const out = { new: [], replaced: [], same: [] };
+  for (const d of docs) {
+    const cur = store.docs.get(d.key);
+    out[!cur || cur.data === null ? "new" : cur.data === JSON.stringify(d.value) ? "same" : "replaced"].push(d);
+  }
+  return out;
+}
+function pickJson(onData) {
+  const input = h("input", { type: "file", accept: ".json,application/json", style: { display: "none" } });
+  input.addEventListener("change", async () => {
+    input.remove();
+    try { if (input.files[0]) onData(JSON.parse(await input.files[0].text())); }
+    catch (e) { toast(e instanceof SyntaxError ? "That file isn't valid JSON" : e.message); }
+  });
+  document.body.append(input); // iOS only reports the file if the field is in the page
+  input.click();
+}
+function importDialog(title, groups, note, label, run) {
+  plainDialog(title, h("div", { class: "imp" }, groups.map(([name, items]) => h("div", null,
+    h("div", { class: "set-sec-label" }, name), h("div", { class: "imp-list" }, items.length ? items.map((t) => h("div", null, t)) : "None"))),
+  h("p", { class: "faint" }, note)),
+  (close) => [h("span", { class: "spacer" }), h("button", { class: "q", onclick: close }, "Cancel"),
+    label ? h("button", { class: "b2", onclick: async (ev) => {
+      ev.target.disabled = true;
+      try { await run(); close(); } catch (e) { ev.target.disabled = false; toast(`Import failed: ${e.message}`); }
+    } }, label) : null]);
+}
+
+function exportBackup() {
+  const docs = [...store.docs.values()].filter((r) => r.data !== null).map((r) => ({ key: r.key, data: JSON.parse(r.data) }));
+  download(`nashcalc-backup-${new Date().toISOString().slice(0, 10)}.json`, { nashcalc: "backup", version: 1, exported: new Date().toISOString(), docs }, 0);
+}
+function readBackup(file) {
+  if (!file || file.nashcalc !== "backup" || !Array.isArray(file.docs)) throw new Error("That isn't a NashCalc backup");
+  if (file.version !== 1) throw new Error("This backup comes from a newer version of NashCalc");
+  const seen = new Map();
+  for (const d of file.docs) {
+    const key = String(d && d.key), at = key.indexOf("/");
+    const kind = Object.hasOwn(DOC_KINDS, key.slice(0, at)) ? DOC_KINDS[key.slice(0, at)] : null;
+    if (!kind || !kind[1].test(key.slice(at + 1)) || !d.data || typeof d.data !== "object" || !kind[2](d.data)) throw new Error(`The backup has an entry that can't be read: ${key.slice(0, 80)}`);
+    if (key.startsWith("trash/") && d.data.at < Date.now() - TRASH_DAYS * 864e5) continue;
+    seen.set(key, { key, value: d.data });
+  }
+  return [...seen.values()];
+}
+function importBackup() {
+  pickJson((file) => {
+    const docs = readBackup(file);
+    const diff = compareDocs(docs);
+    const count = (list) => Object.entries(DOC_KINDS).map(([kind, [label]]) => [label, list.filter((d) => d.key.startsWith(`${kind}/`)).length])
+      .filter(([, n]) => n).map(([label, n]) => `${label}: ${n}`);
+    importDialog("Restore from backup", [["NEW", count(diff.new)], ["REPLACED", count(diff.replaced)], ["UNCHANGED", count(diff.same)]],
+      "Counts as a new change, so it also reaches your other devices. Anything not in the backup stays as it is.",
+      docs.length ? "Restore" : null, async () => {
+        await putDocs(docs, true);
+        await loadLibrary();
+        ed = null;
+        render();
+        toast("Backup restored");
+      });
+  });
+}
+
+// An existing matchups.json: { months: { "2026-01|Master": { month, league, chars } } }
+function importMatchupFile(onDone) {
+  pickJson((file) => {
+    if (!file || !file.months || typeof file.months !== "object" || Array.isArray(file.months)) throw new Error("That isn't a matchups file (no months in it)");
+    const seen = new Map();
+    for (const [name, raw] of Object.entries(file.months)) {
+      const m = cleanMonth(raw);
+      if (!m) throw new Error(`The month “${name.slice(0, 40)}” can't be read. Nothing was imported.`);
+      const key = `matchup/${m.month}|${m.league}`;
+      if (seen.has(key)) throw new Error(`${fmtMonth(m.month)} · ${m.league} is in the file twice. Nothing was imported.`);
+      seen.set(key, { key, value: m });
+    }
+    const diff = compareDocs([...seen.values()].sort((a, b) => a.key.localeCompare(b.key)));
+    const names = (list) => list.map((d) => `${fmtMonth(d.value.month)} · ${d.value.league}`);
+    const todo = [...diff.new, ...diff.replaced];
+    importDialog("Import matchups file", [["NEW", names(diff.new)], ["REPLACED", names(diff.replaced)], ["UNCHANGED", names(diff.same)]],
+      "Other months stay as they are.", todo.length ? `Import ${todo.length} month${todo.length === 1 ? "" : "s"}` : null, async () => {
+        await putDocs(todo);
+        await loadLibrary();
+        toast(`${todo.length} month${todo.length === 1 ? "" : "s"} imported`);
+        onDone();
+      });
+  });
 }
 
 // ── shared views ───────────────────────────────────────────────────────────
@@ -1957,9 +2353,6 @@ function renderBar() {
     return [
       h("div", { class: "label" }, "Simplified mixes"),
       h("label", { class: "pop-row" }, "may give up", input, "% EV"),
-      h("div", { class: "label", style: { "margin-top": "14px" } }, "Scenarios folder"),
-      h("div", { class: "pop-row" }, h("span", { class: "pop-folder" }, lib.readOnly ? `${lib.name} (read-only)` : lib.name),
-        h("button", { class: "btn", onclick: pickFolder }, "Change")),
     ];
   }));
 }
@@ -1974,28 +2367,6 @@ function gridIcon() {
 function simplifyToggle(full, setFull) {
   return h("div", { class: "seg" }, [["Simplified", false], ["Full", true]].map(([label, f]) =>
     h("div", { class: full === f ? "is-active" : "", onclick: () => setFull(f) }, label)));
-}
-
-// ── connect ────────────────────────────────────────────────────────────────
-
-function connectView() {
-  const fs = "showDirectoryPicker" in window;
-  const row = h("div", { class: "row" });
-  if (fs && lib.saved) {
-    row.append(h("button", { class: "btn primary", onclick: reconnect }, `Open ${lib.saved.name}`),
-      h("button", { class: "btn", onclick: pickFolder }, "Choose folder"));
-  } else if (fs) {
-    row.append(h("button", { class: "btn primary", onclick: pickFolder }, "Open scenarios folder"));
-  } else {
-    const input = h("input", { type: "file", webkitdirectory: true, multiple: true, style: { display: "none" } });
-    input.addEventListener("change", () => loadFallback([...input.files]));
-    row.append(input, h("button", { class: "btn primary", onclick: () => input.click() }, "Open scenarios folder"));
-  }
-  return h("div", { class: "connect" },
-    h("h1", null, "Nash", h("span", { style: { color: "var(--accent)" } }, "Calc")),
-    h("p", null, fs ? "Pick your scenarios folder to browse and edit your solved situations."
-      : "This browser can only read the folder. Use Chrome or Edge to save changes."),
-    row, logoutForm());
 }
 
 // ── home ───────────────────────────────────────────────────────────────────
@@ -2193,8 +2564,8 @@ function hubView(character) {
       entry ? h("button", { class: "btn", onclick: () => openEditor(editorFromEntry(entry)) }, "Edit") : null,
       popover(more, menuItems([
         entry ? ["Duplicate", () => openEditor(copyOf(entry))] : null,
-        !lib.readOnly ? ["Add a move to many…", () => openAddMoveDialog(character, st.side)] : null,
-        entry && !lib.readOnly ? ["Delete", async () => {
+        ["Add a move to many…", () => openAddMoveDialog(character, st.side)],
+        entry ? ["Delete", async () => {
           if (!confirm("Delete this scenario?")) return;
           try { await deleteScenarioWithUndo(entry, render); }
           catch (e) { toast(`Could not delete: ${e.message}`); }
@@ -2534,10 +2905,10 @@ function parseBuckler(text) {
   return { month: d.month || "", league, chars };
 }
 
-async function saveMatchups() {
-  if (lib.readOnly) { download("matchups.json", lib.matchups); return; }
-  try { await writeScenario([], "matchups.json", lib.matchups); }
-  catch (e) { toast(`Saving matchups failed: ${e.message}`); }
+async function saveMatchups(key) {
+  try { await putDocs([{ key: `matchup/${key}`, value: lib.matchups.months[key] }]); }
+  catch (e) { await loadLibrary(); toast(`Saving matchups failed: ${e.message}`); return false; }
+  return true;
 }
 
 function openMatchupImport(onDone) {
@@ -2567,7 +2938,7 @@ function openMatchupImport(onDone) {
     const key = `${monthIn.value}|${leagueSel.value}`;
     if (lib.matchups.months[key] && !confirm(`${fmtMonth(monthIn.value)} · ${leagueSel.value} is already imported. Replace it?`)) return;
     lib.matchups.months[key] = { month: monthIn.value, league: leagueSel.value, chars: parsed.chars };
-    await saveMatchups();
+    if (!await saveMatchups(key)) return;
     dlg.close();
     toast(`Imported ${fmtMonth(monthIn.value)} · ${leagueSel.value}`);
     onDone();
@@ -2619,7 +2990,7 @@ function matchupsView(character) {
       all.length ? h("div", { class: "ctx" }, h("span", { class: "label" }, "Months"), h("div", { class: "seg" }, [["1", "Latest"], ["3", "3"], ["6", "6"], ["12", "12"], ["all", "All"]].map(([v, t]) =>
         h("div", { class: v === st.range ? "is-active" : "", onclick: () => { st.range = v; draw(); } }, t)))) : null,
       h("span", { class: "spacer" }),
-      lib.readOnly ? null : h("button", { class: "btn", onclick: () => openMatchupImport(draw) }, "Import month…"));
+      h("button", { class: "btn", onclick: () => openMatchupImport(draw) }, "Import month…"));
 
     const months = all.filter((m) => m.league === st.league && m.chars[character]).sort((a, b) => a.month.localeCompare(b.month));
     if (!months.length) {
@@ -2679,12 +3050,10 @@ function matchupsView(character) {
 const SF6 = { techWindow: 8, throwProtection: 2, backdashGap: 1, punishStartup: 4 };
 const MOVE_TYPES = [["strike", "Strike"], ["throw", "Throw"], ["backdash", "Backdash"], ["walk", "Walk back"], ["block", "Block"]];
 
-// ── move library: <character>/moves.json ──
+// ── move library, per character ──
 const movesOf = (c) => lib.moves[c] || (lib.moves[c] = []);
 async function saveMoves(c) {
-  const data = { character: c, moves: movesOf(c) };
-  if (lib.readOnly) { download("moves.json", data); return; }
-  try { await writeScenario([folderFromChar(c)], "moves.json", data); } catch (e) { toast(`Saving moves failed: ${e.message}`); }
+  try { await saveGroup(`move/${folderFromChar(c)}/`, movesOf(c).map((m) => [m.id, m])); } catch (e) { toast(`Saving moves failed: ${e.message}`); }
 }
 const newLibMove = (name, type, x = {}) => ({ id: newId("m"), name, type, s: 5, a: 3, r: 10, f: 23, inv0: 0, inv1: 0, ti0: 0, ti1: 0, out: 0, ...x });
 
@@ -2806,14 +3175,14 @@ const LAB_COLOR = {
 };
 const LAB_CUSTOM_COLORS = ["#b58cff", "#e88cff", "#8cc8ff", "#ffb86b", "#7fe0d6", "#f0e27a"];
 
-// ── one lab per character and opponent: <character>/timing.json ──
+// ── one lab per character and opponent ──
 function labStore(c) { return lib.timing[c] || (lib.timing[c] = { labs: {} }); }
 let labSaveTimer = null;
 function saveLab(c) {
   clearTimeout(labSaveTimer);
   labSaveTimer = setTimeout(async () => {
-    if (lib.readOnly) return;
-    try { await writeScenario([folderFromChar(c)], "timing.json", labStore(c)); } catch (e) { toast(`Saving the lab failed: ${e.message}`); }
+    labSaveTimer = null;
+    try { await saveGroup(`timing/${folderFromChar(c)}/`, Object.entries(labStore(c).labs).map(([opp, lab]) => [folderFromChar(opp), lab])); } catch (e) { toast(`Saving the lab failed: ${e.message}`); }
   }, 300);
 }
 const pairKey = (am, dm) => `${am.id}|${dm.id}`;
@@ -3324,7 +3693,7 @@ function labView(character) {
         h("span", { class: "faint" }, `${S.total[0]} × ${S.total[1]} timings → ${rows.length} × ${cols.length} options worth considering`),
         S.missing ? h("span", { class: "lab-miss" }, "values missing, counted as 0") : null,
         h("span", { class: "spacer" }),
-        lib.readOnly ? null : h("button", { class: "btn primary", onclick: () => labToScenario(character, st, S) }, "Create scenario")),
+        h("button", { class: "btn primary", onclick: () => labToScenario(character, st, S) }, "Create scenario")),
       h("div", { class: "cols sc-bars" }, bars("You", mix(rows, sol.p), "you", false), bars("Opponent", mix(cols, sol.q), "opp", false)),
       strips.some(Boolean) ? h("div", { class: "lab-strips" }, h("div", { class: "label" }, "Your timing per frame of delay"), strips) : null,
       h("div", { class: "lab-pruned" },
@@ -3765,6 +4134,7 @@ function histCommit() {
     H.i = H.stack.length - 1;
   }
   histUi();
+  saveDraft();
 }
 const canUndo = () => !!ed && !!ed.hist && (ed.hist.i > 0 || histTimer !== null);
 const canRedo = () => !!ed && !!ed.hist && histTimer === null && ed.hist.i < ed.hist.stack.length - 1;
@@ -3831,10 +4201,10 @@ function editorView() {
   const saveBtn = h("button", { class: "b2", onclick: () => save(false), title: "Save (Ctrl+S)" });
   saveFn = () => save(false);
   const refreshDirty = () => {
-    if (ed.orig && !lib.readOnly) ed.dirty = snapshotOf(ed) !== ed.snapshot;
-    const clean = !!ed.orig && !ed.dirty && !lib.readOnly;
+    if (ed.orig) ed.dirty = snapshotOf(ed) !== ed.snapshot;
+    const clean = !!ed.orig && !ed.dirty;
     saveBtn.disabled = clean;
-    saveBtn.replaceChildren(lib.readOnly ? "Download" : clean ? "Saved" : "Save", lib.readOnly || clean ? "" : h("kbd", null, "Ctrl+S"));
+    saveBtn.replaceChildren(clean ? "Saved" : "Save", clean ? "" : h("kbd", null, "Ctrl+S"));
     unsavedEl.textContent = ed.orig && ed.dirty ? "Unsaved" : !ed.orig ? "Not saved yet" : "";
   };
   const markDirty = () => { ed.dirty = true; refreshDirty(); histTouch(); };
@@ -3860,10 +4230,10 @@ function editorView() {
       h("button", { class: "q", style: { "margin-right": "10px" }, onclick: () => openScenarioSettings(), title: "Character, side, Drive, Drink…" }, icon(IC.sliders, 14), "Settings"),
       unsavedEl, undoBtn, redoBtn, h("span", { style: { width: "12px" } }),
       h("span", { class: "save-grp" }, saveBtn, menuButton(more, () => [
-        !lib.readOnly && ed.orig ? ["Save as new", () => save(true)] : null,
+        ed.orig ? ["Save as new", () => save(true)] : null,
         ["Download file", () => download(target().file, scenarioData(ed, target().dirs))],
-        ed.orig && !lib.readOnly ? "-" : null,
-        ed.orig && !lib.readOnly ? ["Delete", remove, "danger"] : null,
+        ed.orig ? "-" : null,
+        ed.orig ? ["Delete", remove, "danger"] : null,
       ], "right")));
   }
 
@@ -4111,7 +4481,7 @@ function editorView() {
       openComboDialog(owner, draft, 0, (clean) => { if (clean) { buildMatrix(); apply({ ...clean, mine: owner === ed.character }); } });
     };
     const extra = [];
-    if (!cell.combo && value !== 0 && !lib.readOnly) {
+    if (!cell.combo && value !== 0) {
       const label = `New combo from ${fmtEV(value)}`;
       if (mineByValue) extra.push([`+ ${label}`, () => newCombo(ed.character)]);
       else if (theirName) extra.push([`+ ${label}`, () => newCombo(theirName)]);
@@ -4308,7 +4678,7 @@ function editorView() {
       return;
     }
     histCommit();
-    const origEntry = !lib.readOnly && ed.orig ? lib.byPath.get(ed.orig) : null;
+    const origEntry = ed.orig ? lib.byPath.get(ed.orig) : null;
     // Saving replaces the saved version: always ask first (and list added/removed moves).
     if (!asNew && origEntry) {
       const pick = await askSave(moveChanges(origEntry), true);
@@ -4317,7 +4687,7 @@ function editorView() {
     }
     let { dirs, file, path } = target();
     // "Save as new" with the same settings as a saved scenario: pick another name instead of overwriting.
-    if (asNew && !lib.readOnly && (path === ed.orig || lib.byPath.has(path))) {
+    if (asNew && (path === ed.orig || lib.byPath.has(path))) {
       const pick = await askSave([], false);
       if (!pick) return;
       ed.situation = pick.situation;
@@ -4326,7 +4696,6 @@ function editorView() {
     }
     const orig = asNew ? null : ed.orig;
     const data = scenarioData(ed, dirs);
-    if (lib.readOnly) { download(file, data); ed.dirty = false; return; }
     if (path !== orig && lib.byPath.has(path) && !confirm(`A scenario with exactly these settings already exists (${file}). Overwrite it?`)) return;
     try {
       await writeScenario(dirs, file, data);
@@ -4996,35 +5365,30 @@ function applyTheme() {
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { applyTheme(); if (lib.loaded) render(); });
 
-// ── recently deleted (kept 30 days in this browser) ──
-const TRASH_KEY = "nashcalc:trash";
+// ── recently deleted (kept 30 days, synced like everything else) ──
 const TRASH_DAYS = 30;
-function trashList() {
-  const cut = Date.now() - TRASH_DAYS * 864e5;
-  return lsGet(TRASH_KEY, []).filter((t) => t.at > cut);
-}
-function trashAdd(entry) {
-  const list = trashList();
-  list.unshift({ id: newId("d"), at: Date.now(), dirs: entry.dirs, file: entry.file, data: entry.data,
-    label: `${entry.meta.character} · ${sitLabel(entry.meta)}${variantLabel(entry.meta) ? ` · ${variantLabel(entry.meta)}` : ""}` });
-  try { lsSet(TRASH_KEY, list.slice(0, 200)); } catch (e) { /* storage full: the Undo toast still works */ }
-  return list[0].id;
+const trashList = () => lib.trash.filter((t) => t.at > Date.now() - TRASH_DAYS * 864e5);
+const trashOf = (entry) => ({ key: `trash/${newId("d")}`, value: { at: Date.now(), dirs: entry.dirs, file: entry.file, data: entry.data,
+  label: `${entry.meta.character} · ${sitLabel(entry.meta)}${variantLabel(entry.meta) ? ` · ${variantLabel(entry.meta)}` : ""}` } });
+async function trashExpire() {
+  const old = lib.trash.filter((t) => t.at <= Date.now() - TRASH_DAYS * 864e5);
+  if (!old.length) return;
+  await putDocs(old.map((t) => ({ key: `trash/${t.id}` })));
+  lib.trash = trashList();
 }
 async function trashRestore(id) {
-  const list = trashList();
-  const t = list.find((x) => x.id === id);
+  const t = trashList().find((x) => x.id === id);
   if (!t) return;
   const path = [...t.dirs, t.file].join("/");
   if (lib.byPath.has(path) && !confirm("A scenario with the same settings exists now. Replace it with the deleted one?")) return;
-  await writeScenario(t.dirs, t.file, t.data);
-  lsSet(TRASH_KEY, list.filter((x) => x.id !== id));
+  await putDocs([{ key: scenarioKey(t.dirs, t.file), value: t.data }, { key: `trash/${id}` }]);
   await loadLibrary();
   toast("Scenario restored");
   render();
 }
 
-// The login lives in worker/index.js; logging out is a plain POST.
-const logoutForm = () => h("form", { class: "logout", method: "post", action: "/logout" }, h("button", { class: "q", type: "submit" }, "Log out"));
+// The login lives in worker/index.js.
+const logoutButton = () => h("div", { class: "logout" }, h("button", { class: "q", type: "button", onclick: logout }, "Log out"));
 
 // ── sidebar: folder tree of scenarios, tools at the bottom ──
 
@@ -5056,7 +5420,7 @@ function setSideHidden(v) {
   let btn = document.querySelector(".sb-open");
   if (!btn) {
     btn = h("button", { class: "sb-open", title: "Show sidebar (Ctrl+\\)", "aria-label": "Show sidebar", onclick: () => setSideHidden(false) }, icon(IC.chevR, 14));
-    document.body.append(btn, h("div", { class: "sb-back", onclick: closeDrawer }));
+    document.body.append(btn, h("div", { class: "sb-back", onclick: closeDrawer }), syncButton("sync-float"));
   }
 }
 document.addEventListener("keydown", (ev) => {
@@ -5097,7 +5461,7 @@ function renderSide() {
         ["Move to…", () => openMoveTo(e)],
         e.meta.side === "Offense" || true ? [h("span", { style: { display: "inline-flex", gap: "6px", "align-items": "center" } }, "Timing lab ", BETA_TAG()), () => openLab(e)] : null,
         "-",
-        lib.readOnly ? null : ["Delete", async () => {
+        ["Delete", async () => {
           try { await deleteScenarioWithUndo(e, () => { if (ed && ed.orig === e.path) { ed = null; location.hash = "#/"; } else render(); }); }
           catch (err) { toast(`Could not delete: ${err.message}`); }
         }, "danger"],
@@ -5163,7 +5527,7 @@ function renderSide() {
       tool("matchups", IC.grid, "Matchups", null, () => { location.hash = "#/matchups"; }),
       tool("lab", IC.clock, "Timing lab ", BETA_TAG(), () => { location.hash = "#/timing"; }),
       tool("settings", IC.gear, "Settings", null, () => { location.hash = "#/settings"; }),
-      logoutForm()));
+      syncButton(), logoutButton()));
 }
 
 function openLab(entry) {
@@ -5240,7 +5604,7 @@ function combosPage() {
           h("span", { class: "spacer" }), h("span", null, String(c.dmg))))));
     }
     if (!kids.length) kids.push(h("div", { class: "empty-main" }, q ? "No combo matches." : `No combos for ${character} yet.`));
-    if (!lib.readOnly) kids.push(h("button", { class: "q", style: { padding: "4px 0" }, onclick: () => openComboDialog(character, newComboDraft(), 0, fillList) }, "+ Combo"));
+    kids.push(h("button", { class: "q", style: { padding: "4px 0" }, onclick: () => openComboDialog(character, newComboDraft(), 0, fillList) }, "+ Combo"));
     list.replaceChildren(...kids);
   }
   fillList();
@@ -5335,7 +5699,14 @@ function openComboDialog(character, e, used, after) {
     await saveCombos(character);
     close();
     after();
-    toast("Combo deleted", { label: "Undo", fn: async () => { lib.combos[character] = before; await saveCombos(character); render(); } });
+    toast("Combo deleted", { label: "Undo", fn: async () => {
+      // put back just this one: the list may have changed since, also from another device
+      const gone = before.find((x) => x.id === e.id);
+      const now = lib.combos[character] || (lib.combos[character] = []);
+      if (gone && !now.some((x) => x.id === gone.id)) now.splice(Math.min(before.indexOf(gone), now.length), 0, gone);
+      await saveCombos(character);
+      render();
+    } });
   }
   const dlg = plainDialog(null, h("div", { class: "cd" },
     h("datalist", { id: "cd-groups" }, comboGroups(character).map((g) => h("option", { value: g }))),
@@ -5348,7 +5719,7 @@ function openComboDialog(character, e, used, after) {
   (close) => [
     h("span", { class: "cd-used" }, isNew ? "" : `Used in ${used} scenario${used === 1 ? "" : "s"}`),
     h("span", { class: "spacer" }),
-    !isNew && !lib.readOnly ? h("button", { class: "q", onclick: () => remove(close) }, "Delete") : null,
+    !isNew ? h("button", { class: "q", onclick: () => remove(close) }, "Delete") : null,
     h("button", { class: "q", onclick: close }, "Cancel"),
     h("button", { class: "b2", onclick: () => done(close) }, "Done")], 640);
   setTimeout(() => { autosize(note); if (isNew) rb.focus(); });
@@ -5375,7 +5746,8 @@ function matchupsPage() {
       pickMenu(st.league, (leagues.length ? leagues : ["Master"]).map((l) => [l, l]), (v) => { st.league = v; draw(); }),
       pickMenu(st.range, MU_RANGES, (v) => { st.range = v; draw(); }),
       h("span", { class: "spacer" }), h("span", null, rangeText),
-      lib.readOnly ? null : h("button", { class: "q", style: { "margin-left": "4px" }, onclick: () => openMatchupImport(draw) }, "+ Import month"));
+      h("button", { class: "q", style: { "margin-left": "4px" }, onclick: () => openMatchupImport(draw) }, "+ Import month"),
+      h("button", { class: "q", onclick: () => importMatchupFile(draw) }, "Import file"));
     const body = [filters];
     if (!used.length) {
       body.push(h("div", { class: "empty-main" }, all.length ? `No ${character} data in ${st.league} yet.` : "No matchup data yet. Import a month from Buckler to start."));
@@ -5453,11 +5825,12 @@ function settingsPage() {
     sec("SOLVER", [["Simplification", "max. EV loss vs. the full equilibrium", h("span", null, thr, " %")]]),
     sec("APPEARANCE", [["Theme", "", theme]]),
     sec("FILES", [
-      ["Scenarios folder", lib.readOnly ? `${lib.name} (read-only)` : lib.name, h("button", { class: "q", onclick: pickFolder }, "Change")],
+      ["Sync", "Saved on this device and on your server", syncButton()],
+      ["Backup", "Everything in one file", h("span", null, h("button", { class: "q", onclick: exportBackup }, "Export"), h("button", { class: "q", onclick: importBackup }, "Restore"))],
       ["Recently deleted", trash.length ? `${trash.length} scenario${trash.length === 1 ? "" : "s"} · kept for ${TRASH_DAYS} days` : "Nothing deleted", h("button", { class: "q", onclick: () => { location.hash = "#/deleted"; } }, "Open")]]),
     sec("DATA", [
-      ["Frame data", `${fdChars} characters · built-in sample plus your moves files`, h("button", { class: "q", onclick: () => toast("Importing frame data isn't connected yet") }, "Update")],
-      ["Matchups", muText, lib.readOnly ? null : h("button", { class: "q", onclick: () => openMatchupImport(render) }, "Import month")]]));
+      ["Frame data", `${fdChars} characters · built-in sample plus your own moves`, h("button", { class: "q", onclick: () => toast("Importing frame data isn't connected yet") }, "Update")],
+      ["Matchups", muText, h("button", { class: "q", onclick: () => openMatchupImport(render) }, "Import month")]]));
 }
 
 function deletedPage() {
@@ -5466,13 +5839,13 @@ function deletedPage() {
   return h("div", { class: "page" }, h("div", { class: "page-title" }, "Recently deleted"),
     h("div", null, list.length ? list.map((t) => h("div", { class: "set-row" }, h("span", { class: "v", style: { color: "var(--text)" } }, t.label),
       h("span", { class: "v", style: { flex: "none" } }, ago(t.at)),
-      lib.readOnly ? null : h("button", { class: "q", onclick: () => trashRestore(t.id).catch((e) => toast(`Could not restore: ${e.message}`)) }, "Restore")))
+      h("button", { class: "q", onclick: () => trashRestore(t.id).catch((e) => toast(`Could not restore: ${e.message}`)) }, "Restore")))
       : h("div", { class: "empty-main" }, "Nothing deleted in the last 30 days.")));
 }
 
 // ── frame data ─────────────────────────────────────────────────────────────
 // Imported frame data is assumed to exist for every character; until the import is wired up, a small built-in
-// sample stands in, and moves from a character's moves.json come first.
+// sample stands in, and moves from a character's move library come first.
 const fdMove = (name, type, x = {}) => ({ id: `fd:${name}`, name, type, s: 5, a: 3, r: 10, f: 0, inv0: 0, inv1: 0, ti0: 0, ti1: 0, out: 0, ...x });
 const FD_COMMON = [
   fdMove("Throw", "throw", { s: 5, a: 3, r: 23 }),
@@ -5819,7 +6192,7 @@ function charPage() {
     const head = h("div", { class: "page-title" }, charTitle(character, "", (c) => { location.hash = charHash(c); }).firstChild,
       h("span", { class: "cp-sub" }, `${all.length} scenario${all.length === 1 ? "" : "s"} · ${nCombos} combo${nCombos === 1 ? "" : "s"}`),
       h("span", { class: "spacer" }),
-      lib.readOnly ? null : h("button", { class: "q", onclick: () => openEditor(newEditor({ character, side: st.side === "Defense" ? "Defense" : "Offense" })) }, "+ New scenario"));
+      h("button", { class: "q", onclick: () => openEditor(newEditor({ character, side: st.side === "Defense" ? "Defense" : "Offense" })) }, "+ New scenario"));
     const seg = h("div", { class: "cp-seg" }, ["All", "Offense", "Defense"].map((k) =>
       h("button", { class: "q" + (st.side === k ? " on" : ""), onclick: () => { st.side = k; draw(); } }, k)));
     if (!all.length) { root.replaceChildren(head, h("div", { class: "empty-main" }, `No ${character} scenarios yet.`)); return; }
@@ -5895,7 +6268,7 @@ function render() {
   closeMenu();
   closeDrawer();
   saveFn = null;
-  if (!lib.loaded) { renderSide(); app.replaceChildren(connectView()); return; }
+  if (!lib.loaded) { renderSide(); app.replaceChildren(); return; }
   const r = route();
   if (r.view === "char") lsSet("nashcalc:lastChar", r.char);
   if (r.view === "home") {
@@ -5923,6 +6296,7 @@ function render() {
     app.replaceChildren(r.view === "timing" ? timingPage() : r.view === "char" ? charPage() : r.view === "combos" ? combosPage() : r.view === "matchups" ? matchupsPage() : r.view === "settings" ? settingsPage() : deletedPage());
   }
   window.scrollTo(0, 0);
+  saveDraft();
 }
 
 let lastHash = location.hash;
@@ -5959,16 +6333,18 @@ window.addEventListener("beforeunload", (ev) => {
 (async function init() {
   render();
   try {
-    const saved = await idbGet("root");
-    if (saved) {
-      lib.saved = saved;
-      if ((await saved.queryPermission({ mode: "readwrite" })) === "granted") {
-        lib.root = saved;
-        await loadLibrary();
-      }
-    }
-  } catch (e) { /* no remembered folder */ }
+    await loadStore();
+    await loadLibrary();
+    await restoreDraft();
+  } catch (e) {
+    console.error(e);
+    if (!lib.loaded) indexLibrary([]);
+    toast("This browser can't store data on this device, so nothing can be saved here");
+  }
   render();
+  navigator.storage?.persist?.().catch(() => { /* only a request */ });
+  await syncNow();
+  trashExpire().catch(() => { /* next time */ });
 })();
 </script>
 </body>

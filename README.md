@@ -3,15 +3,24 @@
 A graphical user interface (GUI) tool built with Python to calculate Nash Equilibria and related game theory strategies for fighting games.
 
 ## Web version (local testing)
-The web version is a single static page, `public/index.html`, behind a login in `worker/index.js`. For local testing, create a file `.dev.vars` in the repository root (ignored by git) with a throwaway password of at least 32 characters:
+The web version is a single page, `public/index.html`, behind a login in `worker/index.js`. Your data is kept on each device and synced through a Cloudflare D1 database (`worker/sync.js`). Changes made while the connection is down are kept and uploaded later.
+
+For local testing, create a file `.dev.vars` in the repository root (ignored by git) with a throwaway password of at least 32 characters:
 ```
 LOGIN_PASSWORD="..."
 ```
-With Node.js 22 or newer installed, run this in the repository root:
+With Node.js 22.13 or newer installed, run this in the repository root:
 ```
 npx wrangler dev
 ```
-Then open http://localhost:8787. No build step and no Cloudflare login are needed. Only the `public` folder is served, and only after logging in. Run the login tests with `node --test`.
+Then open http://localhost:8787. No build step and no Cloudflare login are needed. The database is a local one in `.wrangler`; its tables are created on first use. Only the `public` folder is served, and only after logging in.
+
+The app starts empty. An existing `matchups.json` can be read on the Matchups page with "Import file". Settings has a backup: "Export" writes everything to one file, "Restore" reads it back.
+
+Tests:
+- `node --test`: login, sync API and configuration, no dependencies
+- `npm run e2e`: two browsers against a local database. Needs Playwright once: `npm install --no-save playwright` and `npx playwright install chromium`
+- `npm run cpu`: CPU time of the Worker per request
 
 ## Prerequisites
 - Python 3 (with Tkinter, included in standard installers)

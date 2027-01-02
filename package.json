@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "e2e": "node e2e/sync.js",
+    "cpu": "node e2e/cpu.js"
   }
 }

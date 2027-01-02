@@ -1,8 +1,11 @@
 // Login vor der ganzen App. Jede Anfrage läuft zuerst hier durch (run_worker_first in wrangler.jsonc),
 // erst nach gültiger Anmeldung wird etwas aus public/ ausgeliefert. Ohne brauchbares Secret bleibt alles gesperrt.
 
+import { syncApi } from "./sync.js";
+
 const COOKIE = "__Host-nashcalc";
 const MAX_AGE = 90 * 24 * 60 * 60; // Sekunden
+const RENEW_AFTER = 24 * 60 * 60; // Sekunden, danach gibt es bei der nächsten Anfrage ein neues Cookie
 const MIN_PASSWORD = 32;
 const MAX_BODY = 4096; // Bytes, das Login-Formular braucht viel weniger
 
@@ -47,7 +50,13 @@ async function samePassword(a, b) {
   return diff === 0;
 }
 
+// Die Ableitung kostet CPU-Zeit, deshalb bleibt der Schlüssel im Speicher, solange das Passwort gleich ist.
+let cached = { password: null, key: null };
 async function signingKey(password) {
+  if (cached.password !== password) cached = { password, key: deriveSigningKey(password) };
+  return cached.key;
+}
+async function deriveSigningKey(password) {
   const base = await crypto.subtle.importKey("raw", enc.encode(password), "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: enc.encode("nashcalc session v1") },
     base, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign", "verify"]);
@@ -62,12 +71,13 @@ export async function createToken(password, expires) {
   return `${expires}.${toHex(await crypto.subtle.sign("HMAC", await signingKey(password), enc.encode(String(expires))))}`;
 }
 
+// Liefert den Ablauf in Unix-Sekunden, oder 0 wenn das Cookie nicht gilt.
 async function validToken(password, token) {
   const m = /^(\d{1,12})\.([0-9a-f]{64})$/.exec(token);
-  if (!m) return false;
+  if (!m) return 0;
   // subtle.verify vergleicht in konstanter Zeit
   const ok = await crypto.subtle.verify("HMAC", await signingKey(password), fromHex(m[2]), enc.encode(m[1]));
-  return ok && Number(m[1]) > Date.now() / 1000;
+  return ok && Number(m[1]) > Date.now() / 1000 ? Number(m[1]) : 0;
 }
 
 async function loggedIn(request, password) {
@@ -75,7 +85,10 @@ async function loggedIn(request, password) {
     const at = part.indexOf("=");
     if (at > 0 && part.slice(0, at).trim() === COOKIE) return validToken(password, part.slice(at + 1).trim());
   }
-  return false;
+  return 0;
+}
+async function newCookie(password) {
+  return cookie(await createToken(password, Math.floor(Date.now() / 1000) + MAX_AGE), MAX_AGE);
 }
 
 // Liest höchstens MAX_BODY Bytes, sonst null.
@@ -131,8 +144,7 @@ async function login(request, password) {
   const body = await readBody(request);
   if (body === null) return text("Anfrage zu gross.", 413);
   if (!await samePassword(new URLSearchParams(body).get("password") || "", password)) return showLogin(401, "Das Passwort ist falsch.");
-  const token = await createToken(password, Math.floor(Date.now() / 1000) + MAX_AGE);
-  return redirect("/", { "Set-Cookie": cookie(token, MAX_AGE) });
+  return redirect("/", { "Set-Cookie": await newCookie(password) });
 }
 
 // ── Einstieg ──
@@ -155,7 +167,8 @@ export default {
     }
 
     const publicPath = url.pathname === "/login" || url.pathname === "/logout";
-    const ok = await loggedIn(request, password);
+    const expires = await loggedIn(request, password);
+    const ok = expires > 0;
 
     if (!ok && !publicPath) {
       const html = reading && !/^\/api(\/|$)/.test(url.pathname) && (request.headers.get("Accept") || "").includes("text/html");
@@ -170,9 +183,17 @@ export default {
       return url.pathname === "/login" ? login(request, password) : redirect("/login", { "Set-Cookie": cookie("", 0) });
     }
 
+    const old = expires - Date.now() / 1000 < MAX_AGE - RENEW_AFTER;
+    const renewed = old ? { "Set-Cookie": await newCookie(password) } : {};
+
+    if (/^\/api(\/|$)/.test(url.pathname)) {
+      const { status, body, allow } = await syncApi(request, env, url);
+      return text(body, status, { ...renewed, ...(allow ? { Allow: allow } : {}) });
+    }
+
     const asset = await env.ASSETS.fetch(request);
     const res = new Response(asset.body, asset);
-    for (const [k, v] of Object.entries(BASE_HEADERS)) res.headers.set(k, v);
+    for (const [k, v] of Object.entries({ ...BASE_HEADERS, ...renewed })) res.headers.set(k, v);
     res.headers.set("Content-Security-Policy", APP_CSP);
     // Nur der eigene Browser darf speichern und muss jedes Mal nachfragen (und damit angemeldet sein)
     res.headers.set("Cache-Control", "private, no-cache");
