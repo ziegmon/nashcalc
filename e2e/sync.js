@@ -214,6 +214,47 @@ step("Anmeldung abgelaufen: nichts geht verloren, nach neuem Login geht es weite
   assert.equal(await payoff(pc.page, "Testlage"), "444");
 });
 
+// Unter Android teilen sich installierte App und Browser-Tab Speicher und Sync-Sperre, und das System bremst den Tab im Hintergrund.
+step("Ein gebremster Tab im Hintergrund hält die offene App nicht auf", async () => {
+  const p = phone.page;
+  const hide = (page) => page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  const change = async (value) => { // Dauer vom Speichern bis «Synced»
+    const began = Date.now();
+    await setPayoff(p, "Testlage", value);
+    await until(p, () => pendingCount() === 0 && sync.state === "ok" && !sync.running, null, "abgeglichen");
+    return Date.now() - began;
+  };
+  await syncNow(p);
+  // 1. Der Tab bleibt stehen, sobald er aus IndexedDB liest: seine Transaktion bliebe offen
+  const tab = await open(phone.context);
+  await synced(tab);
+  await hide(tab);
+  await tab.evaluate(() => {
+    const getAll = IDBObjectStore.prototype.getAll;
+    IDBObjectStore.prototype.getAll = function (...a) { const r = getAll.apply(this, a); for (const t = Date.now(); Date.now() - t < 6000;); return r; };
+  });
+  const slowStore = await change("501");
+  assert.ok(slowStore < 4000, `${slowStore} ms mit belegtem Speicher`);
+  await tab.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event("visibilitychange")); });
+  await until(tab, () => lib.entries.find((e) => e.meta.situation === "Testlage").data.payoffs[0] === "501", null, "Tab holt beim Zurückkehren auf");
+  await tab.close();
+  // 2. Der Tab wird mitten in einem Abgleich eingefroren und gibt die Sperre nicht mehr her
+  const frozen = await open(phone.context);
+  await synced(frozen);
+  await frozen.route("**/api/sync/**", () => { /* bleibt ohne Antwort */ });
+  await frozen.evaluate(() => { syncNow(); });
+  await until(frozen, async () => (await navigator.locks.query()).held.some((l) => l.name === "nashcalc-sync"), null, "Sperre belegt");
+  await hide(frozen);
+  await (await phone.context.newCDPSession(frozen)).send("Page.setWebLifecycleState", { state: "frozen" });
+  const slowLock = await change("502");
+  assert.ok(slowLock < 8000, `${slowLock} ms mit belegter Sperre`);
+  const next = await change("503"); // danach wieder ohne Wartezeit
+  assert.ok(next < 4000, `${next} ms danach`);
+  await frozen.close();
+  await syncNow(pc.page);
+  assert.equal(await payoff(pc.page, "Testlage"), "503");
+});
+
 step("Serverfehler: bleibt ausstehend, wachsender Abstand, kleinere Pakete", async () => {
   let calls = 0;
   await pc.context.route("**/api/sync/**", (r) => { calls++; return r.fulfill({ status: 503, body: "error code: 1102" }); });

@@ -1892,7 +1892,25 @@ function download(file, data, indent = 4) {
 const SYNC_BYTES = 128 * 1024;
 const sync = { state: "busy", error: "", fails: 0, timer: null, running: null, again: false, last: 0, bytes: SYNC_BYTES, rejected: new Set(), off: false };
 const pendingCount = () => { let n = 0; for (const r of store.docs.values()) n += r.dirty; return n; };
-const withSyncLock = (fn) => (navigator.locks ? navigator.locks.request("nashcalc-sync", fn) : fn());
+// Only one window syncs at a time. On Android the installed app and a browser tab share this lock, and the system can
+// suspend the tab while it holds it. So a visible window waits a few seconds at most, then takes the lock over.
+// Two syncs at once do no harm: the server knows every change by its rev, and a pull only counts from the current cursor.
+const LOCK_WAIT = 4000;
+async function withSyncLock(fn) {
+  if (!navigator.locks) return fn();
+  const began = Date.now(), wait = new AbortController();
+  let granted = false;
+  const timer = setInterval(async () => {
+    if (Date.now() - began < LOCK_WAIT || document.visibilityState !== "visible") return;
+    const { held } = await navigator.locks.query();
+    if (!granted && !held.some((l) => l.name === "nashcalc-logout")) wait.abort(); // logging out is never interrupted
+  }, 500);
+  const run = () => { granted = true; clearInterval(timer); return fn(); };
+  try { return await navigator.locks.request("nashcalc-sync", { signal: wait.signal }, run); }
+  catch (e) { if (granted || !wait.signal.aborted) throw e; }
+  finally { clearInterval(timer); }
+  return navigator.locks.request("nashcalc-sync", { steal: true }, run);
+}
 
 class SyncError extends Error {
   constructor(kind, message) { super(message); this.kind = kind; } // offline · login · server
@@ -1974,6 +1992,8 @@ async function syncPull() {
       if (line !== lines.length) throw new SyncError("server", "Incomplete answer from the server");
       const updated = await idbTx("readwrite", async ({ docs, kv }) => {
         const out = [];
+        // another window went on in the meantime, or logged out: this answer is out of date, ask again from there
+        if (((await idbReq(kv.get("cursor"))) || 0) !== since) return null;
         for (const row of incoming) {
           const cur = await idbReq(docs.get(row.key));
           // refused here, but the server does have a version: deleting must then reach the server as well
@@ -1985,6 +2005,8 @@ async function syncPull() {
         kv.put(head.next, "cursor");
         return out;
       });
+      if (sync.off) return;
+      if (!updated) continue;
       for (const row of updated) store.docs.set(row.key, row);
       if (updated.length) changed = true;
       if (!head.more) return;
@@ -2030,7 +2052,10 @@ async function syncNow(quiet = false) {
   }
   clearTimeout(sync.timer);
   sync.timer = null;
-  sync.running = Promise.resolve(withSyncLock(() => syncRun(quiet))).catch((e) => { sync.state = "error"; sync.error = e.message; syncUi(); });
+  sync.running = Promise.resolve(withSyncLock(() => syncRun(quiet))).catch((e) => {
+    if (e.name === "AbortError") return; // a visible window took over the lock, see withSyncLock
+    sync.state = "error"; sync.error = e.message; syncUi();
+  });
   await sync.running;
   sync.running = null;
 }
@@ -2077,8 +2102,16 @@ async function applyRemote() {
 if (tabs) tabs.onmessage = async (ev) => {
   if (ev.data === "logout") { sync.off = true; ed = null; location.replace("/login"); return; }
   if (!lib.loaded) return;
-  try { await loadStore(); syncUi(); if (ev.data === "changed") applyRemote(); } catch (e) { /* next time */ }
+  // In the background the system may slow this window down or suspend it. Reading now could then block the storage
+  // for the window in use, so this one catches up once it is visible again.
+  if (document.visibilityState !== "visible") { if (missed !== "changed") missed = ev.data; return; }
+  catchUp(ev.data);
 };
+let missed = null; // "changed" or "pushed" while in the background
+async function catchUp(what) {
+  missed = null;
+  try { await loadStore(); syncUi(); if (what === "changed") applyRemote(); } catch (e) { /* next time */ }
+}
 
 const syncLabel = () => {
   const n = pendingCount();
@@ -2136,7 +2169,7 @@ function syncButton(cls = "") {
   return el;
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { syncSoon(); return; }
+  if (document.visibilityState === "visible") { if (missed) catchUp(missed); syncSoon(); return; }
   saveDraft();
   if (pendingCount() && !sync.fails) syncNow();
 });
@@ -2146,6 +2179,7 @@ window.addEventListener("offline", () => { if (sync.off) return; sync.state = "o
 window.addEventListener("pageshow", (ev) => { if (ev.persisted) syncSoon(); });
 window.addEventListener("pagehide", () => saveDraft());
 
+const withLogoutLock = (fn) => (navigator.locks ? navigator.locks.request("nashcalc-logout", fn) : fn());
 // Logging out removes the data and the stored app from this device. An expired login does not.
 async function logout() {
   if (ed && ed.dirty && !confirm("Discard unsaved changes?")) return;
@@ -2156,13 +2190,13 @@ async function logout() {
   sync.off = true; // from here on nothing is written any more
   clearTimeout(sync.timer);
   try {
-    await withSyncLock(async () => {
+    await withSyncLock(() => withLogoutLock(async () => {
       const res = await fetch("/logout", { method: "POST", redirect: "manual" });
       if (res.type !== "opaqueredirect" && !res.ok) throw new Error(`the server answered ${res.status}`);
       tabs?.postMessage("logout");
       await idbTx("readwrite", ({ docs, kv }) => { docs.clear(); kv.clear(); });
       await clearApp().catch((e) => console.error(e)); // the login is gone already
-    });
+    }));
   } catch (e) {
     sync.off = false;
     toast(`Could not log out: ${e.message}`);
