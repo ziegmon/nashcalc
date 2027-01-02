@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<style>
+<style id="appStyle">
 /* IBM Plex Sans, license in /fonts/OFL.txt. The service worker keeps these files: a changed file needs a new name. */
 @font-face {
   font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap;
@@ -1149,7 +1149,8 @@ body.side-hidden main#app { padding-left: calc(48px + var(--safe-l)); }
 
 <script>
 "use strict";
-const OWN_SCRIPT = document.currentScript.textContent; // tells versions apart, see "app shell"
+// This page's own code, to tell versions apart (see "app shell"). Browser extensions may add a <style> of their own.
+const OWN_CODE = [document.currentScript.textContent, document.getElementById("appStyle").textContent];
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -2232,7 +2233,7 @@ async function storeApp() {
   if (sync.off || !await askWorker(active, "store", 120000) || sync.off) return;
   shell.last = Date.now();
   const html = await (await caches.match("/", { ignoreVary: true }))?.text();
-  if (html && !(html.includes(OWN_SCRIPT) && html.includes(document.querySelector("style").textContent))) offerReload();
+  if (html && !OWN_CODE.every((code) => html.includes(code))) offerReload();
 }
 // Came from the store because the connection was slow, or has been open for long: a newer version is ready.
 function offerReload() {
