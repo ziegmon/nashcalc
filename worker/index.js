@@ -26,9 +26,9 @@ const BASE_HEADERS = {
 };
 const CSP_COMMON = "base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const LOGIN_CSP = `default-src 'none'; style-src 'unsafe-inline'; ${CSP_COMMON}`;
-// Die App ist eine Datei mit Inline-Skript und Inline-Styles, dazu kommt die Google-Schrift.
-const APP_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; "
-  + `font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; ${CSP_COMMON}`;
+// Die App ist eine Datei mit Inline-Skript und Inline-Styles. Schrift, Icons, Manifest und Service Worker liegen daneben.
+const APP_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; "
+  + `img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; ${CSP_COMMON}`;
 
 function reply(body, status, headers = {}) {
   return new Response(body, {

@@ -33,7 +33,7 @@ test("kein Cookie: HTML leitet um, alles andere gibt 401", async () => {
   const env = setup();
   await assertLocked(env, { headers: HTML });
   assert.equal((await call(env, "/index.html", { headers: HTML })).status, 303);
-  for (const path of ["/", "/index.html", "/favicon.ico", "/api", "/api/x", "/login/", "/LOGIN", "//login"]) {
+  for (const path of ["/", "/index.html", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/icons/icon-192.png", "/fonts/x.woff2", "/api", "/api/x", "/login/", "/LOGIN", "//login"]) {
     const res = await call(env, path);
     assert.equal(res.status, 401, path);
     assert.equal(res.headers.get("Cache-Control"), "no-store");
@@ -128,7 +128,8 @@ test("Erfolg: Cookie mit allen Attributen, danach kommt die App", async () => {
   assert.equal(await app.text(), "GEHEIME APP");
   assert.equal(app.headers.get("Cache-Control"), "private, no-cache");
   assert.equal(app.headers.get("X-Content-Type-Options"), "nosniff");
-  assert.match(app.headers.get("Content-Security-Policy"), /frame-ancestors 'none'/);
+  assert.deepEqual(app.headers.get("Content-Security-Policy").split("; ").sort(), ["base-uri 'none'", "connect-src 'self'", "default-src 'none'", "font-src 'self'",
+    "form-action 'self'", "frame-ancestors 'none'", "img-src 'self' data: blob:", "manifest-src 'self'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", "worker-src 'self'"]);
   assert.equal((await call(env, "/login", { headers: { ...HTML, Cookie: pair } })).headers.get("Location"), "/");
 });
 
