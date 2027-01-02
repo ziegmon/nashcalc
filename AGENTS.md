@@ -6,7 +6,7 @@ Rechner für Nash-Gleichgewichte in Street Fighter 6: Aus einer Auszahlungsmatri
 - **Produkt ist `public/index.html`**: eine einzige Datei mit CSS, HTML und JavaScript, ohne Build und ohne JS-Bibliotheken. Daneben liegen nur `sw.js` (Service Worker), `manifest.webmanifest`, `icons/` und `fonts/` (IBM Plex Sans mit Lizenz `OFL.txt`). Von fremden Servern wird nichts geladen.
 - **`worker/` ist der Server davor**: ein Cloudflare Worker ohne Abhängigkeiten. `index.js` ist der Login, `sync.js` die Sync-API mit D1.
 - **Tests**: `node --test` (Ordner `test/`, ohne Abhängigkeiten), `npm run e2e` (Browser gegen `wrangler dev` mit lokaler D1, braucht Playwright: `e2e/sync.js` prüft den Sync ohne Service Worker, `e2e/pwa.js` Offline-Start, Versionen, Anmeldung und Aussparungen), `npm run cpu` (CPU-Zeit des Workers pro Anfrage). Nur erfundene Testdaten, das Repo ist öffentlich.
-- **`src/` ist die alte Python-Version und bleibt unverändert.** Die `README.md` beschreibt bis auf den Abschnitt zur Web-Version noch diese alte Version.
+- Die alte Python-Version (`src/`, `requirements.txt`, `obsidian_vault/`) liegt auf dem Branch `backup/python-version` und gehört nicht mehr zu `main`.
 
 ## Aufbau von public/index.html
 Das HTML ist nur ein Gerüst (`#side`, `#app`, `#toast`), alles andere erzeugt das Skript. Die Abschnitte sind mit `// ── name ──` markiert, danach suchen:

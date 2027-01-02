@@ -1,13 +1,4 @@
-# Python-specific ignores
-__pycache__/
-
-# Virtual environments
-venv/
-env/
-.venv/
-.env
-
-# Saved scenario files (optional)
+# Local scenario/export JSON files
 *.json
 !/package.json
 !/package-lock.json
@@ -15,4 +6,5 @@ env/
 # Wrangler (local state)
 .wrangler/
 .dev.vars*
+.env
 node_modules/
