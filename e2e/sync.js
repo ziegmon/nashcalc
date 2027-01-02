@@ -153,6 +153,36 @@ step("Beim Zurückkehren in die App wird abgeglichen", async () => {
   await until(phone.page, () => lib.entries.find((e) => e.meta.situation === "Testlage").data.payoffs[0] === "333", null, "neuer Stand am Handy");
 });
 
+step("Offen und sichtbar: fremde Änderung erscheint ohne Zutun, die Anzeige flackert nicht", async () => {
+  // dazu ein Tab, der sich für unsichtbar hält: er darf in der Zeit nichts anfragen
+  const hidden = await open(pc.context);
+  await synced(hidden);
+  await hidden.evaluate(() => Object.defineProperty(document, "visibilityState", { get: () => "hidden" }));
+  let hiddenCalls = 0, phoneCalls = 0;
+  hidden.on("request", (r) => { if (r.url().includes("/api/")) hiddenCalls++; });
+  await syncNow(phone.page);
+  phone.page.on("request", (r) => { if (r.url().includes("/api/")) phoneCalls++; });
+  await phone.page.evaluate(() => {
+    window.seen = new Set();
+    new MutationObserver(() => seen.add(document.querySelector(".sync-float").textContent)).observe(document.querySelector(".sync-float"), { childList: true });
+  });
+  await setPayoff(pc.page, "Testlage", "334");
+  await phone.page.waitForFunction(() => lib.entries.find((e) => e.meta.situation === "Testlage").data.payoffs[0] === "334", null, { timeout: 30000 });
+  assert.deepEqual(await phone.page.evaluate(() => [...seen]), ["Synced"]);
+  assert.ok(phoneCalls <= 2, `${phoneCalls} Anfragen`);
+  assert.equal(hiddenCalls, 0);
+  // nach Fehlern, ohne Netz oder abgemeldet greift der 20-Sekunden-Takt nicht
+  assert.deepEqual(await phone.page.evaluate(() => {
+    const old = { ...sync };
+    const due = (over) => { Object.assign(sync, { last: 0, timer: null, running: null }, over); const r = pollDue(); Object.assign(sync, old); return r; };
+    return [due({}), due({ fails: 1 }), due({ state: "login" }), due({ last: Date.now() - 15000 })];
+  }), [true, false, false, false]);
+  await phone.context.setOffline(true);
+  assert.equal(await phone.page.evaluate(() => { const { last } = sync; sync.last = 0; const r = pollDue(); sync.last = last; return r; }), false);
+  await phone.context.setOffline(false);
+  await hidden.close();
+});
+
 step("Ungespeichertes übersteht fremde Änderung, Löschung und Neuladen", async () => {
   const p = phone.page;
   await p.evaluate(() => openEditor(editorFromEntry(lib.entries.find((e) => e.meta.situation === "Ohne Netz"))));

@@ -1932,10 +1932,10 @@ async function syncPull() {
   }
 }
 
-async function syncRun() {
+// quiet: the regular check in the background; the indicator only changes if the result does
+async function syncRun(quiet) {
   if (sync.off) return;
-  sync.state = "busy";
-  syncUi();
+  if (!quiet) { sync.state = "busy"; syncUi(); }
   let failed = null;
   if (navigator.onLine === false) failed = new SyncError("offline", "No connection");
   else {
@@ -1957,15 +1957,19 @@ async function syncRun() {
   }
   syncUi();
 }
-async function syncNow() {
+async function syncNow(quiet = false) {
   if (sync.off) return;
-  if (sync.running) { sync.again = true; await sync.running; return; }
+  if (sync.running) { // that run may have missed the latest change, so one more follows
+    sync.again = true;
+    await sync.running;
+    if (sync.again) { sync.again = false; await syncNow(); } else await sync.running;
+    return;
+  }
   clearTimeout(sync.timer);
   sync.timer = null;
-  sync.running = Promise.resolve(withSyncLock(syncRun)).catch((e) => { sync.state = "error"; sync.error = e.message; syncUi(); });
+  sync.running = Promise.resolve(withSyncLock(() => syncRun(quiet))).catch((e) => { sync.state = "error"; sync.error = e.message; syncUi(); });
   await sync.running;
   sync.running = null;
-  if (sync.again) { sync.again = false; scheduleSync(300); }
 }
 // After a change. While waiting because of an error, the change just joins that attempt.
 function scheduleSync(ms = 1500) {
@@ -1975,14 +1979,20 @@ function scheduleSync(ms = 1500) {
 }
 function syncSoon() { if (lib.loaded && Date.now() - sync.last > 2000) syncNow(); }
 
-// Shows what came from another device, but never underneath an open dialog or while you're typing.
+// While the app is open and visible, look for changes from other devices. After an error the growing pauses apply instead.
+const POLL_MS = 20000;
+const pollDue = () => lib.loaded && !sync.off && !sync.running && !sync.timer && !sync.fails && sync.state !== "login"
+  && document.visibilityState === "visible" && navigator.onLine !== false && Date.now() - sync.last >= POLL_MS;
+setInterval(() => { if (pollDue()) syncNow(true); }, 1000);
+
+// Shows what came from another device, but never underneath an open dialog or menu or while you're typing.
 let applyTimer = null;
 let lastTyped = 0;
 document.addEventListener("input", () => { lastTyped = Date.now(); }, true);
 async function applyRemote() {
   clearTimeout(applyTimer);
   if (sync.off) return;
-  if (!lib.loaded || document.querySelector("dialog[open]") || labSaveTimer || Date.now() - lastTyped < 3000) { applyTimer = setTimeout(applyRemote, 1000); return; }
+  if (!lib.loaded || document.querySelector("dialog[open]") || openMenu || labSaveTimer || Date.now() - lastTyped < 3000) { applyTimer = setTimeout(applyRemote, 1000); return; }
   const orig = ed && ed.orig;
   const was = orig && lib.byPath.has(orig) ? JSON.stringify(lib.byPath.get(orig).data) : null;
   await loadLibrary();
@@ -2037,7 +2047,7 @@ document.addEventListener("visibilitychange", () => {
   if (pendingCount() && !sync.fails) syncNow();
 });
 window.addEventListener("focus", syncSoon);
-window.addEventListener("online", syncNow);
+window.addEventListener("online", () => syncNow());
 window.addEventListener("offline", () => { if (sync.off) return; sync.state = "offline"; sync.error = "No connection"; syncUi(); });
 window.addEventListener("pageshow", (ev) => { if (ev.persisted) syncSoon(); });
 window.addEventListener("pagehide", () => saveDraft());

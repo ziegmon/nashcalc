@@ -46,7 +46,7 @@ Jedes Gerät hat eine vollständige Kopie in IndexedDB, D1 ist der gemeinsame St
   - `docs`: aktueller Stand und Löschmarken, `versions`: überschriebene Fassungen für 30 Tage, `incoming`: nur während eines Pushs, `meta`: Schema-Version
 
 ## Sync
-- Abgleich beim Öffnen, kurz nach Änderungen und beim Zurückkehren: zuerst Push, dann Pull ab `cursor`.
+- Abgleich beim Öffnen, kurz nach Änderungen, beim Zurückkehren und alle 20 Sekunden, solange die App sichtbar und online ist (`pollDue`): zuerst Push, dann Pull ab `cursor`.
 - Die neuere Änderung gewinnt, der Server entscheidet. Geräteuhren werden über die Serverzeit ausgeglichen. Die unterlegene Fassung kommt in `versions`.
 - Gelöschtes bleibt dauerhaft als Marke in `docs`. Löschmarken nie entfernen, sonst holen alte Kopien Gelöschtes zurück.
 - Bei Fehlern bleibt die Änderung `dirty`, der Abstand zwischen den Versuchen wächst von 5 Sekunden auf 10 Minuten, die Pakete werden kleiner.
