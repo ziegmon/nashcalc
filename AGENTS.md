@@ -39,7 +39,7 @@ Eigener Login im Worker, für genau einen Nutzer. Cloudflare Access wird nicht v
 ## Wo Daten gespeichert werden
 Jedes Gerät hat eine vollständige Kopie in IndexedDB, D1 ist der gemeinsame Stand. Gespeichert wird zuerst lokal, dann übertragen.
 
-- **Datensätze** (Schlüssel → JSON): `scenario/<pfad>`, `combo/<charakter>/<id>`, `move/<charakter>/<id>`, `timing/<charakter>/<gegner>`, `matchup/<monat>|<liga>`, `trash/<id>`. Höchstens 1 MB pro Datensatz. Eine neue Art muss in `KINDS` (`worker/sync.js`) und `DOC_KINDS` (`public/index.html`) stehen.
+- **Datensätze** (Schlüssel → JSON): `scenario/<pfad>`, `combo/<charakter>/<id>`, `move/<charakter>/<id>`, `timing/<charakter>/<gegner>`, `matchup/<monat>|<liga>`, `trash/<id>`. Höchstens 1 MB pro Datensatz. Die Regeln für Schlüssel und Inhalt stehen doppelt und müssen gleich bleiben: `KINDS` (`worker/sync.js`) und `DOC_KINDS` (`public/index.html`), `test/rules.test.js` vergleicht sie.
 - **IndexedDB** `nashcalc`: Store `docs` (Datensätze, `dirty: 1` = noch nicht übertragen), Store `kv` (`cursor` = Stand des letzten Pulls, `draft:*` = Entwürfe).
 - **localStorage** `nashcalc:*`: nur Einstellungen und Ansichtszustand dieses Geräts, wird nicht übertragen.
 - **D1**, Binding `DB`: Production `nashcalc-db`, Vorschauen `nashcalc-preview-db` im Block `previews`. Nie vertauschen, `test/config.test.js` prüft es.
@@ -49,6 +49,7 @@ Jedes Gerät hat eine vollständige Kopie in IndexedDB, D1 ist der gemeinsame St
 - Abgleich beim Öffnen, kurz nach Änderungen, beim Zurückkehren und alle 20 Sekunden, solange die App sichtbar und online ist (`pollDue`): zuerst Push, dann Pull ab `cursor`.
 - Die neuere Änderung gewinnt, der Server entscheidet. Geräteuhren werden über die Serverzeit ausgeglichen. Die unterlegene Fassung kommt in `versions`.
 - Gelöschtes bleibt dauerhaft als Marke in `docs`. Löschmarken nie entfernen, sonst holen alte Kopien Gelöschtes zurück.
+- Ein ungültiger Datensatz ergibt `invalid` nur für sich, die übrigen im Paket werden gespeichert. 400 gibt es nur für kaputte Kopfdaten.
 - Bei Fehlern bleibt die Änderung `dirty`, der Abstand zwischen den Versuchen wächst von 5 Sekunden auf 10 Minuten, die Pakete werden kleiner.
 - **Tabellen ändern:** in `MIGRATIONS` einen neuen Schritt anhängen, bestehende nie ändern. Der Worker führt ihn beim ersten Zugriff selbst aus. Es gibt keine Cloudflare-Zugangsdaten ausserhalb von Cloudflare.
 - **CPU-Zeit ist die engste Grenze** (Gratis-Plan: 10 ms pro Anfrage). Inhalte laufen als Text durch den Worker, geprüft werden sie in SQL. Höchstens 256 KB pro Anfrage, nur ein einzelner grösserer Datensatz geht allein. Nach Änderungen an der API mit `npm run cpu` messen.

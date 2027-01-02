@@ -115,8 +115,10 @@ test("ungültige Eingaben werden abgelehnt", async () => {
     "Inhalt fehlt": encode([ok]).split("\n")[0], "Inhalt zu viel": `${encode([ok])}\n{}`, "doppelt": encode([ok, change(KEY, v)]),
     "Zeit": encode([{ ...ok, at: "1" }]), "rev": encode([{ ...ok, rev: "'; DROP TABLE docs; --" }]), "base": encode([{ ...ok, base: 5 }]), "deleted": encode([{ ...ok, deleted: 0 }]),
   };
-  for (const key of ["", "scenario/", "scenario/../x.json", "scenario/a/../x.json", "scenario/x.txt", "foo/x", "__proto__/x", "constructor/x", "combo/ryu", "combo/ryu/a b", "matchup/2020-13|Master", `scenario/${"x".repeat(600)}.json`, 7]) bad[`key ${key}`] = encode([{ ...ok, key }]);
+  const badKeys = ["", "scenario/", "scenario/../x.json", "scenario/a/../x.json", "scenario/x.txt", "foo/x", "__proto__/x", "constructor/x", "combo/ryu", "combo/ryu/a b", "matchup/2020-13|Master", `scenario/${"x".repeat(600)}.json`];
+  for (const key of [7, null, {}]) bad[`key ${key}`] = encode([{ ...ok, key }]);
   for (const [name, body] of Object.entries(bad)) assert.equal((await post(env, body)).status, 400, name);
+  for (const key of badKeys) for (const value of [v, null]) assert.deepEqual(await push(env, [change(key, value)]), ["invalid"], key);
   assert.equal((await post(env, new Uint8Array([0xff, 0xfe, 0xfd]))).status, 400);
   for (const q of ["since=-1", "since=x", "since=1;DROP", "limit=x", "since="]) assert.equal((await call(env, `/api/sync/pull?${q}`)).status, 400, q);
   assert.equal((await pull(env)).docs.length, 0);
@@ -127,6 +129,20 @@ test("Inhalt passt nicht zur Art: nur dieser Datensatz fällt durch", async () =
   const states = await push(env, [change("combo/ryu/a", "{kaputt"), change("combo/ryu/b", { id: 1 }), change("combo/ryu/c", "[]"), change("combo/ryu/d", "null"), change("combo/ryu/e", { id: "e", route: "5HP" })]);
   assert.deepEqual(states, ["invalid", "invalid", "invalid", "invalid", "won"]);
   assert.deepEqual((await pull(env)).docs.map((d) => d.key), ["combo/ryu/e"]);
+});
+
+test("gemischtes Paket: ein unerlaubter Schlüssel hält die übrigen nicht auf", async () => {
+  const env = setup();
+  const list = [change("combo/ryu/a", { id: "a", route: "5HP" }), change(`scenario/${"x".repeat(241)}.json`, scenario("zu lang")),
+    change("combo/ryu/b", null), change("quatsch/x", null), change(KEY, scenario("gut"))];
+  const res = await post(env, encode(list));
+  assert.equal(res.status, 200);
+  const states = new Map(JSON.parse(await res.text()).results.map((r) => [r.rev, r.state]));
+  assert.deepEqual(list.map((c) => states.get(c.rev)), ["won", "invalid", "won", "invalid", "won"]);
+  const { docs } = await pull(env);
+  assert.deepEqual(docs.map((d) => [d.key, d.value]), [["combo/ryu/a", list[0].value], ["combo/ryu/b", null], [KEY, list[4].value]]);
+  // kaputte Kopfdaten betreffen weiter das ganze Paket
+  assert.equal((await post(env, encode([change("combo/ryu/c", null), { ...change("quatsch/x", null), rev: "?" }]))).status, 400);
 });
 
 test("Grössen: 256 KB pro Anfrage, ein grosser Datensatz geht allein, über 1 MB nicht", async () => {

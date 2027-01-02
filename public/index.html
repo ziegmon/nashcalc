@@ -1694,7 +1694,9 @@ function analysisOf(entry) {
 const store = { docs: new Map(), shadow: new Map() };
 const tabs = "BroadcastChannel" in window ? new BroadcastChannel("nashcalc") : null;
 const byteSize = (text) => new Blob([text]).size;
-const MAX_DOC = 1024 * 1024; // same limit as in worker/sync.js
+// same limits as in worker/sync.js
+const MAX_DOC = 1024 * 1024;
+const MAX_KEY = 500;
 
 let dbOpen = null;
 function idb() {
@@ -1735,14 +1737,18 @@ async function loadStore() {
 
 // The only way data is changed on this device. changes: [{ key, value }], no value = delete.
 // force also writes what looks unchanged (a backup counts as a new change).
+// Checks the server's rules first: what it would refuse is never stored.
 async function putDocs(changes, force = false) {
   if (sync.off) throw new Error("Logged out");
+  for (const { key, value } of changes) if (value !== undefined) checkDoc(key, value);
   const list = changes.map(({ key, value }) => ({ key, data: value === undefined ? null : JSON.stringify(value) }));
   if (list.some((c) => c.data !== null && byteSize(c.data) > MAX_DOC)) throw new Error("This entry is too large to sync");
+  const gone = [];
   const written = await idbTx("readwrite", async ({ docs }) => {
     const out = [];
     for (const { key, data } of list) {
       const cur = await idbReq(docs.get(key));
+      if (data === null && neverSynced(cur)) { docs.delete(key); gone.push(key); continue; }
       if (data === null ? !cur || cur.data === null : cur && cur.data === data && !force) continue;
       const row = { key, data, at: Date.now(), rev: crypto.randomUUID(), base: cur ? (cur.dirty ? cur.base : cur.rev) : null, dirty: 1 };
       docs.put(row);
@@ -1750,12 +1756,16 @@ async function putDocs(changes, force = false) {
     }
     return out;
   });
-  if (!written.length) return;
+  if (!written.length && !gone.length) return;
   for (const row of written) store.docs.set(row.key, row);
+  for (const key of gone) store.docs.delete(key);
   tabs?.postMessage("changed");
   syncUi();
   scheduleSync();
 }
+
+// Refused by the server, which has no version of it either: deleting needs no marker, the record just goes.
+const neverSynced = (row) => !!row && !!row.dirty && row.data !== null && !row.base && (!!row.rejected || !docKind(row.key));
 
 const itemText = ({ character: _, ...rest }) => JSON.stringify(rest);
 // Saves the items of one group (a character's combos, moves or labs): only what differs from what was loaded,
@@ -1813,6 +1823,15 @@ async function deleteScenario(entry) { await putDocs([{ key: scenarioKey(entry.d
 // Delete a scenario, then offer to put it back.
 async function deleteScenarioWithUndo(entry, after) {
   const { dirs, file, data } = entry;
+  // the server refuses this one, so it couldn't be restored from the bin either
+  if (neverSynced(store.docs.get(scenarioKey(dirs, file)))) {
+    if (!confirm("This scenario could never be synced. Deleting it can't be undone. Delete it?")) return;
+    await deleteScenario(entry);
+    await loadLibrary();
+    after();
+    toast("Scenario deleted");
+    return;
+  }
   const copy = JSON.parse(JSON.stringify(data));
   const trash = trashOf(entry);
   await putDocs([{ key: scenarioKey(dirs, file) }, trash]);
@@ -1880,12 +1899,19 @@ async function syncPush() {
     catch (e) { syncLess(e); throw e; }
     const states = new Map((Array.isArray(results) ? results : []).map((x) => [x.rev, x.state]));
     if (part.some((r) => !states.has(r.rev))) throw new SyncError("server", "Unexpected answer from the server");
+    const gone = [];
     const updated = await idbTx("readwrite", async ({ docs }) => {
       const out = [];
       for (const sent of part) {
         const state = states.get(sent.rev);
-        if (state === "invalid") { sync.rejected.add(sent.rev); continue; }
         const row = await idbReq(docs.get(sent.key));
+        if (state === "invalid") {
+          sync.rejected.add(sent.rev);
+          if (!row || row.rev !== sent.rev) continue;
+          if (row.data === null) { docs.delete(row.key); gone.push(row.key); } // deleting what the server never had
+          else { row.rejected = 1; docs.put(row); out.push(row); }
+          continue;
+        }
         if (!row) continue;
         // changed again in the meantime: stays dirty and builds on what the server has now
         if (row.rev === sent.rev) row.dirty = 0; else if (state !== "lost") row.base = sent.rev; else continue;
@@ -1895,6 +1921,7 @@ async function syncPush() {
       return out;
     });
     for (const row of updated) store.docs.set(row.key, row);
+    for (const key of gone) store.docs.delete(key);
     tabs?.postMessage("pushed");
     syncUi();
   }
@@ -1916,6 +1943,8 @@ async function syncPull() {
         const out = [];
         for (const row of incoming) {
           const cur = await idbReq(docs.get(row.key));
+          // refused here, but the server does have a version: deleting must then reach the server as well
+          if (cur && cur.rejected && cur.dirty) docs.put({ ...cur, base: row.rev });
           if (cur && (cur.dirty || cur.rev === row.rev)) continue; // a local change goes to the server first, which then decides
           docs.put(row);
           out.push(row);
@@ -1943,7 +1972,8 @@ async function syncRun(quiet) {
     if (!failed || failed.kind === "server") try { await syncPull(); } catch (e) { failed = failed || e; }
   }
   sync.last = Date.now();
-  if (!failed && sync.rejected.size) failed = [...store.docs.values()].some((r) => r.dirty && sync.rejected.has(r.rev)) ? new SyncError("rejected", "The server refused a change, it stays on this device") : null;
+  const refused = failed ? null : [...store.docs.values()].find((r) => r.dirty && sync.rejected.has(r.rev));
+  if (refused) failed = new SyncError("rejected", `The server refused “${refused.key.slice(0, 80)}”, it stays on this device`);
   if (!failed) { sync.state = "ok"; sync.error = ""; sync.fails = 0; }
   else {
     sync.state = failed.kind === "offline" || failed.kind === "login" ? failed.kind : "error";
@@ -2119,17 +2149,32 @@ async function restoreDraft() {
 
 // ── backup & files ─────────────────────────────────────────────────────────
 
+// What the server accepts per kind: key and contents. Same rules as KINDS in worker/sync.js, test/rules.test.js compares them.
+const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const DOC_KINDS = {
   scenario: ["Scenarios", /^(?:(?!\.\.?\/)[^\/\\\x00-\x1f]{1,100}\/){0,6}[^\/\\\x00-\x1f]{1,240}\.json$/, (d) => Array.isArray(d.attacker_moves) && Array.isArray(d.defender_moves)],
   combo: ["Combos", /^[^\/\\\x00-\x1f]{1,60}\/[A-Za-z0-9_-]{1,64}$/, (d) => typeof d.id === "string" && typeof d.route === "string"],
   move: ["Moves", /^[^\/\\\x00-\x1f]{1,60}\/[A-Za-z0-9_-]{1,64}$/, (d) => typeof d.id === "string" && typeof d.name === "string"],
   timing: ["Timing labs", /^[^\/\\\x00-\x1f]{1,60}\/[^\/\\\x00-\x1f]{1,60}$/, (d) => Array.isArray(d.atk) && Array.isArray(d.dfn)],
-  matchup: ["Matchup months", /^\d{4}-(?:0[1-9]|1[0-2])\|[A-Za-z ]{1,40}$/, (d) => !!cleanMonth(d)],
-  trash: ["Recently deleted", /^[A-Za-z0-9_-]{1,64}$/, (d) => Array.isArray(d.dirs) && typeof d.file === "string" && !!d.data && typeof d.data === "object" && typeof d.at === "number"],
+  matchup: ["Matchup months", /^\d{4}-(?:0[1-9]|1[0-2])\|[A-Za-z ]{1,40}$/, (d) => typeof d.month === "string" && typeof d.league === "string" && isObj(d.chars)],
+  trash: ["Recently deleted", /^[A-Za-z0-9_-]{1,64}$/, (d) => Array.isArray(d.dirs) && typeof d.file === "string" && isObj(d.data) && Number.isFinite(d.at)],
 };
+function docKind(key) {
+  if (key.length > MAX_KEY) return null;
+  const at = key.indexOf("/");
+  const kind = key.slice(0, at);
+  return at > 0 && Object.hasOwn(DOC_KINDS, kind) && DOC_KINDS[kind][1].test(key.slice(at + 1)) ? kind : null;
+}
+const docFits = (key, value) => { const kind = docKind(key); return !!kind && isObj(value) && DOC_KINDS[kind][2](value); };
+// Throws with a message for the user if the server would refuse this record.
+function checkDoc(key, value) {
+  if (docFits(key, value)) return;
+  if (docKind(key)) throw new Error("This entry is incomplete and can't be saved");
+  if (key.startsWith("scenario/") && (key.length > MAX_KEY || key.split("/").some((p) => p.length > 100))) throw new Error("The name is too long. Shorten it, then save again.");
+  throw new Error("This name can't be saved. Remove unusual characters, then save again.");
+}
 // A matchup month with exactly the fields the app knows, or null if it isn't one.
 function cleanMonth(m) {
-  const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   const isNum = (x) => typeof x === "number" && Number.isFinite(x);
   if (!isObj(m) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(m.month) || typeof m.league !== "string" || !/^[A-Za-z ]{1,40}$/.test(m.league) || !isObj(m.chars)) return null;
   const chars = {};
@@ -2174,18 +2219,32 @@ function importDialog(title, groups, note, label, run) {
     } }, label) : null]);
 }
 
+// "Scenarios: Ryu · Offense · Meaty": what a record is called in the app
+function docName({ key, data }) {
+  const at = key.indexOf("/"), kind = key.slice(0, at), rest = key.slice(at + 1);
+  const entry = kind === "scenario" ? lib.byPath.get(rest) : null;
+  const name = entry ? [entry.meta.character, entry.meta.side, sitLabel(entry.meta), variantLabel(entry.meta)].filter(Boolean).join(" · ") : [data?.name, data?.label, data?.route].find((x) => typeof x === "string" && x.trim()) || rest;
+  return `${Object.hasOwn(DOC_KINDS, kind) ? DOC_KINDS[kind][0] : "Other"}: ${name}`;
+}
+const backupFits = (key, data) => docFits(key, data) && (docKind(key) !== "matchup" || !!cleanMonth(data));
 function exportBackup() {
-  const docs = [...store.docs.values()].filter((r) => r.data !== null).map((r) => ({ key: r.key, data: JSON.parse(r.data) }));
+  const all = [...store.docs.values()].filter((r) => r.data !== null).map((r) => ({ key: r.key, data: JSON.parse(r.data) }));
+  // Only what breaks the rules is left out (it would make the whole file unreadable); changes still waiting to sync are in.
+  const docs = all.filter((d) => backupFits(d.key, d.data));
+  const left = all.filter((d) => !backupFits(d.key, d.data));
   download(`nashcalc-backup-${new Date().toISOString().slice(0, 10)}.json`, { nashcalc: "backup", version: 1, exported: new Date().toISOString(), docs }, 0);
+  if (left.length) plainDialog("Not in the backup", h("div", { class: "imp" },
+    h("p", null, "The backup was saved without these entries, because their name or contents aren't allowed:"),
+    h("div", { class: "imp-list" }, left.map((d) => h("div", { style: { "overflow-wrap": "anywhere" } }, docName(d))))),
+  (close) => [h("span", { class: "spacer" }), h("button", { class: "b2", onclick: close }, "OK")]);
 }
 function readBackup(file) {
   if (!file || file.nashcalc !== "backup" || !Array.isArray(file.docs)) throw new Error("That isn't a NashCalc backup");
   if (file.version !== 1) throw new Error("This backup comes from a newer version of NashCalc");
   const seen = new Map();
   for (const d of file.docs) {
-    const key = String(d && d.key), at = key.indexOf("/");
-    const kind = Object.hasOwn(DOC_KINDS, key.slice(0, at)) ? DOC_KINDS[key.slice(0, at)] : null;
-    if (!kind || !kind[1].test(key.slice(at + 1)) || !d.data || typeof d.data !== "object" || !kind[2](d.data)) throw new Error(`The backup has an entry that can't be read: ${key.slice(0, 80)}`);
+    const key = String(d && d.key);
+    if (!d || !backupFits(key, d.data)) throw new Error(`The backup has an entry that can't be read: ${key.slice(0, 80)}`);
     if (key.startsWith("trash/") && d.data.at < Date.now() - TRASH_DAYS * 864e5) continue;
     seen.set(key, { key, value: d.data });
   }
@@ -2944,7 +3003,7 @@ function openMatchupImport(onDone) {
     } catch (e) { status.textContent = e instanceof SyntaxError ? "That doesn't look like the bookmarklet's output." : e.message; }
   });
   saveBtn.addEventListener("click", async () => {
-    if (!parsed || !/^\d{4}-\d{2}$/.test(monthIn.value)) { toast("Pick the month"); return; }
+    if (!parsed || !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthIn.value)) { toast("Pick a month from 01 to 12"); return; }
     const key = `${monthIn.value}|${leagueSel.value}`;
     if (lib.matchups.months[key] && !confirm(`${fmtMonth(monthIn.value)} · ${leagueSel.value} is already imported. Replace it?`)) return;
     lib.matchups.months[key] = { month: monthIn.value, league: leagueSel.value, chars: parsed.chars };

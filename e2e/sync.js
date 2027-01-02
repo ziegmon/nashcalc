@@ -237,6 +237,63 @@ const month = (m, league, shift = 0) => {
   const chars = Array.from({ length: 32 }, (_, i) => `Figur ${i}`).concat("Ryu");
   return { month: m, league, chars: Object.fromEntries(chars.map((c, i) => [c, { total: 50, vs: Object.fromEntries(chars.map((o, j) => [o, { v: 40.1 + ((i * 7 + j * 3 + shift) % 200) / 10, low: j % 5 === 0 }])) }])) };
 };
+step("Zu langer Name: verständliche Meldung, die Eingabe bleibt", async () => {
+  const p = phone.page, name = "Lang ".repeat(60).trim();
+  const before = await p.evaluate(() => store.docs.size);
+  await p.evaluate(() => openEditor(newEditor({ character: "Ryu" })));
+  await setSituation(p, name);
+  await p.click(".save-grp .b2");
+  await until(p, () => /name is too long/.test(document.getElementById("toast").textContent), null, "Meldung zum Namen");
+  assert.equal(await p.inputValue(".sp-title-in"), name);
+  assert.deepEqual(await p.evaluate(() => [store.docs.size, ed.dirty || !ed.orig, pendingCount()]), [before, true, 0]);
+  await setSituation(p, "Kurz"); // gekürzt geht es ohne weitere Eingabe
+  await p.click(".save-grp .b2");
+  await until(p, () => lib.entries.some((e) => e.meta.situation === "Kurz"), null, "gekürzt gespeichert");
+  await p.evaluate(() => deleteScenarioWithUndo(lib.entries.find((e) => e.meta.situation === "Kurz"), () => { ed = null; location.hash = "#/"; }));
+  await syncNow(p); await syncNow(pc.page);
+});
+
+step("Abgelehnter Datensatz blockiert nichts und lässt sich ganz löschen", async () => {
+  const p = pc.page;
+  // so, wie ihn eine frühere Fassung der App gespeichert hätte; dazu einer, der dort schon gelöscht wurde
+  await p.evaluate(async () => {
+    const row = (name, data) => ({ key: `scenario/ryu/offense/${name.repeat(250)}.json`, data, at: Date.now(), rev: crypto.randomUUID(), base: null, dirty: 1 });
+    await idbTx("readwrite", ({ docs }) => {
+      docs.put(row("x", JSON.stringify({ attacker_moves: ["Test"], defender_moves: ["Test"], payoffs: ["1"], context: { situation: "Abgelehnt" } })));
+      docs.put(row("y", null));
+    });
+    await loadStore(); await loadLibrary();
+  });
+  await setPayoff(p, "Testlage", "777");
+  await p.evaluate(() => syncNow());
+  await until(p, () => sync.state === "error" && pendingCount() === 1, null, "nur der abgelehnte ist noch ausstehend");
+  await syncNow(phone.page);
+  assert.equal(await payoff(phone.page, "Testlage"), "777");
+  // Ein Backup lässt ihn aus und nennt ihn beim Namen. Was nur auf den Abgleich wartet, ist dabei.
+  await pc.context.setOffline(true);
+  await setPayoff(p, "Testlage", "778");
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.evaluate(() => exportBackup())]);
+  const file = join(tmp, "ohne-abgelehnten.json");
+  await dl.saveAs(file);
+  const hint = await p.innerText("dialog[open]");
+  assert.match(hint, /Not in the backup/);
+  assert.match(hint, /Scenarios: Ryu · Offense · Abgelehnt/);
+  assert.doesNotMatch(hint, /Testlage/);
+  const docs = JSON.parse(readFileSync(file, "utf8")).docs;
+  assert.equal(docs.find((d) => d.data.context?.situation === "Testlage").data.payoffs[0], "778");
+  assert.equal(docs.length, await p.evaluate(() => [...store.docs.values()].filter((r) => r.data !== null).length - 1));
+  assert.equal(await p.evaluate((f) => readBackup(f).length, { nashcalc: "backup", version: 1, docs }), docs.length);
+  if (process.env.E2E_SHOTS) await p.screenshot({ path: join(process.env.E2E_SHOTS, "export-hinweis.png") });
+  await p.click("dialog .b2");
+  await pc.context.setOffline(false);
+  const trash = await p.evaluate(() => trashList().length);
+  await p.evaluate(() => deleteScenarioWithUndo(lib.entries.find((e) => e.meta.situation === "Abgelehnt"), render));
+  await synced(p);
+  await syncNow(p);
+  assert.deepEqual(await p.evaluate(async () => [(await idbTx("readonly", ({ docs }) => idbReq(docs.getAllKeys()))).filter((k) => !docKind(k)).length, trashList().length]), [0, trash]);
+  assert.ok(!(await names(p)).includes("Abgelehnt"));
+});
+
 step("Matchups-Datei mit rund 1,4 MB: Vorschau, Übernahme, zweites Gerät", async () => {
   const months = {};
   for (let i = 0; i < 24; i++) { const m = `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`; months[`${m}|Master`] = month(m, "Master"); }
@@ -257,6 +314,10 @@ step("Matchups-Datei mit rund 1,4 MB: Vorschau, Übernahme, zweites Gerät", asy
   assert.equal(await phone.page.evaluate(() => JSON.stringify(lib.matchups.months)), JSON.stringify(months));
   await pc.page.click("text=+ Import month"); // der bisherige Weg
   await pc.page.fill(".mu-paste", JSON.stringify({ nashcalc: "buckler-dia", month: "2022-01", league: "MASTER", rows: [{ name: "RYU", slug: "ryu", vals: { __total: { v: 5 }, ryu: { v: 5.1, low: false } } }] }));
+  await pc.page.evaluate(() => { const m = document.querySelector("dialog input[type=month]"); m.type = "text"; m.value = "2022-13"; }); // wie in Browsern ohne Monatsfeld
+  await pc.page.click("dialog .btn.primary");
+  assert.match(await pc.page.innerText("#toast"), /01 to 12/);
+  await pc.page.fill("dialog input.inp:not(textarea)", "2022-01");
   await pc.page.click("dialog .btn.primary");
   await until(pc.page, () => Object.keys(lib.matchups.months).length === 25, null, "Monat eingefügt");
   await syncNow(pc.page); await syncNow(phone.page);
@@ -283,6 +344,11 @@ step("Backup: Export, Änderungen, Einlesen stellt alles auf beiden Geräten wie
   await syncNow(pc.page); await syncNow(phone.page);
   assert.equal(await dump(pc.page), before);
   assert.equal(await dump(phone.page), before);
+  const refused = (docs) => pc.page.evaluate((d) => { try { readBackup({ nashcalc: "backup", version: 1, docs: d }); return ""; } catch (e) { return e.message; } }, docs);
+  const sc = { attacker_moves: [], defender_moves: [] }, bin = { dirs: [], file: "x.json", at: Date.now(), data: sc };
+  assert.equal(await refused([{ key: "scenario/x.json", data: sc }, { key: "trash/d1", data: bin }]), "");
+  assert.match(await refused([{ key: `scenario/${`${"x".repeat(99)}/`.repeat(5)}x.json`, data: sc }]), /can't be read/);
+  assert.match(await refused([{ key: "trash/d1", data: { ...bin, data: [] } }]), /can't be read/);
   writeFileSync(file, JSON.stringify({ nashcalc: "backup", version: 1, docs: [{ key: "scenario/../x.json", data: {} }] }));
   const [chooser] = await Promise.all([pc.page.waitForEvent("filechooser"), pc.page.click("button:has-text('Restore')")]);
   await chooser.setFiles(file);

@@ -7,6 +7,7 @@
 const LIMIT = 256 * 1024; // Bytes pro Anfrage. Ein einzelner grösserer Datensatz geht allein.
 const MIN_LIMIT = 16 * 1024;
 const MAX_DOC = 1024 * 1024; // Bytes pro Datensatz, D1 erlaubt 2 MB pro Zeile
+const MAX_KEY = 500; // Zeichen
 const MAX_CHANGES = 90; // ein Parameter je Inhalt, D1 erlaubt 100 pro Abfrage
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000; // überschriebene Fassungen
 
@@ -64,7 +65,8 @@ function ensureTables(db) {
 
 // ── Prüfen ──
 
-// Art → erlaubter Schlüssel und Bedingung an den Inhalt (feste SQL-Texte)
+// Art → erlaubter Schlüssel und Bedingung an den Inhalt (feste SQL-Texte).
+// Dieselben Regeln stehen in DOC_KINDS in public/index.html, test/rules.test.js vergleicht sie.
 const has = (path, type) => `json_type(c.data, '$.${path}') = '${type}'`;
 const KINDS = {
   scenario: [/^(?:(?!\.\.?\/)[^\/\\\x00-\x1f]{1,100}\/){0,6}[^\/\\\x00-\x1f]{1,240}\.json$/, `${has("attacker_moves", "array")} AND ${has("defender_moves", "array")}`],
@@ -75,7 +77,7 @@ const KINDS = {
   trash: [/^[A-Za-z0-9_-]{1,64}$/, `${has("dirs", "array")} AND ${has("file", "text")} AND ${has("data", "object")} AND json_type(c.data, '$.at') IN ('integer', 'real')`],
 };
 function kindOf(key) {
-  if (typeof key !== "string" || key.length > 500) return null;
+  if (key.length > MAX_KEY) return null;
   const at = key.indexOf("/");
   const kind = key.slice(0, at);
   return at > 0 && Object.hasOwn(KINDS, kind) && KINDS[kind][0].test(key.slice(at + 1)) ? kind : null;
@@ -110,13 +112,13 @@ function parsePush(body, size) {
   const seen = new Set();
   let line = 1;
   const changes = head.changes.map((c) => {
-    const kind = c && kindOf(c.key);
-    if (!kind || !isTime(c.at) || !isRev(c.rev) || !(c.base === null || isRev(c.base)) || typeof c.deleted !== "boolean") throw new Bad("Änderung ist ungültig.");
+    if (!c || typeof c.key !== "string" || !isTime(c.at) || !isRev(c.rev) || !(c.base === null || isRev(c.base)) || typeof c.deleted !== "boolean") throw new Bad("Änderung ist ungültig.");
     if (seen.has(c.key)) throw new Bad("Schlüssel kommt doppelt vor.");
     seen.add(c.key);
     const data = c.deleted ? null : lines[line++];
     if (data === undefined || data === "") throw new Bad("Inhalt fehlt.");
-    return { kind, key: c.key, at: c.at, rev: c.rev, base: c.base, deleted: c.deleted, data };
+    // Ein unerlaubter Schlüssel (kind null) trifft nur diesen Datensatz, sonst würde er das ganze Paket blockieren
+    return { kind: kindOf(c.key), key: c.key, at: c.at, rev: c.rev, base: c.base, deleted: c.deleted, data };
   });
   if (line !== lines.length) throw new Bad("Anzahl der Inhalte passt nicht.");
   return { now: head.now, changes };
@@ -128,7 +130,7 @@ function parsePush(body, size) {
 //   won      neu, oder neuer als der Stand auf dem Server, oder direkt darauf aufgebaut
 //   lost     auf dem Server ist schon etwas Neueres
 //   same     genau diese Änderung ist schon da (Antwort ging verloren, Gerät sendet noch einmal)
-//   invalid  Inhalt passt nicht zur Art
+//   invalid  Inhalt passt nicht zur Art (unerlaubte Schlüssel kommen gar nicht erst bis hier)
 // Alles in einer einzigen Abfrage: Kopfdaten als JSON in ?1, die Inhalte unverändert als ?2, ?3, … Eine Abfrage je
 // Datensatz kostet im Worker ein Vielfaches an CPU-Zeit.
 const SHAPE = `CASE c.kind ${Object.entries(KINDS).map(([kind, [, rule]]) => `WHEN '${kind}' THEN ${rule}`).join(" ")} ELSE 0 END`;
@@ -155,7 +157,10 @@ function stage(db, changes, skew, now) {
 
 async function push(request, db) {
   const { body, size } = await readText(request, MAX_DOC + 4096);
-  const { now: deviceNow, changes } = parsePush(body, size);
+  const { now: deviceNow, changes: all } = parsePush(body, size);
+  const changes = all.filter((c) => c.kind);
+  const refused = all.filter((c) => !c.kind).map(({ key, rev }) => ({ key, rev, state: "invalid" }));
+  if (!changes.length) return JSON.stringify({ results: refused });
   const now = Date.now();
   const skew = now - deviceNow; // gleicht falsch gehende Uhren aus
   const results = await db.batch([
@@ -179,7 +184,7 @@ async function push(request, db) {
     db.prepare("SELECT key, rev, state FROM incoming ORDER BY n"),
     db.prepare("DELETE FROM incoming"),
   ]);
-  return JSON.stringify({ results: results.at(-2).results });
+  return JSON.stringify({ results: [...results.at(-2).results, ...refused] });
 }
 
 // ── Pull ──
