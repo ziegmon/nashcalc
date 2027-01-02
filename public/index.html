@@ -5153,7 +5153,7 @@ function renderSide() {
       h("button", { class: "sb-collapse", title: "Hide sidebar (Ctrl+\\)", "aria-label": "Hide sidebar", onclick: () => setSideHidden(true) }, icon(IC.chevL, 14))),
     h("label", { class: "sb-search" }, icon(IC.search, 13), search),
     tree,
-    lib.readOnly ? "" : h("div", { class: "sb-new", onclick: () => openEditor(newEditor({ character: currentChar(), side: "Offense" })) }, "+ New scenario"),
+    h("div", { class: "sb-new", onclick: () => openEditor(newEditor({ character: currentChar(), side: "Offense" })) }, "+ New scenario"),
     h("div", { class: "sb-tools" }, h("div", { class: "sb-label" }, "TOOLS"),
       tool("combos", IC.bolt, "Combo library", null, () => { location.hash = "#/combos"; }),
       tool("matchups", IC.grid, "Matchups", null, () => { location.hash = "#/matchups"; }),
