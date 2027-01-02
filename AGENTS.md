@@ -62,6 +62,7 @@ Jedes Gerät hat eine vollständige Kopie in IndexedDB, D1 ist der gemeinsame St
 
 ## Sync
 - Abgleich beim Öffnen, kurz nach Änderungen, beim Zurückkehren und alle 20 Sekunden, solange die App sichtbar und online ist (`pollDue`): zuerst Push, dann Pull ab `cursor`.
+- **Mehrere Fenster auf einem Gerät** teilen sich IndexedDB und die Sync-Sperre, unter Android auch installierte App und Browser-Tab. Das System kann ein Fenster im Hintergrund jederzeit bremsen oder anhalten. Im Hintergrund deshalb nicht auf Meldungen anderer Fenster hin aus IndexedDB lesen (`missed`, `catchUp`), und ein sichtbares Fenster übernimmt die Sperre nach 4 Sekunden (`withSyncLock`).
 - Die neuere Änderung gewinnt, der Server entscheidet. Geräteuhren werden über die Serverzeit ausgeglichen. Die unterlegene Fassung kommt in `versions`.
 - Gelöschtes bleibt dauerhaft als Marke in `docs`. Löschmarken nie entfernen, sonst holen alte Kopien Gelöschtes zurück.
 - Ein ungültiger Datensatz ergibt `invalid` nur für sich, die übrigen im Paket werden gespeichert. 400 gibt es nur für kaputte Kopfdaten.
